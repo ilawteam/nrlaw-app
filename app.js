@@ -29,7 +29,8 @@ async function authFetch(path,body,method){
   return j;
 }
 function takeSession(j){AUTH.access=j.access_token;AUTH.refresh=j.refresh_token;AUTH.exp=Date.now()+((j.expires_in||3600)-60)*1000;AUTH.user=j.user||AUTH.user;}
-async function signIn(email,password){const j=await authFetch('token?grant_type=password',{email,password});takeSession(j);await storeRefresh();return j;}
+const LOGIN_DOMAIN='nrlaw.app';
+async function signIn(email,password){email=String(email).trim().toLowerCase();if(!email.includes('@'))email=email+'@'+LOGIN_DOMAIN;const j=await authFetch('token?grant_type=password',{email,password});takeSession(j);await storeRefresh();return j;}
 async function refreshSession(tok){const j=await authFetch('token?grant_type=refresh_token',{refresh_token:tok||AUTH.refresh});takeSession(j);await storeRefresh();return j;}
 async function signOut(){try{await authFetch('logout',null);}catch(e){}AUTH.access='';AUTH.refresh='';AUTH.user=null;AUTH.profile=null;lsSet(LS_KEY,null);}
 async function token(){if(AUTH.access&&Date.now()<AUTH.exp)return AUTH.access;if(!AUTH.refresh)throw Object.assign(new Error('انتهت الجلسة'),{code:'revoked'});await refreshSession();return AUTH.access;}
@@ -79,6 +80,7 @@ async function bioUnlock(silentStore){
 }
 function bioForget(){lsSet(LS_CRED,null);lsSet(LS_KEY,null);PRF_KEY=null;}
 
+async function adminFn(body){const r=await fetch(SB_URL+'/functions/v1/admin-users',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+(await token()),'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('خطأ '+r.status));return j;}
 // ---------- الملف الشخصي والصلاحيات ----------
 async function rest(path,opt){
   opt=opt||{};
@@ -187,7 +189,7 @@ function gateHtml(mode,msg){
   if(mode==='enroll') return `<div class="gate">${logo}<h1>تفعيل الدخول بالبصمة</h1><p class="muted">فعّل Face ID أو Touch ID على هذا الجوال: يُقفل التطبيق تلقائياً بعد ${IDLE_MIN} دقائق من عدم الاستخدام، ويُفتح ببصمتك فقط.</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     ${canBio?'<button class="primary big" id="gEnroll">تفعيل البصمة الآن</button>':'<div class="gerr">هذا المتصفح لا يدعم البصمة. افتح التطبيق من Safari وأضِفه إلى الشاشة الرئيسية.</div>'}<button class="link" id="gSkip">ليس الآن (ستُطلب كلمة السر في كل مرة)</button></div>`;
   return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">مكتب المحامية نادية الرويعي</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
-    <form id="gForm" autocomplete="on"><label>البريد الإلكتروني<input name="email" type="email" autocomplete="username" required dir="ltr"></label><label>كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr"></label><button class="primary big" type="submit">دخول</button></form>
+    <form id="gForm" autocomplete="on"><label>اسم المستخدم أو البريد الإلكتروني<input name="email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required dir="ltr"></label><label>كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr"></label><button class="primary big" type="submit">دخول</button></form>
     ${rec?'<button class="link" id="gBio2">أو افتح بالبصمة</button>':''}<button class="link" id="gForgot">نسيت كلمة السر؟</button></div>`;
 }
 function showGate(mode,msg){
@@ -425,7 +427,7 @@ function editStaff(id){
      </div>
      <div style="width:170px;text-align:center"><div id="photoBox" style="width:150px;height:150px;border-radius:12px;background:var(--gray);margin:0 auto 8px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted)">${s.photo?`<img src="${esc(s.photo)}" alt="" style="width:100%;height:100%;object-fit:cover">`:'الصورة'}</div><input type="hidden" name="photo" value="${esc(s.photo||'')}"><label class="sec" style="display:inline-block;cursor:pointer;padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--text)">تصفح وتحميل<input id="photoIn" type="file" accept="image/*" style="display:none"></label></div>
     </div>
-    <div class="note" style="margin-top:14px">«الدخول إلى التطبيق»: أضف بريد هذا الفرد من لوحة Supabase (Authentication ← Users ← Invite user)، ثم حدّد صلاحيته من «السجلات ← المستخدمون». بعد دخوله أول مرة يفعّل البصمة على جواله ويختار اسمه من «أعمالي».</div>
+    <div class="note" style="margin-top:14px">«الدخول إلى التطبيق»: أنشئ له اسم مستخدم وكلمة سر من «السجلات ← المستخدمون» واختر بطاقته وصلاحيته هناك. بعد دخوله أول مرة يفعّل البصمة على جواله ويختار اسمه من «أعمالي».</div>
    </div>
    <div class="spane" data-pane="personal"><div class="grid2">${inp('birth','تاريخ الميلاد','date')}${inp('visaDate','تاريخ الفيزا','date')}${inp('joined','تاريخ الانضمام','date')}${sel('gender','النوع',SEL.gender)}${sel('marital','الحالة الاجتماعية',SEL.marital)}${sel('blood','فصيلة الدم',SEL.blood)}${sel('passport','جواز السفر',SEL.passport)}${sel('passType','نوع الجواز',SEL.passType)}${sel('visa','الفيزا',SEL.visa)}${inp('nationality','الجنسية')}${sel('religion','الديانة',SEL.religion)}${sel('residency','الإقامة على',SEL.residency)}${inp('mosal','رقم الشؤون (MOSAL)')}</div></div>
    <div class="spane" data-pane="contact"><div class="grid2">${inp('area','المنطقة')}${inp('block','القطعة')}${inp('street','الشارع')}${inp('house','المنزل / الشقة')}${inp('homeCountry','العنوان في البلد الأصلي')}${inp('emergency','هاتف الطوارئ','tel')}</div></div>
@@ -1632,9 +1634,26 @@ const ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (إدخال
 async function loadUsers(){try{const {data}=await rest('profiles?select=id,email,name,role,active,created_at&order=created_at.asc');usersRows=data||[];}catch(e){usersRows=[];flash('تعذر تحميل المستخدمين',true);}renderQueued='force';render();}
 function usersView(){
   if(usersRows===null){loadUsers();return '<div class="empty">جارٍ التحميل...</div>';}
-  return `<p class="muted">لإضافة موظف: افتح لوحة Supabase ← Authentication ← Users ← <b>Invite user</b> واكتب بريده؛ يصله بريد لتعيين كلمة السر، ثم يظهر هنا بصلاحية «موظف». المالك فقط يغيّر الصلاحيات أو يوقف الحساب.</p>`+
-  subTable(['البريد','الاسم','الصلاحية','الحالة',''],usersRows.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(u.email||'')}</td><td>${esc(u.name||'')}</td><td>${isOwner&&u.id!==myId?`<select data-uid="${esc(u.id)}" class="roleSel">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}</td><td>${u.active?'<span class="tag">نشط</span>':'<span class="tag" style="background:#fde2e2">موقوف</span>'}</td><td>${isOwner&&u.id!==myId?`<button class="${u.active?'del':'sec'}" data-act="useractive" data-id="${esc(u.id)}" data-v="${u.active?'0':'1'}">${u.active?'إيقاف الحساب':'تفعيل'}</button>`:''}</td></tr>`).join(''));
+  const linked={};Object.entries(live.links||{}).forEach(([u,l])=>{linked[u]=l.staffId;});
+  const shown=e=>String(e||'').endsWith('@nrlaw.app')?String(e).replace('@nrlaw.app',''):e;
+  const form=isOwner?`<h3>إنشاء حساب دخول لموظف</h3><form class="grid" data-form="newuser" autocomplete="off">
+    <label>اسم المستخدم (بالإنجليزية) أو بريده<input name="login" required dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="مثال: ahmed"></label>
+    <label>الاسم<input name="name" placeholder="الاسم كما يظهر في النظام"></label>
+    <label>كلمة سر مؤقتة (10 أحرف على الأقل)<input name="password" type="text" minlength="10" required dir="ltr" autocomplete="new-password" value="${esc(genPass())}"></label>
+    <label>الصلاحية<select name="role">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${k==='staff'?' selected':''}>${l}</option>`).join('')}</select></label>
+    <label>بطاقته في الأفراد<select name="staffId"><option value="">— بدون —</option>${data.staff.map(x=>`<option value="${esc(x.id)}">${esc(staffFull(x))}</option>`).join('')}</select></label>
+    <button class="primary" type="submit">إنشاء الحساب</button></form>
+    <p class="muted">سلّم اسم المستخدم وكلمة السر للموظف شخصياً. عند أول دخول يفعّل البصمة ثم يغيّر كلمة السر من 👤 ← تغيير كلمة السر.</p><hr style="margin:14px 0">`:'';
+  return form+`<h3>الحسابات (${usersRows.length})</h3>`+
+  subTable(['اسم الدخول','الاسم','البطاقة','الصلاحية','الحالة',''],usersRows.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(shown(u.email))}</td><td>${esc(u.name||'')}</td><td>${esc(linked[u.id]?staffName(linked[u.id]):'—')}</td><td>${isOwner&&u.id!==myId?`<select data-uid="${esc(u.id)}" class="roleSel">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}</td><td>${u.active?'<span class="tag">نشط</span>':'<span class="tag" style="background:#fde2e2">موقوف</span>'}</td><td>${isOwner&&u.id!==myId?`<button class="sec" data-act="userpass" data-id="${esc(u.id)}" data-n="${esc(shown(u.email))}">كلمة سر جديدة</button> <button class="${u.active?'del':'sec'}" data-act="useractive" data-id="${esc(u.id)}" data-v="${u.active?'0':'1'}">${u.active?'إيقاف':'تفعيل'}</button> <button class="del" data-act="userdel" data-id="${esc(u.id)}">حذف</button>`:''}</td></tr>`).join(''));
 }
+function genPass(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';const r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,x=>a[x%a.length]).join('');}
+FORM_H.newuser=async(f,v)=>{try{const r=await adminFn({action:'create',login:v.login,password:v.password,name:v.name,role:v.role,staffId:v.staffId});logAudit('إنشاء حساب','meta',r.id,{name:v.login});
+  $('#panel').innerHTML=`<div class="toolbar"><h2>تم إنشاء الحساب</h2><button class="sec" data-act="close">إغلاق</button></div><div class="kv"><div><span>اسم المستخدم: </span><b dir="ltr">${esc(v.login.trim().toLowerCase())}</b></div><div><span>كلمة السر المؤقتة: </span><b dir="ltr">${esc(v.password)}</b></div></div><p class="muted">انسخها الآن وسلّمها للموظف شخصياً؛ لن تظهر مرة أخرى. رابط التطبيق: https://ilawteam.github.io/nrlaw-app/</p>`;$('#overlay').classList.add('show');usersRows=null;renderQueued='force';render();}
+  catch(e){flash(/Failed to fetch|404/.test(e.message)?'دالة إدارة الحسابات غير مثبتة بعد في Supabase':e.message,true);}};
+ACT_H.userpass=async t=>{const p=genPass();if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{await adminFn({action:'set_password',id:t.dataset.id,password:p});logAudit('تغيير كلمة سر','meta',t.dataset.id,{name:t.dataset.n});
+  $('#panel').innerHTML=`<div class="toolbar"><h2>كلمة سر جديدة</h2><button class="sec" data-act="close">إغلاق</button></div><div class="kv"><div><span>اسم المستخدم: </span><b dir="ltr">${esc(t.dataset.n)}</b></div><div><span>كلمة السر الجديدة: </span><b dir="ltr">${esc(p)}</b></div></div><p class="muted">سلّمها للموظف شخصياً؛ لن تظهر مرة أخرى.</p>`;$('#overlay').classList.add('show');}catch(e){flash(e.message,true);}};
+ACT_H.userdel=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد الحذف';return;}try{await adminFn({action:'delete',id:t.dataset.id});logAudit('حذف حساب','meta',t.dataset.id,{name:t.dataset.id});flash('حُذف الحساب');usersRows=null;renderQueued='force';render();}catch(e){flash(e.message,true);}};
 document.addEventListener('change',async e=>{const s=e.target.closest&&e.target.closest('.roleSel');if(!s)return;try{await rest('profiles?id=eq.'+s.dataset.uid,{method:'PATCH',body:{role:s.value}});logAudit('تغيير صلاحية','meta',s.dataset.uid,{name:s.value});flash('تم تغيير الصلاحية');}catch(err){flash('تعذر التغيير',true);}usersRows=null;renderQueued='force';render();});
 ACT_H.useractive=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{await rest('profiles?id=eq.'+t.dataset.id,{method:'PATCH',body:{active:t.dataset.v==='1'}});logAudit(t.dataset.v==='1'?'تفعيل حساب':'إيقاف حساب','meta',t.dataset.id,{name:t.dataset.id});flash('تم');}catch(err){flash('تعذر التنفيذ',true);}usersRows=null;renderQueued='force';render();};
 ACT_H.logout=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد الخروج';return;}await signOut();bioForget();location.reload();};
