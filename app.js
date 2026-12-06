@@ -226,9 +226,9 @@ document.addEventListener('visibilitychange',()=>{
 function bootAuth(){
   // رابط تغيير كلمة السر القادم من البريد
   const h=new URLSearchParams(location.hash.slice(1));
-  if(h.get('type')==='recovery'&&h.get('access_token')){AUTH.access=h.get('access_token');AUTH.refresh=h.get('refresh_token')||'';AUTH.exp=Date.now()+50*60000;history.replaceState(null,'',location.pathname);
+  if(['recovery','invite','signup','magiclink'].includes(h.get('type'))&&h.get('access_token')){AUTH.access=h.get('access_token');AUTH.refresh=h.get('refresh_token')||'';AUTH.exp=Date.now()+50*60000;history.replaceState(null,'',location.pathname);
     let g=document.createElement('div');g.id='gateWrap';document.body.appendChild(g);document.body.classList.add('locked');
-    g.innerHTML=`<div class="gate"><h1>كلمة سر جديدة</h1><form id="gNew"><label>كلمة السر الجديدة (10 أحرف على الأقل)<input name="p" type="password" minlength="10" required autocomplete="new-password" dir="ltr"></label><button class="primary big">حفظ</button></form></div>`;g.style.display='flex';
+    g.innerHTML=`<div class="gate"><h1>${h.get('type')==='invite'?'أهلاً بك — اختر كلمة السر لحسابك':'كلمة سر جديدة'}</h1><form id="gNew"><label>كلمة السر الجديدة (10 أحرف على الأقل)<input name="p" type="password" minlength="10" required autocomplete="new-password" dir="ltr"></label><button class="primary big">حفظ</button></form></div>`;g.style.display='flex';
     document.getElementById('gNew').onsubmit=async ev=>{ev.preventDefault();try{await authFetch('user',{password:ev.target.p.value},'PUT');await signOut();showGate('login','تم تغيير كلمة السر، سجّل الدخول');}catch(e){alert(e.message);}};return;}
   if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');
 }
