@@ -169,3 +169,11 @@ begin
   return ok;
 end $$;
 grant execute on function public.acquire_lease(text,text,int) to authenticated;
+
+-- 7) صلاحيات الوصول للمستخدمين المسجلين (قواعد RLS أعلاه هي التي تحدد ما يراه كل شخص)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant execute on all functions in schema public to authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
+alter default privileges in schema public grant execute on functions to authenticated;
+revoke all on all tables in schema public from anon;
