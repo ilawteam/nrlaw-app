@@ -13,11 +13,23 @@ const cors = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+// المفتاح السري يأتي من بيئة الخادم فقط (يدعم المفاتيح القديمة والجديدة)
+function serverKey(): string {
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (legacy) return legacy;
+  const single = Deno.env.get("SUPABASE_SECRET_KEY");
+  if (single) return single;
+  const many = Deno.env.get("SUPABASE_SECRET_KEYS") || "";
+  try { const o = JSON.parse(many); const v = o.default || Object.values(o)[0]; if (v) return String(v); } catch (_) { /* ليست JSON */ }
+  if (many.startsWith("sb_secret_")) return many;
+  throw new Error("لم يُعثر على المفتاح السري في بيئة الخادم");
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "method" });
   try {
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
