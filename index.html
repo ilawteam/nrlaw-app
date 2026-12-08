@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<title>نظام إدارة المكتب القانوني</title>
+<title>مكتب المحامية نادية الرويعي</title>
 <style>
 :root{--navy:#2b6cb0;--blue:#4a9be0;--blue-soft:#e8f2fc;--blue-line:#c9e0f6;--gold:#4a9be0;--bg:#f3f5f7;--gray:#eef1f4;--card:#fff;--text:#2d3748;--muted:#718096;--line:#e2e8f0;--red:#d9534f;--red-soft:#fdeeee;--red-line:#f5c6c5;--green:#2f855a}
 *{box-sizing:border-box}
@@ -118,12 +118,13 @@ a.autolink{color:#1d6fb8;text-decoration:none;border-bottom:1px dashed #1d6fb8;c
 body.locked header,body.locked main,body.locked #overlay{visibility:hidden}
 body.blur header,body.blur main,body.blur #overlay{filter:blur(18px)}
 header{padding-top:max(8px,env(safe-area-inset-top))}
+.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
 </style>
 </head>
 <body class="locked">
 
 <header>
-  <h1>نظام إدارة المكتب القانوني</h1>
+  <div class="brand"><h1>مكتب المحامية نادية الرويعي</h1><div id="hello" class="hello"></div></div>
   <nav>
     <button data-tab="home">الرئيسية</button>
     <button data-tab="mine">أعمالي</button>
@@ -145,6 +146,6 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=a99404ad9b"></script>
+<script src="app.js?v=19c7b4315a"></script>
 </body>
 </html>

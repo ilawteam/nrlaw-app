@@ -4,7 +4,7 @@
 // =====================================================================
 const SB_URL='https://bgzqendvisvuynbtgyuc.supabase.co';
 const SB_KEY='sb_publishable_sXTbse6_o0-Y9giIJiEkkQ_8DAyQWZ6';
-const OFFICE_TITLE='نظام إدارة المكتب القانوني';
+const OFFICE_TITLE='مكتب المحامية نادية الرويعي';
 const IDLE_MIN=5;            // القفل التلقائي بعد 5 دقائق من عدم الاستخدام
 const BG_LOCK_SEC=30;        // القفل إذا بقي التطبيق في الخلفية أكثر من 30 ثانية
 const TABLE={staffPrivate:'staff_private'};
@@ -188,7 +188,7 @@ function gateHtml(mode,msg){
     <button class="primary big" id="gBio">افتح بالبصمة / Face ID</button><button class="link" id="gPwd">الدخول بكلمة السر بدلاً من ذلك</button></div>`;
   if(mode==='enroll') return `<div class="gate">${logo}<h1>تفعيل الدخول بالبصمة</h1><p class="muted">فعّل Face ID أو Touch ID على هذا الجوال: يُقفل التطبيق تلقائياً بعد ${IDLE_MIN} دقائق من عدم الاستخدام، ويُفتح ببصمتك فقط.</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     ${canBio?'<button class="primary big" id="gEnroll">تفعيل البصمة الآن</button>':'<div class="gerr">هذا المتصفح لا يدعم البصمة. افتح التطبيق من Safari وأضِفه إلى الشاشة الرئيسية.</div>'}<button class="link" id="gSkip">ليس الآن (ستُطلب كلمة السر في كل مرة)</button></div>`;
-  return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">مكتب المحامية نادية الرويعي</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
+  return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">نظام إدارة المكتب</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     <form id="gForm" autocomplete="on"><label>اسم المستخدم أو البريد الإلكتروني<input name="email" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required dir="ltr"></label><label>كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr"></label><button class="primary big" type="submit">دخول</button></form>
     ${rec?'<button class="link" id="gBio2">أو افتح بالبصمة</button>':''}<button class="link" id="gForgot">نسيت كلمة السر؟</button></div>`;
 }
@@ -1662,6 +1662,8 @@ ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير ك�
 FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 
+function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
+function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');m.style.display=m.style.display==='block'?'none':'block';};
 document.addEventListener('click',e=>{const m=$('#acMenu');if(m&&!e.target.closest('#acWrap'))m.style.display='none';},true);
 const views={mine:mineView,admin:adminView,home:homeView,staff:staffView,clients:clientsView,cases:casesView,hear:hearView,tasks:tasksView,acc:accView,rep:repView};
@@ -1679,6 +1681,7 @@ function render(){
   $('#view').innerHTML=views[tab]();
   try{addPrintButtons($('#view'));}catch(e){}
   try{navBadges();}catch(e){}
+  try{paintHello();}catch(e){}
   resolveNames();
 }
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(renderQueued===true&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view form'))){render();}},50);});
