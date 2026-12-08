@@ -1,4 +1,4 @@
-// يرسل إشعاراً مختصراً لأجهزة المكتب عند كل إضافة أو تعديل أو حذف.
+// يرسل إشعاراً تفصيلياً لأجهزة المكتب عند كل إضافة أو تعديل أو حذف.
 // يُستدعى من قاعدة البيانات (عند كل حركة في سجل الحركات) ولا يقبل إلا معرّف حركة حديثة موجودة فعلاً.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
@@ -62,35 +62,73 @@ Deno.serve(async (req) => {
       if (p) actor = (p.name && !p.name.includes("@")) ? p.name : String(p.email || "").split("@")[0];
     }
 
-    // مرجع مختصر بدون أسماء الموكلين
+    // بيانات كاملة للإشعار + رابط يفتح الصفحة مباشرة
+    const name = (d: Record<string, unknown> | undefined) => d ? String(d.name || [d.fn1, d.fn2, d.fn3, d.fn4, d.fam].filter(Boolean).join(" ") || "") : "";
+    const getDoc = async (t: string, id: string) => id ? (await db.from(t).select("id,data").eq("id", id).maybeSingle()).data : null;
+    const caseByCode = async (code: string) => code ? (await db.from("cases").select("id,data").eq("data->>code", code).limit(1).maybeSingle()).data : null;
+    const caseLines = async (c: { id: string; data: Record<string, unknown> } | null, deg?: Record<string, unknown> | null) => {
+      if (!c) return { head: "", line: "", url: "./" };
+      const k = c.data || {};
+      const cl = await getDoc("clients", String(k.clientId || ""));
+      let degInfo = deg?.info as Record<string, unknown> | undefined;
+      if (!degInfo) {
+        const { data: ds } = await db.from("degrees").select("data").eq("data->>case", String(k.code || ""));
+        const last = (ds || []).map((x) => x.data).sort((a, b) => Number(a.deg) - Number(b.deg)).pop();
+        degInfo = last?.info;
+      }
+      const di = degInfo || {};
+      const parts = [k.subject, [di.level, di.court, di.hall ? "(" + di.hall + ")" : ""].filter(Boolean).join(" "), di.no ? "رقم " + di.no : "", di.auto ? "آلي " + di.auto : ""].filter(Boolean);
+      return {
+        head: `القضية ${k.code || ""} — ${name(cl?.data) || ""}${k.opponent ? " ضد " + k.opponent : ""}`,
+        line: parts.join(" | "),
+        url: "./#case=" + encodeURIComponent(c.id),
+      };
+    };
     let type = TYPE_AR[a.col] || "سجل";
-    let ref = "";
+    let head = "", line = "", url = "./", ref = "";
     const docId = String(a.docId || "");
+    const details = String(a.details || "");
     if (a.col === "degrees") {
-      ref = docId.startsWith("deg-") ? docId.slice(4, docId.lastIndexOf("-")) : "";
-      const m = String(a.details || "").match(/الجلسات: (إضافة|تعديل) «(\d{4}-\d{2}-\d{2})/);
-      if (m) { type = "جلسة"; ref = ref + " — " + m[2]; }
-      else if (/الحكم/.test(String(a.details || ""))) type = "حكم";
+      const code = docId.startsWith("deg-") ? docId.slice(4, docId.lastIndexOf("-")) : "";
+      const n = docId.slice(docId.lastIndexOf("-") + 1);
+      const deg = await getDoc("degrees", docId);
+      if (/الجلسات:/.test(details)) type = "جلسة"; else if (/الحكم/.test(details)) type = "حكم";
+      const r = await caseLines(await caseByCode(code), deg?.data);
+      head = r.head; line = r.line; ref = code;
+      url = "./#hear=" + encodeURIComponent(code) + "&deg=" + encodeURIComponent(n);
     } else if (a.col === "cases") {
-      const { data: c } = await db.from("cases").select("data").eq("id", docId).maybeSingle();
-      ref = c?.data?.code || "";
+      const r = await caseLines(await getDoc("cases", docId));
+      head = r.head; line = r.line; url = r.url; ref = (await getDoc("cases", docId))?.data?.code || "";
     } else if (a.col === "clients") {
-      const { data: c } = await db.from("clients").select("data").eq("id", docId).maybeSingle();
+      const c = await getDoc("clients", docId);
       ref = c?.data?.lmsCode || c?.data?.code || "";
+      head = `الموكل ${name(c?.data) || a.label || ""}${ref ? " (" + ref + ")" : ""}`;
+      line = [c?.data?.phone ? "هاتف " + c.data.phone : ""].filter(Boolean).join(" | ");
+      url = "./#client=" + encodeURIComponent(docId);
     } else if (a.col === "tasks") {
-      const { data: t } = await db.from("tasks").select("data").eq("id", docId).maybeSingle();
-      const caseId = t?.data?.caseId;
-      if (caseId) { const { data: c } = await db.from("cases").select("data").eq("id", caseId).maybeSingle(); ref = c?.data?.code ? "قضية " + c.data.code : ""; }
+      const t = await getDoc("tasks", docId);
+      const td = t?.data || {};
+      const st = await getDoc("staff", String(td.staffId || ""));
+      head = `الإجراء: ${td.title || a.label || ""}`;
+      line = [st ? "أوكل إلى " + name(st.data) : "", td.due ? "ينتهي " + td.due : "", td.status ? "الحالة " + td.status : ""].filter(Boolean).join(" | ");
+      if (td.caseId) { const r = await caseLines(await getDoc("cases", String(td.caseId))); if (r.head) line = r.head + (line ? "\n" + line : ""); }
+      url = "./#task=" + encodeURIComponent(docId);
+    } else {
+      head = String(a.label || "");
+      url = "./#fin=1";
     }
     const verb = VERB[a.action] || a.action || "عدّل";
-    const body = burst ? `${actor} يقوم بعدة تعديلات الآن` : `${actor} ${verb} ${type}${ref ? " — " + ref : ""}`;
+    const fem = ["جلسة", "قضية", "درجة تقاضٍ", "فاتورة", "عهدة"].includes(type);
+    const title = burst ? "تعديلات متعددة" : (a.action === "إضافة" ? `${type} ${fem ? "جديدة" : "جديد"}` : `${a.action || "تعديل"} ${type}`) + (ref ? " — " + ref : "");
+    const bodyLines = burst ? [`${actor} يقوم بعدة تعديلات الآن`] : [`${actor} ${verb} ${type}`, head, line, details ? (details.length > 300 ? details.slice(0, 300) + "…" : details) : ""];
+    const body = bodyLines.filter(Boolean).join("\n");
 
     // المستقبلون: كل الأعضاء النشطين ما عدا الفاعل، والمحاسبة للمالك والمدير فقط
     const { data: subs } = await db.from("push_subs").select("id,user_id,data");
     const { data: profs } = await db.from("profiles").select("id,role,active");
     const roleOf = new Map((profs || []).map((p) => [p.id, p.active ? p.role : null]));
     webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:ilawteam@gmail.com", Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
-    const payload = JSON.stringify({ title: "مكتب المحامية نادية الرويعي", body, tag: burst ? "burst-" + a.by : (a.col + "-" + docId), url: "./" });
+    const payload = JSON.stringify({ title, body, tag: burst ? "burst-" + a.by : (a.col + "-" + docId + "-" + Date.now()), url: burst ? "./" : url });
     let sent = 0;
     for (const s of subs || []) {
       if (s.user_id === a.by) continue;

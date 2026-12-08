@@ -1692,6 +1692,22 @@ function acksView(){
 ACT_H.ackprint=t=>{const r=(acksRows||[]).find(x=>x.id===t.dataset.u+':'+ACK_VER);if(r)printAck(Object.assign({},r.data,{serverAt:r.updated_at}));};
 ACT_H.myack=()=>{if(ACK_REC)printAck(ACK_REC);else flash('لا توجد موافقة محفوظة',true);};
 
+// ===== فتح الصفحة المطلوبة عند الضغط على الإشعار =====
+let PENDING_LINK=(location.hash||'').length>1?location.hash.slice(1):'';
+function takeLink(url){try{const h=new URL(url,location.href).hash.slice(1);if(h){PENDING_LINK=h;tryDeepLink();}}catch(e){}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')takeLink(e.data.url);});
+window.addEventListener('hashchange',()=>{if(location.hash.length>1){PENDING_LINK=location.hash.slice(1);tryDeepLink();}});
+function tryDeepLink(){
+  if(!PENDING_LINK||LOCK.locked||ACK_STATE!=='done'||dbState!=='ok'||!data.cases.length)return;
+  const q=new URLSearchParams(PENDING_LINK);PENDING_LINK='';try{history.replaceState(null,'',location.pathname);}catch(e){}
+  WELCOME=false;const w=document.getElementById('welcome');if(w)w.remove();
+  if(q.get('case')){const k=data.cases.find(x=>x.id===q.get('case'));if(k){tab='cases';renderQueued='force';render();setTimeout(()=>openCase(k.id),50);}else flash('لم يُعثر على القضية',true);}
+  else if(q.get('hear')){const code=q.get('hear'),n=Number(q.get('deg')||1);tab='hear';renderQueued='force';render();setTimeout(()=>{try{showHear(code,n);}catch(e){}},50);}
+  else if(q.get('client')){tab='clients';renderQueued='force';render();setTimeout(()=>{try{editClient(q.get('client'));}catch(e){}},50);}
+  else if(q.get('task')){const t=data.tasks.find(x=>x.id===q.get('task'));tab='tasks';renderQueued='force';render();if(t)setTimeout(()=>{try{taskForm(t);}catch(e){}},50);}
+  else if(q.get('fin')){tab='acc';renderQueued='force';render();}
+}
+
 // ===== الإشعارات على الجوال =====
 const VAPID_PUBLIC='BPL8EKnHleJHQZgMQVYTQ5QvlEEG1XlPK-1y7D5tW3pwhBHbM8_1R-OVVn584FPptwogsrMOojhj_XeJl16BvXE';
 const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
@@ -1857,6 +1873,7 @@ function render(){
   try{navBadges();}catch(e){}
   try{paintHello();}catch(e){}
   try{paintWelcome();}catch(e){}
+  try{tryDeepLink();}catch(e){}
   resolveNames();
 }
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(renderQueued===true&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view form'))){render();}},50);});
@@ -2013,5 +2030,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-try{document.getElementById('appVer').textContent='الإصدار: '+'ef68c60e57';}catch(e){}
+try{document.getElementById('appVer').textContent='الإصدار: '+'7457e3b88d';}catch(e){}
 bootAuth();
