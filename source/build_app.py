@@ -1,0 +1,383 @@
+import re, sys, os, json
+import os
+HERE=os.path.dirname(os.path.abspath(__file__))
+SRC=os.path.join(HERE,'base_index.html')
+OUT=os.path.dirname(HERE)
+s=open(SRC,encoding='utf-8').read()
+css=re.search(r'<style>(.*?)</style>',s,re.S).group(1)
+body=re.search(r'<body[^>]*>(.*?)<script>',s,re.S).group(1)
+js=re.search(r'<script>(.*)</script>',s,re.S).group(1)
+
+def rep(a,b,cnt=1):
+    global js
+    assert a in js, 'MISSING: '+a[:90]
+    js=js.replace(a,b,cnt)
+
+# 1) لا ملفات بيانات ثابتة في المستودع العام: كل البيانات من القاعدة بعد الدخول
+i=js.index("fetch('data/lms.json')"); j=js.index("}).catch(()=>{hearLoaded=true;render();});")+len("}).catch(()=>{hearLoaded=true;render();});")
+js=js[:i]+"hearLoaded=true;"+js[j:]
+
+rep('<div class="hdr"><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div>','<div class="hdr"><div style="display:flex;align-items:center;gap:12px"><img src="${new URL(\'icons/logo.png\',location.href).href}" alt="" style="height:60px;width:auto"><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div>')
+js=js.replace('اربط حسابك بأحد الأفراد لتظهر لك إجراءاتك وجلساتك:','اختر اسمك لتظهر لك إجراءاتك وجلساتك (يربطه المالك تلقائياً عند إنشاء حسابك):')
+rep("hidden:'إخفاء',","hidden:'إخفاء',session:'الدخول',meta:'إعدادات',acks:'إقرار',")
+# سجل حركات تفصيلي: اسم المستخدم الحقيقي + تفاصيل التغيير
+rep("const byName=id=>id?(names[id]||''):'';","const byName=id=>{if(!id)return '';const l=(live.links||{})[id];if(l&&l.staffId){const s=data.staff.find(x=>x.id===l.staffId);if(s)return staffFull(s);}const n=names[id]||'';return /@nrlaw\\.app$/.test(n)?n.replace('@nrlaw.app',''):n;};")
+rep("logAudit(existed?'تعديل':'إضافة',col,id,obj);","logAudit(existed?'تعديل':'إضافة',col,id,obj,{details:auditDiff(col,existed?PREV_SNAP:null,obj)});")
+rep("  const existed=!!(live[col]&&live[col][id]);","  const existed=!!(live[col]&&live[col][id]);const PREV_SNAP=existed?JSON.parse(JSON.stringify(live[col][id])):null;")
+rep("const rows=auditRows.filter(a=>!f||JSON.stringify(a).toLowerCase().includes(f)||(byName(a.by)||'').toLowerCase().includes(f)).map(a=>`<tr><td>${esc(fmtAt(a.at))}</td><td>${esc(byName(a.by)||'مستخدم')}</td><td><span class=\"tag\"${a.action==='حذف'?' style=\"background:var(--red-soft);color:var(--red)\"':''}>${esc(a.action)}</span></td><td>${esc(COL_AR[a.col]||a.col)}</td><td>${esc(a.label||'')}</td></tr>`).join('');",
+    "const rows=auditRows.filter(a=>(!auditUser||a.by===auditUser)&&(!auditDay||String(kwOf(a.at)).slice(0,10)===auditDay)&&(!f||JSON.stringify(a).toLowerCase().includes(f)||(byName(a.by)||'').toLowerCase().includes(f))).map(a=>`<tr><td style=\"white-space:nowrap\">${esc(fmtAt(a.at))}</td><td>${esc(byName(a.by)||'مستخدم')}</td><td><span class=\"tag\"${a.action==='حذف'?' style=\"background:var(--red-soft);color:var(--red)\"':''}>${esc(a.action)}</span></td><td>${esc(COL_AR[a.col]||a.col)}</td><td>${esc(a.label||'')}</td><td class=\"adet\">${esc(a.details||'')}</td></tr>`).join('');")
+rep("body=`<div class=\"toolbar\"><input id=\"auditQ\" value=\"${esc(auditFilter)}\" placeholder=\"بحث في السجل\" style=\"min-width:240px\"><button class=\"sec\" data-act=\"auditreload\">تحديث</button></div>`+subTable(['الوقت (الكويت)','المستخدم','العملية','النوع','السجل'],rows)",
+    "body=`<div class=\"toolbar\"><input id=\"auditQ\" value=\"${esc(auditFilter)}\" placeholder=\"بحث في السجل\" style=\"min-width:200px\"><select id=\"auditUser\"><option value=\"\">كل المستخدمين</option>${[...new Set(auditRows.map(a=>a.by).filter(Boolean))].map(u=>`<option value=\"${esc(u)}\"${auditUser===u?' selected':''}>${esc(byName(u)||u.slice(0,6))}</option>`).join('')}</select><input type=\"date\" id=\"auditDay\" value=\"${esc(auditDay)}\" style=\"width:auto\"><button class=\"sec\" data-act=\"auditreload\">تحديث</button></div>`+subTable(['الوقت (الكويت)','المستخدم','العملية','النوع','السجل','التفاصيل'],rows)")
+rep("let adminTab='audit', auditRows=null, trashRows=null, auditFilter='';","let adminTab='audit', auditRows=null, trashRows=null, auditFilter='', auditUser='', auditDay='';")
+rep("const noDeg=data.cases.filter(k=>!HEAR[k.code]||","const noDeg=data.cases.filter(k=>k.status==='متداولة').filter(k=>!HEAR[k.code]||")
+rep("<div><small>${esc(k.code)} — ${esc(k.start)}</small></div></div>`).join('');","<div style=\"text-align:left\"><button class=\"sec\" data-act=\"opencase\" data-id=\"${esc(k.id)}\">${esc(k.code)}</button><br><small>${esc(k.start)}</small></div></div>`).join('');")
+# 2) نصوص مرتبطة بـ Claude
+rep("القاعدة المشتركة غير متاحة في هذا العرض. افتح النظام من claude.ai وأنت مسجل الدخول. العرض فقط.","تعذر الاتصال بخادم المكتب. تأكد من الإنترنت ثم أعد فتح التطبيق.")
+rep("يمكنك العرض فقط. لطلب صلاحية الإدخال اطلب من صاحب النظام منحك صلاحية «مساهم» (Contributor).","حسابك للعرض فقط. لطلب صلاحية الإدخال تواصل مع مدير النظام.")
+js=re.sub(r"«اسم المستخدم وكلمة المرور»: الدخول إلى هذا النظام يكون بحساب Claude\.[^<]*",
+          "«الدخول إلى التطبيق»: أنشئ له اسم مستخدم وكلمة سر من «السجلات ← المستخدمون» واختر بطاقته وصلاحيته هناك. بعد دخوله أول مرة يفعّل البصمة على جواله ويختار اسمه من «أعمالي».",js,count=1)
+
+# 3) الاسترجاع بدفعات كبيرة (أسرع بكثير على Supabase)
+rep("  let fail=0;\n  for(const [c,x] of jobs){","  let fail=0;\n  if(db.bulkSet){const by={};jobs.forEach(([c,x])=>{(by[c]=by[c]||[]).push(x);});for(const c in by){for(let i=0;i<by[c].length;i+=200){const chunk=by[c].slice(i,i+200);try{await db.bulkSet(c,chunk);}catch(e){fail+=chunk.length;}restoring.done+=chunk.length;renderQueued='force';render();}}jobs.length=0;}\n  for(const [c,x] of jobs){")
+
+# 4) زر الخروج وتغيير كلمة السر في الأعلى + تبويب المستخدمين
+rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
+rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
+
+ACK_JS=r'''
+// ===== إقرار السرية: إلزامي عند أول دخول، يُحفظ ولا يُعدّل، ويُطبع ليُسلَّم لمدير المكتب =====
+const ACK_VER='v1';
+const ACK_TEXT=__ACK_TEXT__;
+let ACK_STATE='unknown', ACK_REC=null;
+function ackLogin(email){email=String(email||'');return email.endsWith('@nrlaw.app')?email.replace('@nrlaw.app',''):email;}
+function ackRole(){const sid=myStaffId();const s=sid&&data.staff.find(x=>x.id===sid);const r=(AUTH.profile||{}).role;return (s&&s.role)||({owner:'المالك',admin:'مدير',staff:'موظف',viewer:'عرض فقط'}[r]||'');}
+function ackDevice(){const u=navigator.userAgent||'';const dev=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'جهاز آخر';const br=/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'';return dev+(br?' — '+br:'')+(window.matchMedia&&matchMedia('(display-mode: standalone)').matches?' (التطبيق المثبّت)':'');}
+function ackBody(d){return ACK_TEXT.replace('{NAME}',esc(d.name||'................')).replace('{LOGIN}',esc(d.login||'')).replace('{ROLE}',esc(d.role||'................'));}
+async function ensureAck(){
+  if(!AUTH.user)return;
+  try{const {data:rows}=await rest('acks?select=id,data,updated_at&id=eq.'+encodeURIComponent(AUTH.user.id+':'+ACK_VER));
+    if(rows&&rows[0]){ACK_REC=Object.assign({},rows[0].data,{serverAt:rows[0].updated_at});ACK_STATE='done';return;}
+    ACK_STATE='needed';showAck();}
+  catch(e){ACK_STATE='needed';showAck(/acks|relation|exist/i.test(e.message)?'جدول الإقرارات غير مُنشأ بعد في قاعدة البيانات. أبلغ مالك النظام.':'');}
+}
+function showAck(err){
+  let w=document.getElementById('ackWrap');if(!w){w=document.createElement('div');w.id='ackWrap';document.body.appendChild(w);}
+  const d={login:ackLogin(AUTH.user&&AUTH.user.email),role:ackRole()};
+  w.innerHTML=`<div class="ackbox"><div class="ackdoc">${ackBody(d)}</div>
+   ${err?`<div class="gerr">${esc(err)}</div>`:''}
+   <form id="ackForm" class="ackform"><label>اكتب اسمك الكامل (يُعدّ توقيعاً منك)<input name="fullname" required minlength="6" autocomplete="name"></label>
+   <label class="ackchk"><input type="checkbox" name="ok" required> قرأت الإقرار وفهمته، وأوافق على جميع ما ورد فيه.</label>
+   <button class="primary big" type="submit">أوافق وأوقّع</button>
+   <button class="link" type="button" id="ackOut">لا أوافق — تسجيل الخروج</button></form></div>`;
+  w.style.display='flex';
+  (document.getElementById('ackOut')||{}).onclick=async()=>{await signOut();bioForget();location.reload();};
+  (document.getElementById('ackForm')||{}).onsubmit=async ev=>{ev.preventDefault();const f=ev.target;const nm=f.fullname.value.trim().replace(/\s+/g,' ');
+    if(nm.split(' ').length<2){alert('اكتب اسمك الكامل (الاسم الأول واسم العائلة على الأقل)');return;}
+    const b=f.querySelector('button[type=submit]');b.disabled=true;b.textContent='جارٍ الحفظ...';
+    const rec={name:nm,login:d.login,role:ackRole()||d.role,at:kwNow(),device:ackDevice(),ver:ACK_VER,userId:AUTH.user.id};
+    try{await rest('acks',{method:'POST',headers:{'Prefer':'return=minimal'},body:{id:AUTH.user.id+':'+ACK_VER,data:rec}});
+      ACK_REC=rec;ACK_STATE='done';try{logAudit('موافقة على إقرار السرية','meta',AUTH.user.id,{name:nm});}catch(e){}
+      w.innerHTML=`<div class="ackbox" style="text-align:center"><img src="icons/logo.png?v=2" alt="" class="wlogo"><h2 style="color:#1d1d1f">تم حفظ موافقتك على الإقرار</h2>
+        <p>اطبع الإقرار ووقّعه، ثم سلّمه إلى <b>مدير المكتب</b>.</p>
+        <button class="primary big" id="ackPrint">🖨 طباعة الإقرار</button><button class="sec big" id="ackGo" style="margin-top:8px">متابعة إلى النظام</button></div>`;
+      (document.getElementById('ackPrint')||{}).onclick=()=>printAck(ACK_REC);
+      (document.getElementById('ackGo')||{}).onclick=()=>{w.remove();renderQueued='force';render();};}
+    catch(e){b.disabled=false;b.textContent='أوافق وأوقّع';alert('تعذر حفظ الموافقة: '+e.message);}};
+}
+function printAck(rec){
+  let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
+  a.innerHTML=`<div class="ackprint"><img src="icons/logo.png?v=2" alt="" class="acklogo"><div class="ackdoc">${ackBody(rec)}</div>
+   <div class="acksigs"><table class="acksig"><caption>المقِرّ</caption><tr><td>الاسم</td><td>${esc(rec.name)}</td></tr><tr><td>الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>التوقيع</td><td class="line"></td></tr></table>
+   <table class="acksig"><caption>استلام مدير المكتب</caption><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div><div style="font-size:8pt;color:#555;margin-top:1mm">إصدار الإقرار: ${esc(rec.ver||ACK_VER)}</div></div>`;
+  document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
+  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},100);
+}
+window.addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+// تبويب الإقرارات للمدير
+let acksRows=null;
+async function loadAcks(){try{const {data:a}=await rest('acks?select=id,data,updated_at&order=updated_at.desc');acksRows=a||[];if(usersRows===null)await loadUsers();}catch(e){acksRows=[];flash('تعذر تحميل الإقرارات',true);}renderQueued='force';render();}
+function acksView(){
+  if(acksRows===null){loadAcks();return '<div class="empty">جارٍ التحميل...</div>';}
+  const by={};acksRows.forEach(r=>{const u=r.id.split(':')[0];if(r.id.endsWith(':'+ACK_VER))by[u]=Object.assign({},r.data,{serverAt:r.updated_at});});
+  const users=usersRows||[];
+  return `<p class="muted">يوافق كل مستخدم على إقرار السرية إلكترونياً عند أول دخول، ولا يمكن تعديل الموافقة أو حذفها. اطبع الإقرار ليوقّعه الموظف ويسلّمه لمدير المكتب.</p>`+
+   subTable(['المستخدم','الاسم الموقَّع','تاريخ الموافقة','الجهاز',''],users.map(u=>{const a=by[u.id];return `<tr><td dir="ltr" style="text-align:right">${esc(ackLogin(u.email))}</td><td>${a?esc(a.name):'<span class="tag" style="background:#fde2e2">لم يوافق بعد</span>'}</td><td>${a?esc(fmtAt(a.serverAt)):''}</td><td>${a?esc(a.device||''):''}</td><td>${a?`<button class="sec" data-act="ackprint" data-u="${esc(u.id)}">🖨 طباعة</button>`:''}</td></tr>`;}).join(''));
+}
+ACT_H.ackprint=t=>{const r=(acksRows||[]).find(x=>x.id===t.dataset.u+':'+ACK_VER);if(r)printAck(Object.assign({},r.data,{serverAt:r.updated_at}));};
+ACT_H.myack=()=>{if(ACK_REC)printAck(ACK_REC);else flash('لا توجد موافقة محفوظة',true);};
+'''.replace('__ACK_TEXT__',json.dumps(open(os.path.join(HERE,'ack_text.html'),encoding='utf-8').read(),ensure_ascii=False))
+app_extra=r'''
+// ===== فتح الصفحة المطلوبة عند الضغط على الإشعار =====
+let PENDING_LINK=(location.hash||'').length>1?location.hash.slice(1):'';
+function takeLink(url){try{const h=new URL(url,location.href).hash.slice(1);if(h){PENDING_LINK=h;tryDeepLink();}}catch(e){}}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='open')takeLink(e.data.url);});
+window.addEventListener('hashchange',()=>{if(location.hash.length>1){PENDING_LINK=location.hash.slice(1);tryDeepLink();}});
+function tryDeepLink(){
+  if(!PENDING_LINK||LOCK.locked||ACK_STATE!=='done'||dbState!=='ok'||!data.cases.length)return;
+  const q=new URLSearchParams(PENDING_LINK);PENDING_LINK='';try{history.replaceState(null,'',location.pathname);}catch(e){}
+  WELCOME=false;const w=document.getElementById('welcome');if(w)w.remove();
+  if(q.get('case')){const k=data.cases.find(x=>x.id===q.get('case'));if(k){tab='cases';renderQueued='force';render();setTimeout(()=>openCase(k.id),50);}else flash('لم يُعثر على القضية',true);}
+  else if(q.get('hear')){const code=q.get('hear'),n=Number(q.get('deg')||1);tab='hear';renderQueued='force';render();setTimeout(()=>{try{showHear(code,n);}catch(e){}},50);}
+  else if(q.get('client')){tab='clients';renderQueued='force';render();setTimeout(()=>{try{editClient(q.get('client'));}catch(e){}},50);}
+  else if(q.get('task')){const t=data.tasks.find(x=>x.id===q.get('task'));tab='tasks';renderQueued='force';render();if(t)setTimeout(()=>{try{taskForm(t);}catch(e){}},50);}
+  else if(q.get('fin')){tab='acc';renderQueued='force';render();}
+}
+
+// ===== الإشعارات على الجوال =====
+const VAPID_PUBLIC='BPL8EKnHleJHQZgMQVYTQ5QvlEEG1XlPK-1y7D5tW3pwhBHbM8_1R-OVVn584FPptwogsrMOojhj_XeJl16BvXE';
+const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+let SW_REG=null, PUSH_ON=false;
+async function initPush(){if(!('serviceWorker' in navigator))return;try{SW_REG=await navigator.serviceWorker.register('sw.js',{scope:'./'});const sub=SW_REG.pushManager&&await SW_REG.pushManager.getSubscription();PUSH_ON=!!sub&&Notification.permission==='granted';if(sub&&PUSH_ON)savePushSub(sub);}catch(e){}paintPushBtn();}
+function b64uToU8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+async function subHash(ep){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ep));return Array.from(new Uint8Array(h)).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function savePushSub(sub){try{const j=sub.toJSON();await rest('push_subs?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:{id:await subHash(j.endpoint),user_id:AUTH.user.id,data:j}});}catch(e){}}
+async function enablePush(){
+  if(!pushSupported()){flash(isStandalone()?'جهازك لا يدعم الإشعارات (يحتاج iOS 16.4 أو أحدث)':'افتح التطبيق من أيقونته على الشاشة الرئيسية ثم فعّل الإشعارات',true);return false;}
+  if(!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent)){flash('على iPhone: افتح التطبيق من أيقونته على الشاشة الرئيسية ثم فعّل الإشعارات',true);return false;}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){flash('لم تُمنح صلاحية الإشعارات. يمكنك تفعيلها من إعدادات الجوال ← الإشعارات',true);return false;}
+  try{const reg=SW_REG||await navigator.serviceWorker.ready;const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(VAPID_PUBLIC)});await savePushSub(sub);PUSH_ON=true;paintPushBtn();flash('تم تفعيل الإشعارات على هذا الجهاز');try{logAudit('تفعيل الإشعارات','meta',AUTH.user.id,{name:ackDevice()});}catch(e){}return true;}
+  catch(e){flash('تعذر تفعيل الإشعارات: '+(e.message||e),true);return false;}
+}
+async function disablePush(){try{const reg=SW_REG||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){const id=await subHash(sub.endpoint);await sub.unsubscribe();try{await rest('push_subs?id=eq.'+id,{method:'DELETE'});}catch(e){}}PUSH_ON=false;paintPushBtn();flash('تم إيقاف الإشعارات على هذا الجهاز');}catch(e){flash('تعذر الإيقاف',true);}}
+function paintPushBtn(){const b=document.getElementById('pushBtn');if(b)b.textContent=PUSH_ON?'🔕 إيقاف الإشعارات على هذا الجهاز':'🔔 تفعيل الإشعارات';}
+ACT_H.pushtoggle=()=>{PUSH_ON?disablePush():enablePush();};
+ACT_H.pushwelcome=async()=>{if(await enablePush()){renderQueued='force';render();}};
+
+// ===== تفاصيل التعديل في سجل الحركات =====
+const F_AR={name:'الاسم',fn1:'الاسم الأول',fn2:'الاسم الثاني',fn3:'الاسم الثالث',fn4:'الاسم الرابع',fam:'اسم العائلة',phone:'الهاتف',email:'البريد',civilId:'الرقم المدني',status:'الحالة',lawyerId:'المحامي',subject:'الموضوع',opponent:'الخصم',fileNo:'رقم الملف',code:'الكود',start:'تاريخ البدء',end:'تاريخ الانتهاء',due:'تاريخ الانتهاء',title:'الإجراء',staffId:'أوكل إلى',priority:'الأهمية',cost:'التكلفة',notes:'ملاحظات',desc:'الوصف',decision:'القرار',date:'التاريخ',time:'الوقت',who:'الحضور',type:'النوع',amount:'المبلغ',kind:'النوع',no:'الرقم',clientId:'الموكل',role:'الوظيفة',ctype:'التصنيف',nationality:'الجنسية',court:'المحكمة',hall:'القاعة/الدور',auto:'الرقم الآلي',level:'الدرجة',sessions:'الجلسات',verdict:'الحكم',poa:'التوكيلات',docs:'المستندات',moves:'حركة الملف',parties:'الأطراف',exec:'التنفيذ',items:'البنود',installments:'الدفعات',result:'النتيجة',text:'المنطوق',info:'بيانات الدرجة',photo:'الصورة',userId:'حساب الدخول'};
+const SKIP_F=new Set(['by','at','id','updated_at','src','autoClosed','prevStatus','autoEnd','doneAt']);
+function fv(k,v){if(v==null||v==='')return '—';if(k==='lawyerId'||k==='staffId')return staffName(v);if(k==='clientId')return clientName(v);if(k==='photo')return 'صورة';if(typeof v==='object')return Array.isArray(v)?(v.length+' عنصر'):'…';const t=String(v);return t.length>40?t.slice(0,40)+'…':t;}
+function itemSum(k,x){if(!x||typeof x!=='object')return String(x);if(k==='sessions')return [x.date,x.time,x.type,x.decision].filter(Boolean).join(' ');if(k==='poa')return 'توكيل '+(x.no||'');if(k==='moves')return 'إلى '+staffName(x.staffId)+' '+(x.start||'');return String(x.name||x.title||x.desc||x.no||x.date||x.type||'').slice(0,40);}
+function auditDiff(col,a,b){
+  if(!b)return '';
+  if(!a){const keys=Object.keys(b).filter(k=>!SKIP_F.has(k)&&b[k]!==''&&b[k]!=null&&!(Array.isArray(b[k])&&!b[k].length)&&typeof b[k]!=='object').slice(0,6);return keys.map(k=>(F_AR[k]||k)+': '+fv(k,b[k])).join(' | ');}
+  const out=[];
+  const walk=(x,y,pre)=>{const keys=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);
+    keys.forEach(k=>{if(SKIP_F.has(k))return;const o=(x||{})[k],n=(y||{})[k];if(JSON.stringify(o)===JSON.stringify(n))return;const lab=(pre?pre+' / ':'')+(F_AR[k]||k);
+      if(Array.isArray(o)||Array.isArray(n)){const A=o||[],B=n||[];const as=new Set(A.map(z=>JSON.stringify(z))),bs=new Set(B.map(z=>JSON.stringify(z)));
+        const add=B.filter(z=>!as.has(JSON.stringify(z))),del=A.filter(z=>!bs.has(JSON.stringify(z)));
+        if(add.length&&del.length&&add.length===del.length&&add.length===1)out.push(lab+': تعديل «'+itemSum(k,del[0])+'» إلى «'+itemSum(k,add[0])+'»');
+        else{add.forEach(z=>out.push(lab+': إضافة «'+itemSum(k,z)+'»'));del.forEach(z=>out.push(lab+': حذف «'+itemSum(k,z)+'»'));}}
+      else if((o&&typeof o==='object')||(n&&typeof n==='object')){if(k==='photo'){out.push('تغيير الصورة');return;}walk(o||{},n||{},F_AR[k]||k);}
+      else out.push(lab+': من «'+fv(k,o)+'» إلى «'+fv(k,n)+'»');});};
+  walk(a,b,'');
+  const t=out.join(' | ');return t.length>600?t.slice(0,600)+'…':t;
+}
+document.addEventListener('change',e=>{if(e.target.id==='auditUser'){auditUser=e.target.value;renderQueued='force';render();}if(e.target.id==='auditDay'){auditDay=e.target.value;renderQueued='force';render();}});
+
+// ===== صفحة الترحيب بعد الدخول =====
+let WELCOME=true;
+function kwHour(){return Number(kwNow().slice(11,13));}
+function paintWelcome(){
+  if(!WELCOME||LOCK.locked||ACK_STATE!=='done') return;
+  let w=document.getElementById('welcome');
+  if(!w){w=document.createElement('div');w.id='welcome';document.body.appendChild(w);
+    w.addEventListener('click',e=>{if(e.target.closest('[data-wgo]')||e.target===w){WELCOME=false;w.remove();const t=e.target.closest('[data-wgo]');if(t&&t.dataset.wgo&&t.dataset.wgo!=='home'){tab=t.dataset.wgo;renderQueued='force';render();}}});}
+  const ready=dbState==='ok'&&hearLoaded;
+  const name=helloName(); const t0=today(); const h=kwHour();
+  const greet=h<12?'صباح الخير':(h<17?'نهارك سعيد':'مساء الخير');
+  const sid=myStaffId(); const me=sid?data.staff.find(x=>x.id===sid):null; const myName=me?staffFull(me):'';
+  const todayS=ready?allSessions().filter(x=>x.s.date===t0).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s))):[];
+  const mineS=myName?todayS.filter(x=>normAr(x.s.who)===normAr(myName)):[];
+  const myTasks=ready&&sid?data.tasks.filter(t=>t.staffId===sid&&taskStatus(t)!=='منجز'):[];
+  const late=ready?data.tasks.filter(t=>taskStatus(t)!=='منجز'&&t.due&&t.due<t0&&(!sid||t.staffId===sid)).length:0;
+  const dl=ready?deadlines().filter(x=>!x.ours&&x.a.left<=7).length:0;
+  const list=(myName&&mineS.length?mineS:todayS).slice(0,5);
+  const card=(n,l,cls,go)=>`<button class="wcard ${cls}" data-wgo="${go}"><b>${ready?n:'…'}</b><span>${l}</span></button>`;
+  w.innerHTML=`<div class="wbox">
+    <img src="icons/logo.png?v=2" alt="" class="wlogo">
+    <div class="wgreet">${greet}</div>
+    <h1>أهلاً، ${esc(name||'بك')}</h1>
+    <div class="wdate">${esc(wday(t0))} ${esc(t0)} — مكتب المحامية نادية الرويعي</div>
+    <div class="wcards">
+      ${card(myName?mineS.length:todayS.length,myName?'جلساتي اليوم':'جلسات المكتب اليوم','blue','hear')}
+      ${sid?card(myTasks.length,'إجراءاتي غير المنجزة','','mine'):card(data.tasks.filter(t=>taskStatus(t)!=='منجز').length,'إجراءات غير منجزة','','tasks')}
+      ${card(late,'إجراءات متأخرة','red','tasks')}
+      ${card(dl,'طعون تنتهي خلال 7 أيام','red','home')}
+    </div>
+    ${ready&&list.length?`<div class="wlist"><div class="wlh">${myName&&mineS.length?'جلساتك اليوم':'جلسات اليوم'}</div>${list.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="witem"><span>${esc(x.s.time||'')}</span><b>${esc(k?clientName(k.clientId):x.code)}</b><small>${esc(i.court||'')}${i.hall?' — '+esc(i.hall):''}</small></div>`;}).join('')}${(myName&&mineS.length?mineS:todayS).length>5?`<div class="muted" style="text-align:center">و${(myName&&mineS.length?mineS:todayS).length-5} جلسات أخرى</div>`:''}</div>`:(ready?'<div class="muted" style="margin:6px 0 2px">لا توجد جلسات اليوم</div>':'<div class="muted">جارٍ تحميل البيانات…</div>')}
+    ${pushSupported()&&!PUSH_ON&&(typeof Notification==='undefined'||Notification.permission!=='denied')?`<button class="sec big" data-act="pushwelcome" style="font-size:16px;padding:12px;border-radius:12px">🔔 فعّل الإشعارات لتصلك الإضافات والتعديلات</button>`:''}
+    <button class="primary big" data-wgo="home">ابدأ العمل</button>
+    ${!sid&&ready?'<div class="muted" style="font-size:12px">لتظهر لك جلساتك وإجراءاتك الخاصة، اربط حسابك باسمك من «أعمالي».</div>':''}
+  </div>`;
+}
+
+// ===== إدارة المستخدمين (المالك فقط يغيّر الصلاحيات) =====
+let usersRows=null;
+const ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (إدخال)',viewer:'عرض فقط'};
+async function loadUsers(){try{const {data}=await rest('profiles?select=id,email,name,role,active,created_at&order=created_at.asc');usersRows=data||[];}catch(e){usersRows=[];flash('تعذر تحميل المستخدمين',true);}renderQueued='force';render();}
+function usersView(){
+  if(usersRows===null){loadUsers();return '<div class="empty">جارٍ التحميل...</div>';}
+  const linked={};Object.entries(live.links||{}).forEach(([u,l])=>{linked[u]=l.staffId;});
+  const shown=e=>String(e||'').endsWith('@nrlaw.app')?String(e).replace('@nrlaw.app',''):e;
+  const form=isOwner?`<h3>إنشاء حساب دخول لموظف</h3><form class="grid" data-form="newuser" autocomplete="off">
+    <label>البريد الإلكتروني (للدخول)<input name="login" id="nuEmail" type="email" required dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com"></label>
+    <label>الاسم<input name="name" id="nuName" placeholder="الاسم كما يظهر في النظام"></label>
+    <label>كلمة سر مؤقتة (10 أحرف على الأقل)<input name="password" id="nuPass" type="text" minlength="10" required dir="ltr" autocomplete="new-password" placeholder="اكتب كلمة السر"></label><button type="button" class="sec" data-act="suggestpass" data-target="nuPass">اقترح كلمة سر</button>
+    <label>الصلاحية<select name="role">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${k==='staff'?' selected':''}>${l}</option>`).join('')}</select></label>
+    <label>الوظيفة<input name="job" id="nuJob" list="jobList" placeholder="محامي، مستشار، معقب قضايا..."><datalist id="jobList">${['محامي','مستشار قانوني','معقب قضايا','مندوب محكمة','سكرتير','محاسب','مدير المكتب'].map(j=>`<option value="${j}">`).join('')}</datalist></label>
+    <label>الهاتف<input name="phone" id="nuPhone" dir="ltr" inputmode="tel"></label>
+    <label>شخص موجود في الأفراد (اختياري)<select name="staffId" id="nuStaff"><option value="">— شخص جديد (يُضاف للأفراد) —</option>${data.staff.filter(x=>!Object.values(linked).includes(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(staffFull(x))}${x.role?' — '+esc(x.role):''}</option>`).join('')}</select></label>
+    <button class="primary" type="submit">إنشاء الحساب</button></form>
+    <p class="muted">سلّم البريد وكلمة السر للموظف شخصياً. عند أول دخول يفعّل البصمة ثم يغيّر كلمة السر من 👤 ← تغيير كلمة السر.</p><hr style="margin:14px 0">`:'';
+  return form+`<h3>الحسابات (${usersRows.length})</h3>`+
+  subTable(['البريد','الشخص في الأفراد','الوظيفة','الصلاحية','الحالة',''],usersRows.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(shown(u.email))}</td><td>${isOwner?`<select class="linkSel" data-uid="${esc(u.id)}"><option value="">— غير مربوط —</option>${data.staff.map(x=>`<option value="${esc(x.id)}"${linked[u.id]===x.id?' selected':''}${Object.entries(linked).some(([uu,ss])=>ss===x.id&&uu!==u.id)?' disabled':''}>${esc(staffFull(x))}</option>`).join('')}</select>`:esc(linked[u.id]?staffName(linked[u.id]):(u.name||''))}</td><td>${esc(linked[u.id]?((data.staff.find(x=>x.id===linked[u.id])||{}).role||''):'—')}</td><td>${isOwner&&u.id!==myId?`<select data-uid="${esc(u.id)}" class="roleSel">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}</td><td>${u.active?'<span class="tag">نشط</span>':'<span class="tag" style="background:#fde2e2">موقوف</span>'}</td><td>${isOwner&&u.id!==myId?`<button class="sec" data-act="userpass" data-id="${esc(u.id)}" data-n="${esc(shown(u.email))}">تغيير كلمة السر</button> <button class="${u.active?'del':'sec'}" data-act="useractive" data-id="${esc(u.id)}" data-v="${u.active?'0':'1'}">${u.active?'إيقاف':'تفعيل'}</button> <button class="del" data-act="userdel" data-id="${esc(u.id)}">حذف</button>`:''}</td></tr>`).join(''))+
+  (()=>{const no=data.staff.filter(x=>!Object.values(linked).includes(x.id));return no.length?`<h3 style="margin-top:16px">أشخاص في الأفراد بدون حساب دخول (${no.length})</h3><p class="muted">هؤلاء يظهرون في القضايا والجلسات والإجراءات لكن لا يدخلون التطبيق. اضغط «إنشاء حساب» بجانب الشخص فتُملأ بياناته في النموذج أعلاه، ثم أكمل البريد وكلمة السر.</p>`+subTable(['الاسم','الوظيفة','البريد','الهاتف',''],no.map(x=>`<tr><td>${esc(staffFull(x))}</td><td>${esc(x.role||'')}</td><td dir="ltr" style="text-align:right">${esc(x.email||'')}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td>${isOwner?`<button class="sec" data-act="mkacct" data-sid="${esc(x.id)}">إنشاء حساب</button>`:''}</td></tr>`).join('')):'';})();
+}
+function genPass(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';const r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,x=>a[x%a.length]).join('');}
+FORM_H.newuser=async(f,v)=>{if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v.login||'').trim())){flash('اكتب بريداً إلكترونياً صحيحاً',true);return;}try{
+  let sid=v.staffId;
+  if(!sid){const nm=String(v.name||v.login).trim().replace(/\s+/g,' ');const parts=nm.split(' ');sid='emp-'+uid();
+    const code=await finalNo('staff','EMP-','',Math.max(999,maxNum(data.staff,x=>x.code)));
+    await write('staff',sid,{id:sid,code,fn1:parts[0]||nm,fn2:parts.length>2?parts.slice(1,-1).join(' '):'',fam:parts.length>1?parts[parts.length-1]:'',name:nm,role:v.job||'',phone:v.phone||'',status:'نشط',joined:today()});}
+  else if(v.job||v.phone){const cur=live.staff[sid];if(cur)await write('staff',sid,Object.assign({},cur,v.job?{role:v.job}:{},v.phone?{phone:v.phone}:{}));}
+  const r=await adminFn({action:'create',login:v.login,password:v.password,name:v.name,role:v.role,staffId:sid});logAudit('إنشاء حساب','meta',r.id,{name:v.login});
+  $('#panel').innerHTML=`<div class="toolbar"><h2>تم إنشاء الحساب</h2><button class="sec" data-act="close">إغلاق</button></div><div class="kv"><div><span>البريد: </span><b dir="ltr">${esc(v.login.trim().toLowerCase())}</b></div><div><span>كلمة السر المؤقتة: </span><b dir="ltr">${esc(v.password)}</b></div></div><p class="muted">انسخها الآن وسلّمها للموظف شخصياً؛ لن تظهر مرة أخرى. رابط التطبيق: https://ilawteam.github.io/nrlaw-app/</p>`;$('#overlay').classList.add('show');usersRows=null;renderQueued='force';render();}
+  catch(e){flash(/Failed to fetch|404/.test(e.message)?'دالة إدارة الحسابات غير مثبتة بعد في Supabase':e.message,true);}};
+function fillFromStaff(sid){const x=data.staff.find(y=>y.id===sid);if(!x)return;const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!=null&&v!=='')el.value=v;};set('nuName',staffFull(x));set('nuJob',x.role||'');set('nuPhone',x.phone||'');set('nuEmail',x.email||'');}
+document.addEventListener('change',async e=>{
+  if(e.target.id==='nuStaff'){fillFromStaff(e.target.value);return;}
+  const s=e.target.closest&&e.target.closest('.linkSel');if(!s)return;
+  try{if(s.value){await db.collection('links').doc(s.dataset.uid).set({staffId:s.value,at:kwNow()});logAudit('ربط حساب بشخص','links',s.dataset.uid,{name:staffName(s.value)});flash('تم الربط بـ '+staffName(s.value));}
+      else{await db.collection('links').doc(s.dataset.uid).delete();flash('تم فك الربط');}}catch(err){flash('تعذر الربط: '+err.message,true);}
+  renderQueued='force';render();});
+ACT_H.mkacct=t=>{const sel=document.getElementById('nuStaff');if(sel){sel.value=t.dataset.sid;fillFromStaff(t.dataset.sid);}const f=document.querySelector('[data-form=newuser]');if(f){f.scrollIntoView({behavior:'smooth',block:'start'});const em=document.getElementById('nuEmail');setTimeout(()=>{if(em&&!em.value)em.focus();else{const p=document.getElementById('nuPass');if(p)p.focus();}},350);}};
+ACT_H.suggestpass=t=>{const el=document.getElementById(t.dataset.target);if(el){el.value=genPass();el.focus();}};
+ACT_H.userpass=t=>{
+  $('#panel').innerHTML=`<div class="toolbar"><h2>تغيير كلمة سر المستخدم: <span dir="ltr">${esc(t.dataset.n)}</span></h2><button class="sec" data-act="close">إغلاق</button></div>
+  <form class="grid" data-form="userpass" data-id="${esc(t.dataset.id)}" data-n="${esc(t.dataset.n)}" autocomplete="off">
+   <label>كلمة السر الجديدة (10 أحرف على الأقل)<input name="p1" id="upP1" type="text" minlength="10" required dir="ltr" autocomplete="new-password"></label>
+   <label>تأكيد كلمة السر<input name="p2" type="text" minlength="10" required dir="ltr" autocomplete="new-password"></label>
+   <button type="button" class="sec" data-act="suggestpass2">اقترح كلمة سر</button>
+   <button class="primary" type="submit">حفظ كلمة السر</button>
+  </form><p class="muted">سلّم كلمة السر للموظف شخصياً، وسيُطلب منه الدخول بها من جديد على أجهزته.</p>`;
+  $('#overlay').classList.add('show');setTimeout(()=>{const i=$('#upP1');if(i)i.focus();},50);
+};
+ACT_H.suggestpass2=()=>{const p=genPass();const f=document.querySelector('[data-form=userpass]');if(f){f.p1.value=p;f.p2.value=p;}};
+FORM_H.userpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}if(String(v.p1).length<10){flash('كلمة السر يجب أن تكون 10 أحرف على الأقل',true);return;}
+  try{await adminFn({action:'set_password',id:f.dataset.id,password:v.p1});logAudit('تغيير كلمة سر','meta',f.dataset.id,{name:f.dataset.n});flash('تم تغيير كلمة سر '+f.dataset.n);$('#overlay').classList.remove('show');}catch(e){flash(e.message,true);}};
+ACT_H.userdel=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد الحذف';return;}try{await adminFn({action:'delete',id:t.dataset.id});logAudit('حذف حساب','meta',t.dataset.id,{name:t.dataset.id});flash('حُذف الحساب');usersRows=null;renderQueued='force';render();}catch(e){flash(e.message,true);}};
+document.addEventListener('change',async e=>{const s=e.target.closest&&e.target.closest('.roleSel');if(!s)return;try{await rest('profiles?id=eq.'+s.dataset.uid,{method:'PATCH',body:{role:s.value}});logAudit('تغيير صلاحية','meta',s.dataset.uid,{name:s.value});flash('تم تغيير الصلاحية');}catch(err){flash('تعذر التغيير',true);}usersRows=null;renderQueued='force';render();});
+ACT_H.useractive=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{await rest('profiles?id=eq.'+t.dataset.id,{method:'PATCH',body:{active:t.dataset.v==='1'}});logAudit(t.dataset.v==='1'?'تفعيل حساب':'إيقاف حساب','meta',t.dataset.id,{name:t.dataset.id});flash('تم');}catch(err){flash('تعذر التنفيذ',true);}usersRows=null;renderQueued='force';render();};
+ACT_H.logout=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد الخروج';return;}await signOut();bioForget();location.reload();};
+ACT_H.lock=()=>lockNow('');
+ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير كلمة السر</h2><button class="sec" data-act="close">إغلاق</button></div><form class="grid" data-form="chpass"><label>كلمة السر الجديدة (10 أحرف على الأقل)<input name="p1" type="password" minlength="10" required autocomplete="new-password" dir="ltr"></label><label>تأكيدها<input name="p2" type="password" minlength="10" required autocomplete="new-password" dir="ltr"></label><button class="primary" type="submit">حفظ</button></form>`;$('#overlay').classList.add('show');};
+FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
+ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
+'''
+rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+"\nconst views={mine:mineView,")
+# قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
+supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
+supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")
+supa=supa.replace("  if(mode==='unlock'&&msg===undefined) setTimeout(()=>doUnlock(),300);\n","")
+supa=supa.replace("function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');}catch(e){}",
+                  "function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}")
+supa=supa.replace("if(!appStarted){appStarted=true;authResolve();}else{resyncAll();ensureRealtime();}",
+                  "if(!appStarted){appStarted=true;authResolve();}else{resyncAll();ensureRealtime();}\n  try{renderQueued='force';render();}catch(e){}")
+supa=supa.replace("const {data}=await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;if(data&&data[0]&&data[0].updated_at&&(!syncedAt[col]||data[0].updated_at>syncedAt[col]))syncedAt[col]=data[0].updated_at;fire(col);},",
+                  "if(col==='audit'){await rest('audit',{method:'POST',headers:{'Prefer':'return=minimal'},body});return;}\n      await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;fire(col);},")
+assert "return=minimal'},body});\n      (cache" in supa
+supa=supa.replace("const SBDB={collection:col=>makeQuery(col),","const SBDB={bulkSet:async(col,arr)=>{const body=arr.map(x=>({id:String(x.id),data:JSON.parse(JSON.stringify(x))}));await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body});},collection:col=>makeQuery(col),")
+assert 'bulkSet' in supa
+
+# قائمة الحساب في الأعلى
+body=body.replace('<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة الصفحة</button>',
+  '<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:210px"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="pushtoggle" id="pushBtn">🔔 تفعيل الإشعارات</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button><div class="muted" id="appVer" style="font-size:11px;padding:6px 10px" dir="ltr"></div></div></div>')
+assert 'acmenu' in body
+body=body.replace('<h1>نظام إدارة المكتب القانوني</h1>','<div class="brandrow"><img src="icons/logo.png?v=2" alt="" class="hlogo"><div class="brand"><h1>مكتب المحامية نادية الرويعي</h1><div id="hello" class="hello"></div></div></div>',1)
+assert 'id="hello"' in body
+js=js.replace("\nconst views={mine:mineView,","""
+function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
+function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
+const views={mine:mineView,""",1)
+js=js.replace("  try{navBadges();}catch(e){}","  try{navBadges();}catch(e){}\n  try{paintHello();}catch(e){}\n  try{paintWelcome();}catch(e){}\n  try{tryDeepLink();}catch(e){}",1)
+assert 'paintHello();}catch' in js
+body=body.replace('<div class="muted" style="margin-bottom:12px">نظام مشترك: ما يضيفه أي مستخدم يظهر لكل من شاركته النظام فوراً.</div>','')
+js=js.replace("\nconst views={mine:mineView,","\nACT_H.acmenu=()=>{const m=$('#acMenu');m.style.display=m.style.display==='block'?'none':'block';};\ndocument.addEventListener('click',e=>{const m=$('#acMenu');if(m&&!e.target.closest('#acWrap'))m.style.display='none';},true);\nconst views={mine:mineView,",1)
+
+gate_css=r'''
+#gateWrap{position:fixed;inset:0;z-index:999;background:linear-gradient(180deg,#f4f8fc,#fff);display:none;align-items:center;justify-content:center;padding:24px;padding-top:max(24px,env(safe-area-inset-top))}
+.gate{width:min(400px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:stretch}
+.gate h1{font-size:21px;margin:8px 0 0;color:#1d1d1f}.gate img{align-self:center}
+.gate form{display:flex;flex-direction:column;gap:10px;text-align:right}.gate label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.gate input{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}
+.gate .big{font-size:17px;padding:14px;border-radius:12px}.gate .link{background:none;border:0;color:#1d1d1f;text-decoration:underline;font-size:15px;padding:8px;cursor:pointer}
+.gerr{background:#fff4e5;border:1px solid #f3d29b;border-radius:10px;padding:10px;font-size:14px;color:#7a4b00}
+body.locked header,body.locked main,body.locked #overlay{visibility:hidden}
+body.blur header,body.blur main,body.blur #overlay{filter:blur(18px)}
+header{padding-top:max(8px,env(safe-area-inset-top))}
+.adet{font-size:12px;color:#44515f;max-width:520px;white-space:normal;line-height:1.6}
+#ackWrap{position:fixed;inset:0;z-index:950;background:#f4f8fc;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 14px 30px}
+.ackbox{width:min(760px,100%);background:#fff;border:1px solid #dbe5f0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.ackdoc{line-height:1.9;font-size:15px;text-align:right}.ackdoc h2,.ack-t{text-align:center;color:#1d1d1f;margin:4px 0}.ack-o{text-align:center;color:#5b6b7f;margin-bottom:10px}
+.ackdoc h3{font-size:15px;color:#1d1d1f;margin:12px 0 4px}.ackdoc ol{margin:0;padding-inline-start:22px}
+.ackform{display:flex;flex-direction:column;gap:10px;border-top:1px solid #e6edf5;padding-top:12px}.ackform label{display:flex;flex-direction:column;gap:4px}
+.ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
+.ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
+#printArea{display:none}
+@media print{body.printing>*{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff;margin:0}
+ .ackprint{font-size:10.5pt;line-height:1.36;color:#000}
+ .ackprint .ackdoc{font-size:10.5pt;line-height:1.36}
+ .ackprint h2,.ackprint .ack-t{font-size:13pt;margin:0 0 1mm;color:#000}
+ .ackprint .ack-o{font-size:10pt;margin:0 0 2mm;color:#000}
+ .ackprint h3{font-size:10.5pt;margin:1.2mm 0 .2mm;color:#000}
+ .ackprint p{margin:.6mm 0}.ackprint ol{margin:0;padding-inline-start:5mm}.ackprint li{margin:0}
+ .acklogo{float:left;height:17mm;width:auto;margin:-2mm 0 0 0}
+ .acksigs{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:2.5mm;page-break-inside:avoid}
+ .acksig{width:100%;border-collapse:collapse;font-size:9.5pt}.acksig caption{font-weight:700;text-align:right;padding-bottom:1mm;font-size:10pt}
+ .acksig td{border:1px solid #444;padding:1.2mm 2mm}.acksig td:first-child{width:40%;font-weight:700}.acksig td.line{height:7mm}
+ @page{size:A4;margin:9mm 11mm}}
+
+#welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
+.wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
+.wlogo{width:min(220px,60vw);height:auto;align-self:center}
+.wgreet{color:#5b6b7f;font-size:15px}.wbox h1{margin:0;font-size:26px;color:#1d1d1f}.wdate{color:#6b7a8c;font-size:14px}
+.wcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.wcard{background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer;font:inherit}
+.wcard b{font-size:26px;color:#2b6cb0}.wcard span{font-size:13px;color:#5b6b7f}.wcard.red b{color:#d64545}.wcard.blue{background:#eaf3fc}
+.wlist{background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:10px 12px;text-align:right}
+.wlh{font-weight:700;color:#1d1d1f;margin-bottom:6px}.witem{display:grid;grid-template-columns:70px 1fr;gap:2px 8px;padding:6px 0;border-top:1px solid #eef2f7}
+.witem:first-of-type{border-top:0}.witem span{grid-row:span 2;color:#2b6cb0;font-weight:600;font-size:13px}.witem small{color:#6b7a8c}
+#welcome .big{font-size:17px;padding:14px;border-radius:12px;margin-top:4px}
+
+.brandrow{display:flex;align-items:center;gap:10px}.hlogo{height:46px;width:auto}.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0;color:#1d1d1f}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
+'''
+csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+     "connect-src 'self' https://bgzqendvisvuynbtgyuc.supabase.co wss://bgzqendvisvuynbtgyuc.supabase.co; "
+     "font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'")
+html=f'''<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{csp}">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="مكتب الرويعي">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
+<link rel="icon" href="icons/icon-192.png?v=4">
+<title>مكتب المحامية نادية الرويعي</title>
+<style>{css}{gate_css}</style>
+</head>
+<body class="locked">
+{body}<script src="app.js?v=__V__"></script>
+</body>
+</html>
+'''
+# esc يجب أن يكون معرّفاً قبل استخدام شاشة الدخول: supa أولاً ثم التطبيق ثم بدء المصادقة
+appjs=supa+"\n"+js+"\nbootAuth();\n"
+import hashlib as _h
+_v=_h.sha256(appjs.encode()).hexdigest()[:10]
+appjs=appjs.replace('bootAuth();\n',"try{document.getElementById('appVer').textContent='الإصدار: '+'"+_v+"';}catch(e){}\nbootAuth();\n",1)
+import hashlib
+v=hashlib.sha256(appjs.encode()).hexdigest()[:10]
+open(OUT+'/index.html','w',encoding='utf-8').write(html.replace('__V__',v))
+open(OUT+'/app.js','w',encoding='utf-8').write(appjs)
+print('built',len(appjs),v)
