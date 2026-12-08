@@ -183,7 +183,7 @@ const LOCK={locked:true,lastAct:Date.now(),hiddenAt:0};
 let authResolve; const AUTH_READY=new Promise(r=>authResolve=r);
 function gateHtml(mode,msg){
   const rec=lsGet(LS_CRED); const canBio=bioSupported();
-  const logo='<img src="icons/logo.png" alt="" style="width:min(230px,62vw);height:auto;align-self:center">';
+  const logo='<img src="icons/logo.png?v=2" alt="" style="width:min(230px,62vw);height:auto;align-self:center">';
   if(mode==='unlock') return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">التطبيق مقفل لحماية بيانات الموكلين</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     <button class="primary big" id="gBio">افتح بالبصمة / Face ID</button><button class="link" id="gPwd">الدخول بكلمة السر بدلاً من ذلك</button></div>`;
   if(mode==='enroll') return `<div class="gate">${logo}<h1>تفعيل الدخول بالبصمة</h1><p class="muted">فعّل Face ID أو Touch ID على هذا الجوال: يُقفل التطبيق تلقائياً بعد ${IDLE_MIN} دقائق من عدم الاستخدام، ويُفتح ببصمتك فقط.</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
@@ -198,13 +198,14 @@ function showGate(mode,msg){
   g.innerHTML=gateHtml(mode,msg); g.style.display='flex'; document.body.classList.add('locked');
   const on=(id,f)=>{const el=document.getElementById(id);if(el)el.onclick=f;};
   on('gBio',()=>doUnlock()); on('gBio2',()=>doUnlock()); on('gPwd',()=>showGate('login'));
+  if(mode==='enroll')lsSet('nrlaw.bioAsked',1);
   on('gEnroll',async()=>{try{await bioRegister();finishLogin();}catch(e){showGate('enroll','تعذر تفعيل البصمة: '+(e.message||e));}});
   on('gSkip',()=>{finishLogin();});
   on('gForgot',async()=>{const em=(document.querySelector('#gForm [name=email]')||{}).value;if(!em){showGate('login','اكتب بريدك أولاً ثم اضغط «نسيت كلمة السر»');return;}try{await authFetch('recover',{email:em,redirect_to:location.origin+location.pathname});showGate('login','أرسلنا رابط تغيير كلمة السر إلى بريدك');}catch(e){showGate('login','تعذر الإرسال: '+e.message);}});
   const f=document.getElementById('gForm');
   if(f) f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='جارٍ الدخول...';
     try{await signIn(f.email.value.trim(),f.password.value);const p=await loadProfile();if(!p||!p.active){await signOut();showGate('login','هذا الحساب غير مفعّل في المكتب');return;}
-      if(!lsGet(LS_CRED)&&bioSupported())showGate('enroll');else{if(lsGet(LS_CRED))await storeRefresh();finishLogin();}}
+      if(!lsGet(LS_CRED)&&bioSupported()&&!lsGet('nrlaw.bioAsked'))showGate('enroll');else{if(lsGet(LS_CRED))await storeRefresh();finishLogin();}}
     catch(e){showGate('login',/Invalid login/i.test(e.message)?'البريد أو كلمة السر غير صحيحة':e.message);}};
 }
 async function doUnlock(){
@@ -1660,7 +1661,7 @@ function showAck(err){
     const rec={name:nm,login:d.login,role:ackRole()||d.role,at:kwNow(),device:ackDevice(),ver:ACK_VER,userId:AUTH.user.id};
     try{await rest('acks',{method:'POST',headers:{'Prefer':'return=minimal'},body:{id:AUTH.user.id+':'+ACK_VER,data:rec}});
       ACK_REC=rec;ACK_STATE='done';try{logAudit('موافقة على إقرار السرية','meta',AUTH.user.id,{name:nm});}catch(e){}
-      w.innerHTML=`<div class="ackbox" style="text-align:center"><img src="icons/logo.png" alt="" class="wlogo"><h2 style="color:#2b6cb0">تم حفظ موافقتك على الإقرار</h2>
+      w.innerHTML=`<div class="ackbox" style="text-align:center"><img src="icons/logo.png?v=2" alt="" class="wlogo"><h2 style="color:#1d1d1f">تم حفظ موافقتك على الإقرار</h2>
         <p>اطبع الإقرار ووقّعه، ثم سلّمه إلى <b>مدير المكتب</b>.</p>
         <button class="primary big" id="ackPrint">🖨 طباعة الإقرار</button><button class="sec big" id="ackGo" style="margin-top:8px">متابعة إلى النظام</button></div>`;
       (document.getElementById('ackPrint')||{}).onclick=()=>printAck(ACK_REC);
@@ -1669,7 +1670,7 @@ function showAck(err){
 }
 function printAck(rec){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
-  a.innerHTML=`<div class="ackprint"><img src="icons/logo.png" alt="" class="acklogo"><div class="ackdoc">${ackBody(rec)}</div>
+  a.innerHTML=`<div class="ackprint"><img src="icons/logo.png?v=2" alt="" class="acklogo"><div class="ackdoc">${ackBody(rec)}</div>
    <div class="acksigs"><table class="acksig"><caption>المقِرّ</caption><tr><td>الاسم</td><td>${esc(rec.name)}</td></tr><tr><td>الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>التوقيع</td><td class="line"></td></tr></table>
    <table class="acksig"><caption>استلام مدير المكتب</caption><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div><div style="font-size:8pt;color:#555;margin-top:1mm">إصدار الإقرار: ${esc(rec.ver||ACK_VER)}</div></div>`;
   document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
@@ -1709,7 +1710,7 @@ function paintWelcome(){
   const list=(myName&&mineS.length?mineS:todayS).slice(0,5);
   const card=(n,l,cls,go)=>`<button class="wcard ${cls}" data-wgo="${go}"><b>${ready?n:'…'}</b><span>${l}</span></button>`;
   w.innerHTML=`<div class="wbox">
-    <img src="icons/logo.png" alt="" class="wlogo">
+    <img src="icons/logo.png?v=2" alt="" class="wlogo">
     <div class="wgreet">${greet}</div>
     <h1>أهلاً، ${esc(name||'بك')}</h1>
     <div class="wdate">${esc(wday(t0))} ${esc(t0)} — مكتب المحامية نادية الرويعي</div>

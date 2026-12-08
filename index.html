@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="مكتب الرويعي">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<link rel="icon" href="icons/icon-192.png?v=2">
 <title>مكتب المحامية نادية الرويعي</title>
 <style>
 :root{--navy:#2b6cb0;--blue:#4a9be0;--blue-soft:#e8f2fc;--blue-line:#c9e0f6;--gold:#4a9be0;--bg:#f3f5f7;--gray:#eef1f4;--card:#fff;--text:#2d3748;--muted:#718096;--line:#e2e8f0;--red:#d9534f;--red-soft:#fdeeee;--red-line:#f5c6c5;--green:#2f855a}
@@ -110,18 +110,18 @@ a.autolink{color:#1d6fb8;text-decoration:none;border-bottom:1px dashed #1d6fb8;c
 
 #gateWrap{position:fixed;inset:0;z-index:999;background:linear-gradient(180deg,#f4f8fc,#fff);display:none;align-items:center;justify-content:center;padding:24px;padding-top:max(24px,env(safe-area-inset-top))}
 .gate{width:min(400px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:stretch}
-.gate h1{font-size:20px;margin:8px 0 0;color:#2b6cb0}.gate img{align-self:center}
+.gate h1{font-size:21px;margin:8px 0 0;color:#1d1d1f}.gate img{align-self:center}
 .gate form{display:flex;flex-direction:column;gap:10px;text-align:right}.gate label{display:flex;flex-direction:column;gap:4px;font-size:14px}
 .gate input{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}
-.gate .big{font-size:17px;padding:14px;border-radius:12px}.gate .link{background:none;border:0;color:#2b6cb0;font-size:15px;padding:8px;cursor:pointer}
+.gate .big{font-size:17px;padding:14px;border-radius:12px}.gate .link{background:none;border:0;color:#1d1d1f;text-decoration:underline;font-size:15px;padding:8px;cursor:pointer}
 .gerr{background:#fff4e5;border:1px solid #f3d29b;border-radius:10px;padding:10px;font-size:14px;color:#7a4b00}
 body.locked header,body.locked main,body.locked #overlay{visibility:hidden}
 body.blur header,body.blur main,body.blur #overlay{filter:blur(18px)}
 header{padding-top:max(8px,env(safe-area-inset-top))}
 #ackWrap{position:fixed;inset:0;z-index:950;background:#f4f8fc;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 14px 30px}
 .ackbox{width:min(760px,100%);background:#fff;border:1px solid #dbe5f0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
-.ackdoc{line-height:1.9;font-size:15px;text-align:right}.ackdoc h2,.ack-t{text-align:center;color:#2b6cb0;margin:4px 0}.ack-o{text-align:center;color:#5b6b7f;margin-bottom:10px}
-.ackdoc h3{font-size:15px;color:#2b6cb0;margin:12px 0 4px}.ackdoc ol{margin:0;padding-inline-start:22px}
+.ackdoc{line-height:1.9;font-size:15px;text-align:right}.ackdoc h2,.ack-t{text-align:center;color:#1d1d1f;margin:4px 0}.ack-o{text-align:center;color:#5b6b7f;margin-bottom:10px}
+.ackdoc h3{font-size:15px;color:#1d1d1f;margin:12px 0 4px}.ackdoc ol{margin:0;padding-inline-start:22px}
 .ackform{display:flex;flex-direction:column;gap:10px;border-top:1px solid #e6edf5;padding-top:12px}.ackform label{display:flex;flex-direction:column;gap:4px}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
@@ -142,22 +142,22 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 #welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
 .wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
 .wlogo{width:min(220px,60vw);height:auto;align-self:center}
-.wgreet{color:#5b6b7f;font-size:15px}.wbox h1{margin:0;font-size:26px;color:#2b6cb0}.wdate{color:#6b7a8c;font-size:14px}
+.wgreet{color:#5b6b7f;font-size:15px}.wbox h1{margin:0;font-size:26px;color:#1d1d1f}.wdate{color:#6b7a8c;font-size:14px}
 .wcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .wcard{background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer;font:inherit}
 .wcard b{font-size:26px;color:#2b6cb0}.wcard span{font-size:13px;color:#5b6b7f}.wcard.red b{color:#d64545}.wcard.blue{background:#eaf3fc}
 .wlist{background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:10px 12px;text-align:right}
-.wlh{font-weight:700;color:#2b6cb0;margin-bottom:6px}.witem{display:grid;grid-template-columns:70px 1fr;gap:2px 8px;padding:6px 0;border-top:1px solid #eef2f7}
+.wlh{font-weight:700;color:#1d1d1f;margin-bottom:6px}.witem{display:grid;grid-template-columns:70px 1fr;gap:2px 8px;padding:6px 0;border-top:1px solid #eef2f7}
 .witem:first-of-type{border-top:0}.witem span{grid-row:span 2;color:#2b6cb0;font-weight:600;font-size:13px}.witem small{color:#6b7a8c}
 #welcome .big{font-size:17px;padding:14px;border-radius:12px;margin-top:4px}
 
-.brandrow{display:flex;align-items:center;gap:10px}.hlogo{height:46px;width:auto}.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
+.brandrow{display:flex;align-items:center;gap:10px}.hlogo{height:46px;width:auto}.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0;color:#1d1d1f}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
 </style>
 </head>
 <body class="locked">
 
 <header>
-  <div class="brandrow"><img src="icons/logo.png" alt="" class="hlogo"><div class="brand"><h1>مكتب المحامية نادية الرويعي</h1><div id="hello" class="hello"></div></div></div>
+  <div class="brandrow"><img src="icons/logo.png?v=2" alt="" class="hlogo"><div class="brand"><h1>مكتب المحامية نادية الرويعي</h1><div id="hello" class="hello"></div></div></div>
   <nav>
     <button data-tab="home">الرئيسية</button>
     <button data-tab="mine">أعمالي</button>
@@ -179,6 +179,6 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=00acaf5277"></script>
+<script src="app.js?v=0f1f2d3fe2"></script>
 </body>
 </html>
