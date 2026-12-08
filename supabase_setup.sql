@@ -177,3 +177,10 @@ grant execute on all functions in schema public to authenticated;
 alter default privileges in schema public grant select, insert, update, delete on tables to authenticated;
 alter default privileges in schema public grant execute on functions to authenticated;
 revoke all on all tables in schema public from anon;
+
+-- 8) صلاحيات حساب الخادم (تستخدمه دالة admin-users على الخادم فقط)
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on functions to service_role;
