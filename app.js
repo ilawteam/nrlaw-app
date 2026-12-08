@@ -1990,4 +1990,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
+try{document.getElementById('appVer').textContent='الإصدار: '+'54838d7a40';}catch(e){}
 bootAuth();
