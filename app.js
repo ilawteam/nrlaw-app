@@ -32,7 +32,7 @@ function takeSession(j){AUTH.access=j.access_token;AUTH.refresh=j.refresh_token;
 const LOGIN_DOMAIN='nrlaw.app';
 async function signIn(email,password){email=String(email).trim().toLowerCase();if(!email.includes('@'))email=email+'@'+LOGIN_DOMAIN;const j=await authFetch('token?grant_type=password',{email,password});takeSession(j);await storeRefresh();return j;}
 async function refreshSession(tok){const j=await authFetch('token?grant_type=refresh_token',{refresh_token:tok||AUTH.refresh});takeSession(j);await storeRefresh();return j;}
-async function signOut(){try{await authFetch('logout',null);}catch(e){}AUTH.access='';AUTH.refresh='';AUTH.user=null;AUTH.profile=null;lsSet(LS_KEY,null);}
+async function signOut(){await auditRaw('تسجيل خروج','');try{await authFetch('logout',null);}catch(e){}AUTH.access='';AUTH.refresh='';AUTH.user=null;AUTH.profile=null;lsSet(LS_KEY,null);}
 async function token(){if(AUTH.access&&Date.now()<AUTH.exp)return AUTH.access;if(!AUTH.refresh)throw Object.assign(new Error('انتهت الجلسة'),{code:'revoked'});await refreshSession();return AUTH.access;}
 
 // ---------- البصمة: مفتاح مرور على الجهاز يشفّر رمز الجلسة ----------
@@ -81,6 +81,7 @@ async function bioUnlock(silentStore){
 function bioForget(){lsSet(LS_CRED,null);lsSet(LS_KEY,null);PRF_KEY=null;}
 
 async function adminFn(body){const r=await fetch(SB_URL+'/functions/v1/admin-users',{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+(await token()),'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('خطأ '+r.status));return j;}
+async function auditRaw(action,label){try{if(!AUTH.user)return;const at=(typeof kwNow==='function')?kwNow():new Date().toISOString();await rest('audit',{method:'POST',headers:{'Prefer':'return=minimal'},body:{id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),data:{at,by:AUTH.user.id,action,col:'session',docId:AUTH.user.id,label:label||'',details:(typeof ackDevice==='function')?ackDevice():''}}});}catch(e){}}
 // ---------- الملف الشخصي والصلاحيات ----------
 async function rest(path,opt){
   opt=opt||{};
@@ -205,11 +206,12 @@ function showGate(mode,msg){
   const f=document.getElementById('gForm');
   if(f) f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='جارٍ الدخول...';
     try{await signIn(f.email.value.trim(),f.password.value);const p=await loadProfile();if(!p||!p.active){await signOut();showGate('login','هذا الحساب غير مفعّل في المكتب');return;}
+      auditRaw('تسجيل دخول','بكلمة السر');
       if(!lsGet(LS_CRED)&&bioSupported()&&!lsGet('nrlaw.bioAsked'))showGate('enroll');else{if(lsGet(LS_CRED))await storeRefresh();finishLogin();}}
     catch(e){showGate('login',/Invalid login/i.test(e.message)?'البريد أو كلمة السر غير صحيحة':e.message);}};
 }
 async function doUnlock(){
-  try{await bioUnlock();if(!AUTH.profile){const p=await loadProfile();if(!p||!p.active){await signOut();showGate('login','هذا الحساب غير مفعّل');return;}}finishLogin();}
+  try{await bioUnlock();auditRaw(appStarted?'فتح بعد القفل':'تسجيل دخول','بالبصمة');if(!AUTH.profile){const p=await loadProfile();if(!p||!p.active){await signOut();showGate('login','هذا الحساب غير مفعّل');return;}}finishLogin();}
   catch(e){if(e&&e.name==='NotAllowedError'){showGate('unlock','لم تتم المصادقة. حاول مرة أخرى.');return;}showGate('login',e.message||'سجّل الدخول بكلمة السر');}
 }
 let appStarted=false;
@@ -265,7 +267,7 @@ const filt=arr=>q?arr.filter(x=>JSON.stringify(x).toLowerCase().includes(q)):arr
 let clientMap={};
 const clientName=id=>(clientMap[id]||{}).name||'—';
 const staffName=id=>(data.staff.find(s=>s.id===id)||{}).name||'—';
-const byName=id=>id?(names[id]||''):'';
+const byName=id=>{if(!id)return '';const l=(live.links||{})[id];if(l&&l.staffId){const s=data.staff.find(x=>x.id===l.staffId);if(s)return staffFull(s);}const n=names[id]||'';return /@nrlaw\.app$/.test(n)?n.replace('@nrlaw.app',''):n;};
 const opts=(arr,sel)=>arr.map(o=>`<option value="${esc(o.id)}"${o.id===sel?' selected':''}>${esc(o.name)}</option>`).join('');
 const empty=cols=>`<tr><td colspan="${cols}" class="empty">لا توجد سجلات بعد</td></tr>`;
 function flash(m,bad){const el=$('#msg');el.textContent=m;el.style.color=bad?'var(--red)':'';clearTimeout(flash.t);flash.t=setTimeout(()=>{el.textContent='';},4000);}
@@ -1215,7 +1217,7 @@ ACT_H.printinv=t=>{const i=data.invoices.find(x=>x.id===t.dataset.id);if(!i)retu
   <div class="sign"><div>المحاسب</div><div></div><div>الختم والتوقيع</div></div>`;
   savePrint('فاتورة رقم '+i.no,inner);};
 
-const COL_AR={clients:'موكل',cases:'قضية',staff:'فرد',tasks:'إجراء',tx:'سند مالي',degrees:'درجة تقاضٍ',contracts:'عقد',invoices:'فاتورة',custody:'عهدة',transfers:'تحويل',hidden:'إخفاء',staffPrivate:'بيانات خاصة لفرد',links:'ربط حساب'};
+const COL_AR={clients:'موكل',cases:'قضية',staff:'فرد',tasks:'إجراء',tx:'سند مالي',degrees:'درجة تقاضٍ',contracts:'عقد',invoices:'فاتورة',custody:'عهدة',transfers:'تحويل',hidden:'إخفاء',session:'الدخول',meta:'إعدادات',acks:'إقرار',staffPrivate:'بيانات خاصة لفرد',links:'ربط حساب'};
 const NO_AUDIT=new Set(['audit','trash','meta']);
 function recLabel(col,o){if(!o)return '';if(col==='degrees')return (o.case||'')+' — '+((o.info||{}).level||'درجة '+(o.deg||''));if(col==='tx')return (o.kind||'')+' '+(o.no||'')+' — '+fmt(o.amount);return String(o.name||o.title||o.subject||o.no||o.code||'').slice(0,80)+(col==='cases'&&o.code?' — '+o.code:'');}
 async function logAudit(action,col,id,obj,extra){
@@ -1224,7 +1226,7 @@ async function logAudit(action,col,id,obj,extra){
 }
 async function write(col,id,obj){
   if(!db){flash('لا يمكن الحفظ: القاعدة المشتركة غير متاحة الآن',true);return false;}
-  const existed=!!(live[col]&&live[col][id]);
+  const existed=!!(live[col]&&live[col][id]);const PREV_SNAP=existed?JSON.parse(JSON.stringify(live[col][id])):null;
   try{await db.collection(col).doc(id).set(obj);}
   catch(e){
     if(e&&e.code==='invalid_argument'){canWrite=false;flash('ليس لديك صلاحية التعديل في هذا النظام',true);render();}
@@ -1232,7 +1234,7 @@ async function write(col,id,obj){
     else flash('تعذر الحفظ، حاول مرة أخرى',true);
     return false;
   }
-  logAudit(existed?'تعديل':'إضافة',col,id,obj);
+  logAudit(existed?'تعديل':'إضافة',col,id,obj,{details:auditDiff(col,existed?PREV_SNAP:null,obj)});
   return true;
 }
 async function remove(col,id){
@@ -1247,7 +1249,7 @@ async function remove(col,id){
     return true;
   }catch(e){flash('تعذر الحذف',true);return false;}
 }
-let adminTab='audit', auditRows=null, trashRows=null, auditFilter='';
+let adminTab='audit', auditRows=null, trashRows=null, auditFilter='', auditUser='', auditDay='';
 function adminView(){
   if(!isAdmin) return '<div class="card"><div class="empty">السجلات والنسخ الاحتياطي متاحة للمدير فقط.</div></div>';
   const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],['trash','سلة المحذوفات'],['backup','النسخ الاحتياطي'],['dq','جودة البيانات'],['links','الحسابات']];
@@ -1258,8 +1260,8 @@ function adminView(){
   if(adminTab==='links') body=linksView();
   if(adminTab==='audit'){
     if(auditRows===null){loadAudit();body='<div class="empty">جارٍ التحميل...</div>';}
-    else{const f=auditFilter.toLowerCase();const rows=auditRows.filter(a=>!f||JSON.stringify(a).toLowerCase().includes(f)||(byName(a.by)||'').toLowerCase().includes(f)).map(a=>`<tr><td>${esc(fmtAt(a.at))}</td><td>${esc(byName(a.by)||'مستخدم')}</td><td><span class="tag"${a.action==='حذف'?' style="background:var(--red-soft);color:var(--red)"':''}>${esc(a.action)}</span></td><td>${esc(COL_AR[a.col]||a.col)}</td><td>${esc(a.label||'')}</td></tr>`).join('');
-      body=`<div class="toolbar"><input id="auditQ" value="${esc(auditFilter)}" placeholder="بحث في السجل" style="min-width:240px"><button class="sec" data-act="auditreload">تحديث</button></div>`+subTable(['الوقت (الكويت)','المستخدم','العملية','النوع','السجل'],rows)+`<div class="muted" style="margin-top:6px">يُعرض آخر 500 حركة.</div>`;}
+    else{const f=auditFilter.toLowerCase();const rows=auditRows.filter(a=>(!auditUser||a.by===auditUser)&&(!auditDay||String(kwOf(a.at)).slice(0,10)===auditDay)&&(!f||JSON.stringify(a).toLowerCase().includes(f)||(byName(a.by)||'').toLowerCase().includes(f))).map(a=>`<tr><td style="white-space:nowrap">${esc(fmtAt(a.at))}</td><td>${esc(byName(a.by)||'مستخدم')}</td><td><span class="tag"${a.action==='حذف'?' style="background:var(--red-soft);color:var(--red)"':''}>${esc(a.action)}</span></td><td>${esc(COL_AR[a.col]||a.col)}</td><td>${esc(a.label||'')}</td><td class="adet">${esc(a.details||'')}</td></tr>`).join('');
+      body=`<div class="toolbar"><input id="auditQ" value="${esc(auditFilter)}" placeholder="بحث في السجل" style="min-width:200px"><select id="auditUser"><option value="">كل المستخدمين</option>${[...new Set(auditRows.map(a=>a.by).filter(Boolean))].map(u=>`<option value="${esc(u)}"${auditUser===u?' selected':''}>${esc(byName(u)||u.slice(0,6))}</option>`).join('')}</select><input type="date" id="auditDay" value="${esc(auditDay)}" style="width:auto"><button class="sec" data-act="auditreload">تحديث</button></div>`+subTable(['الوقت (الكويت)','المستخدم','العملية','النوع','السجل','التفاصيل'],rows)+`<div class="muted" style="margin-top:6px">يُعرض آخر 500 حركة.</div>`;}
   }
   if(adminTab==='trash'){
     if(trashRows===null){loadTrash();body='<div class="empty">جارٍ التحميل...</div>';}
@@ -1689,6 +1691,28 @@ function acksView(){
 }
 ACT_H.ackprint=t=>{const r=(acksRows||[]).find(x=>x.id===t.dataset.u+':'+ACK_VER);if(r)printAck(Object.assign({},r.data,{serverAt:r.updated_at}));};
 ACT_H.myack=()=>{if(ACK_REC)printAck(ACK_REC);else flash('لا توجد موافقة محفوظة',true);};
+
+// ===== تفاصيل التعديل في سجل الحركات =====
+const F_AR={name:'الاسم',fn1:'الاسم الأول',fn2:'الاسم الثاني',fn3:'الاسم الثالث',fn4:'الاسم الرابع',fam:'اسم العائلة',phone:'الهاتف',email:'البريد',civilId:'الرقم المدني',status:'الحالة',lawyerId:'المحامي',subject:'الموضوع',opponent:'الخصم',fileNo:'رقم الملف',code:'الكود',start:'تاريخ البدء',end:'تاريخ الانتهاء',due:'تاريخ الانتهاء',title:'الإجراء',staffId:'أوكل إلى',priority:'الأهمية',cost:'التكلفة',notes:'ملاحظات',desc:'الوصف',decision:'القرار',date:'التاريخ',time:'الوقت',who:'الحضور',type:'النوع',amount:'المبلغ',kind:'النوع',no:'الرقم',clientId:'الموكل',role:'الوظيفة',ctype:'التصنيف',nationality:'الجنسية',court:'المحكمة',hall:'القاعة/الدور',auto:'الرقم الآلي',level:'الدرجة',sessions:'الجلسات',verdict:'الحكم',poa:'التوكيلات',docs:'المستندات',moves:'حركة الملف',parties:'الأطراف',exec:'التنفيذ',items:'البنود',installments:'الدفعات',result:'النتيجة',text:'المنطوق',info:'بيانات الدرجة',photo:'الصورة',userId:'حساب الدخول'};
+const SKIP_F=new Set(['by','at','id','updated_at','src','autoClosed','prevStatus','autoEnd','doneAt']);
+function fv(k,v){if(v==null||v==='')return '—';if(k==='lawyerId'||k==='staffId')return staffName(v);if(k==='clientId')return clientName(v);if(k==='photo')return 'صورة';if(typeof v==='object')return Array.isArray(v)?(v.length+' عنصر'):'…';const t=String(v);return t.length>40?t.slice(0,40)+'…':t;}
+function itemSum(k,x){if(!x||typeof x!=='object')return String(x);if(k==='sessions')return [x.date,x.time,x.type,x.decision].filter(Boolean).join(' ');if(k==='poa')return 'توكيل '+(x.no||'');if(k==='moves')return 'إلى '+staffName(x.staffId)+' '+(x.start||'');return String(x.name||x.title||x.desc||x.no||x.date||x.type||'').slice(0,40);}
+function auditDiff(col,a,b){
+  if(!b)return '';
+  if(!a){const keys=Object.keys(b).filter(k=>!SKIP_F.has(k)&&b[k]!==''&&b[k]!=null&&!(Array.isArray(b[k])&&!b[k].length)&&typeof b[k]!=='object').slice(0,6);return keys.map(k=>(F_AR[k]||k)+': '+fv(k,b[k])).join(' | ');}
+  const out=[];
+  const walk=(x,y,pre)=>{const keys=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);
+    keys.forEach(k=>{if(SKIP_F.has(k))return;const o=(x||{})[k],n=(y||{})[k];if(JSON.stringify(o)===JSON.stringify(n))return;const lab=(pre?pre+' / ':'')+(F_AR[k]||k);
+      if(Array.isArray(o)||Array.isArray(n)){const A=o||[],B=n||[];const as=new Set(A.map(z=>JSON.stringify(z))),bs=new Set(B.map(z=>JSON.stringify(z)));
+        const add=B.filter(z=>!as.has(JSON.stringify(z))),del=A.filter(z=>!bs.has(JSON.stringify(z)));
+        if(add.length&&del.length&&add.length===del.length&&add.length===1)out.push(lab+': تعديل «'+itemSum(k,del[0])+'» إلى «'+itemSum(k,add[0])+'»');
+        else{add.forEach(z=>out.push(lab+': إضافة «'+itemSum(k,z)+'»'));del.forEach(z=>out.push(lab+': حذف «'+itemSum(k,z)+'»'));}}
+      else if((o&&typeof o==='object')||(n&&typeof n==='object')){if(k==='photo'){out.push('تغيير الصورة');return;}walk(o||{},n||{},F_AR[k]||k);}
+      else out.push(lab+': من «'+fv(k,o)+'» إلى «'+fv(k,n)+'»');});};
+  walk(a,b,'');
+  const t=out.join(' | ');return t.length>600?t.slice(0,600)+'…':t;
+}
+document.addEventListener('change',e=>{if(e.target.id==='auditUser'){auditUser=e.target.value;renderQueued='force';render();}if(e.target.id==='auditDay'){auditDay=e.target.value;renderQueued='force';render();}});
 
 // ===== صفحة الترحيب بعد الدخول =====
 let WELCOME=true;
