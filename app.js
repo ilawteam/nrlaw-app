@@ -1670,9 +1670,8 @@ function showAck(err){
 function printAck(rec){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   a.innerHTML=`<div class="ackprint"><div class="ackdoc">${ackBody(rec)}</div>
-   <table class="acksig"><tr><td>المقِرّ</td><td>${esc(rec.name)}</td></tr><tr><td>تاريخ ووقت الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (بتوقيت الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>إصدار الإقرار</td><td>${esc(rec.ver||ACK_VER)}</td></tr>
-   <tr><td>توقيع المقِرّ</td><td class="line"></td></tr></table>
-   <h3>استلام مدير المكتب</h3><table class="acksig"><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div>`;
+   <div class="acksigs"><table class="acksig"><caption>المقِرّ</caption><tr><td>الاسم</td><td>${esc(rec.name)}</td></tr><tr><td>الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>التوقيع</td><td class="line"></td></tr></table>
+   <table class="acksig"><caption>استلام مدير المكتب</caption><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div><div style="font-size:8pt;color:#555;margin-top:1mm">إصدار الإقرار: ${esc(rec.ver||ACK_VER)}</div></div>`;
   document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
   setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},100);
 }

@@ -126,9 +126,17 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
-@media print{body.printing>*{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff}
- .ackprint{font-size:12.5pt;line-height:1.8;color:#000}.ackprint h2,.ackprint h3{color:#000}.acksig{width:100%;border-collapse:collapse;margin-top:10px}.acksig td{border:1px solid #444;padding:7px 9px}.acksig td:first-child{width:38%;font-weight:700}.acksig td.line{height:34px}
- @page{size:A4;margin:16mm}}
+@media print{body.printing>*{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff;margin:0}
+ .ackprint{font-size:10.5pt;line-height:1.36;color:#000}
+ .ackprint .ackdoc{font-size:10.5pt;line-height:1.36}
+ .ackprint h2,.ackprint .ack-t{font-size:13pt;margin:0 0 1mm;color:#000}
+ .ackprint .ack-o{font-size:10pt;margin:0 0 2mm;color:#000}
+ .ackprint h3{font-size:10.5pt;margin:1.2mm 0 .2mm;color:#000}
+ .ackprint p{margin:.6mm 0}.ackprint ol{margin:0;padding-inline-start:5mm}.ackprint li{margin:0}
+ .acksigs{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:2.5mm;page-break-inside:avoid}
+ .acksig{width:100%;border-collapse:collapse;font-size:9.5pt}.acksig caption{font-weight:700;text-align:right;padding-bottom:1mm;font-size:10pt}
+ .acksig td{border:1px solid #444;padding:1.2mm 2mm}.acksig td:first-child{width:40%;font-weight:700}.acksig td.line{height:7mm}
+ @page{size:A4;margin:9mm 11mm}}
 
 #welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
 .wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
@@ -170,6 +178,6 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=3ec68c5982"></script>
+<script src="app.js?v=cf42ed031d"></script>
 </body>
 </html>
