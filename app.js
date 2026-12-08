@@ -1628,6 +1628,42 @@ function pickClientFor(){
 document.addEventListener('input',e=>{if(e.target.id!=='pickC')return;const r=globalSearch(e.target.value);$('#pickCRes').innerHTML=r?(r.clients.map(c=>`<button class="gs-i" data-act="finclient" data-id="${esc(c.id)}" data-v="contracts"><b>${esc(c.name)}</b><small>${esc(clientCode(c))}</small></button>`).join('')||'<div class="muted">لا يوجد موكل مطابق</div>'):'';});
 
 
+// ===== صفحة الترحيب بعد الدخول =====
+let WELCOME=true;
+function kwHour(){return Number(kwNow().slice(11,13));}
+function paintWelcome(){
+  if(!WELCOME||LOCK.locked) return;
+  let w=document.getElementById('welcome');
+  if(!w){w=document.createElement('div');w.id='welcome';document.body.appendChild(w);
+    w.addEventListener('click',e=>{if(e.target.closest('[data-wgo]')||e.target===w){WELCOME=false;w.remove();const t=e.target.closest('[data-wgo]');if(t&&t.dataset.wgo&&t.dataset.wgo!=='home'){tab=t.dataset.wgo;renderQueued='force';render();}}});}
+  const ready=dbState==='ok'&&hearLoaded;
+  const name=helloName(); const t0=today(); const h=kwHour();
+  const greet=h<12?'صباح الخير':(h<17?'نهارك سعيد':'مساء الخير');
+  const sid=myStaffId(); const me=sid?data.staff.find(x=>x.id===sid):null; const myName=me?staffFull(me):'';
+  const todayS=ready?allSessions().filter(x=>x.s.date===t0).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s))):[];
+  const mineS=myName?todayS.filter(x=>normAr(x.s.who)===normAr(myName)):[];
+  const myTasks=ready&&sid?data.tasks.filter(t=>t.staffId===sid&&taskStatus(t)!=='منجز'):[];
+  const late=ready?data.tasks.filter(t=>taskStatus(t)!=='منجز'&&t.due&&t.due<t0&&(!sid||t.staffId===sid)).length:0;
+  const dl=ready?deadlines().filter(x=>!x.ours&&x.a.left<=7).length:0;
+  const list=(myName&&mineS.length?mineS:todayS).slice(0,5);
+  const card=(n,l,cls,go)=>`<button class="wcard ${cls}" data-wgo="${go}"><b>${ready?n:'…'}</b><span>${l}</span></button>`;
+  w.innerHTML=`<div class="wbox">
+    <img src="icons/icon-192.png" alt="" class="wlogo">
+    <div class="wgreet">${greet}</div>
+    <h1>أهلاً، ${esc(name||'بك')}</h1>
+    <div class="wdate">${esc(wday(t0))} ${esc(t0)} — مكتب المحامية نادية الرويعي</div>
+    <div class="wcards">
+      ${card(myName?mineS.length:todayS.length,myName?'جلساتي اليوم':'جلسات المكتب اليوم','blue','hear')}
+      ${sid?card(myTasks.length,'إجراءاتي غير المنجزة','','mine'):card(data.tasks.filter(t=>taskStatus(t)!=='منجز').length,'إجراءات غير منجزة','','tasks')}
+      ${card(late,'إجراءات متأخرة','red','tasks')}
+      ${card(dl,'طعون تنتهي خلال 7 أيام','red','home')}
+    </div>
+    ${ready&&list.length?`<div class="wlist"><div class="wlh">${myName&&mineS.length?'جلساتك اليوم':'جلسات اليوم'}</div>${list.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="witem"><span>${esc(x.s.time||'')}</span><b>${esc(k?clientName(k.clientId):x.code)}</b><small>${esc(i.court||'')}${i.hall?' — '+esc(i.hall):''}</small></div>`;}).join('')}${(myName&&mineS.length?mineS:todayS).length>5?`<div class="muted" style="text-align:center">و${(myName&&mineS.length?mineS:todayS).length-5} جلسات أخرى</div>`:''}</div>`:(ready?'<div class="muted" style="margin:6px 0 2px">لا توجد جلسات اليوم</div>':'<div class="muted">جارٍ تحميل البيانات…</div>')}
+    <button class="primary big" data-wgo="home">ابدأ العمل</button>
+    ${!sid&&ready?'<div class="muted" style="font-size:12px">لتظهر لك جلساتك وإجراءاتك الخاصة، اربط حسابك باسمك من «أعمالي».</div>':''}
+  </div>`;
+}
+
 // ===== إدارة المستخدمين (المالك فقط يغيّر الصلاحيات) =====
 let usersRows=null;
 const ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (إدخال)',viewer:'عرض فقط'};
@@ -1694,6 +1730,7 @@ function render(){
   try{addPrintButtons($('#view'));}catch(e){}
   try{navBadges();}catch(e){}
   try{paintHello();}catch(e){}
+  try{paintWelcome();}catch(e){}
   resolveNames();
 }
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(renderQueued===true&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#view form'))){render();}},50);});

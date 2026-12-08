@@ -118,6 +118,18 @@ a.autolink{color:#1d6fb8;text-decoration:none;border-bottom:1px dashed #1d6fb8;c
 body.locked header,body.locked main,body.locked #overlay{visibility:hidden}
 body.blur header,body.blur main,body.blur #overlay{filter:blur(18px)}
 header{padding-top:max(8px,env(safe-area-inset-top))}
+#welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
+.wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
+.wlogo{width:72px;height:72px;border-radius:18px;align-self:center;box-shadow:0 6px 20px rgba(40,90,150,.18)}
+.wgreet{color:#5b6b7f;font-size:15px}.wbox h1{margin:0;font-size:26px;color:#2b6cb0}.wdate{color:#6b7a8c;font-size:14px}
+.wcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.wcard{background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer;font:inherit}
+.wcard b{font-size:26px;color:#2b6cb0}.wcard span{font-size:13px;color:#5b6b7f}.wcard.red b{color:#d64545}.wcard.blue{background:#eaf3fc}
+.wlist{background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:10px 12px;text-align:right}
+.wlh{font-weight:700;color:#2b6cb0;margin-bottom:6px}.witem{display:grid;grid-template-columns:70px 1fr;gap:2px 8px;padding:6px 0;border-top:1px solid #eef2f7}
+.witem:first-of-type{border-top:0}.witem span{grid-row:span 2;color:#2b6cb0;font-weight:600;font-size:13px}.witem small{color:#6b7a8c}
+#welcome .big{font-size:17px;padding:14px;border-radius:12px;margin-top:4px}
+
 .brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
 </style>
 </head>
@@ -146,6 +158,6 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=a4693dcaf8"></script>
+<script src="app.js?v=27a688eeef"></script>
 </body>
 </html>
