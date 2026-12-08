@@ -328,7 +328,7 @@ function homeData(){
   }
   unrolled.sort((a,b)=>b.s.date.localeCompare(a.s.date));
   appeal.sort((a,b)=>(b.v.date||'').localeCompare(a.v.date||''));
-  const noDeg=data.cases.filter(k=>!HEAR[k.code]||!(HEAR[k.code]||[]).some(d=>d.info));
+  const noDeg=data.cases.filter(k=>k.status==='متداولة').filter(k=>!HEAR[k.code]||!(HEAR[k.code]||[]).some(d=>d.info));
   const openT=data.tasks.filter(t=>t.status!=='منجز');
   return {unrolled,appeal,noDeg,openT};
 }
@@ -350,7 +350,7 @@ function homeView(){
   let follow='';
   if(homeFollow==='unrolled') follow=H.unrolled.map(x=>`<div class="item"><div><b>${esc(clientName(x.k.clientId))}</b> — ${esc(x.k.subject)}<br><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small></div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>آخر جلسة ${esc(x.s.date)}</small>${ro()?'':`<br><button class="primary" style="padding:3px 10px;font-size:12px;margin-top:3px" data-act="roll" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}" data-sid="${esc(x.s.sid||'')}" data-date="${esc(x.s.date)}" data-time="${esc(x.s.time||'')}">ترحيل</button>`}</div></div>`).join('');
   if(homeFollow==='appeal') follow=H.appeal.map(x=>`<div class="item"><div><b>${esc(clientName(x.k.clientId))}</b> — ${esc(x.k.subject)}<br><small>${esc(x.d.info.level||'')} — الحكم: ${esc(x.v.result)} — ${esc((x.v.text||'').slice(0,90))}</small>${(()=>{const a=appealInfo(x.d);return a&&a.left>=0?'<br>'+dlBadge(a):'';})()}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>${esc(x.v.date)}</small></div></div>`).join('');
-  if(homeFollow==='nodeg') follow=H.noDeg.map(k=>`<div class="item"><div><b>${esc(clientName(k.clientId))}</b> — ${esc(k.subject)}<br><small>${esc(k.fileNo)}</small></div><div><small>${esc(k.code)} — ${esc(k.start)}</small></div></div>`).join('');
+  if(homeFollow==='nodeg') follow=H.noDeg.map(k=>`<div class="item"><div><b>${esc(clientName(k.clientId))}</b> — ${esc(k.subject)}<br><small>${esc(k.fileNo)}</small></div><div style="text-align:left"><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${esc(k.code)}</button><br><small>${esc(k.start)}</small></div></div>`).join('');
   follow=follow||'<div class="empty">لا توجد سجلات</div>';
   const doneToday=data.tasks.filter(t=>t.status==='منجز'&&kwDateOf(t.doneAt)===t0);
   const lateT=H.openT.filter(t=>t.due&&t.due<t0);
@@ -2030,5 +2030,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-try{document.getElementById('appVer').textContent='الإصدار: '+'7457e3b88d';}catch(e){}
+try{document.getElementById('appVer').textContent='الإصدار: '+'0dd1cbc889';}catch(e){}
 bootAuth();
