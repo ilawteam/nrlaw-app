@@ -133,6 +133,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .ackprint .ack-o{font-size:10pt;margin:0 0 2mm;color:#000}
  .ackprint h3{font-size:10.5pt;margin:1.2mm 0 .2mm;color:#000}
  .ackprint p{margin:.6mm 0}.ackprint ol{margin:0;padding-inline-start:5mm}.ackprint li{margin:0}
+ .acklogo{float:left;height:17mm;width:auto;margin:-2mm 0 0 0}
  .acksigs{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:2.5mm;page-break-inside:avoid}
  .acksig{width:100%;border-collapse:collapse;font-size:9.5pt}.acksig caption{font-weight:700;text-align:right;padding-bottom:1mm;font-size:10pt}
  .acksig td{border:1px solid #444;padding:1.2mm 2mm}.acksig td:first-child{width:40%;font-weight:700}.acksig td.line{height:7mm}
@@ -140,7 +141,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 
 #welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
 .wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
-.wlogo{width:72px;height:72px;border-radius:18px;align-self:center;box-shadow:0 6px 20px rgba(40,90,150,.18)}
+.wlogo{width:min(220px,60vw);height:auto;align-self:center}
 .wgreet{color:#5b6b7f;font-size:15px}.wbox h1{margin:0;font-size:26px;color:#2b6cb0}.wdate{color:#6b7a8c;font-size:14px}
 .wcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .wcard{background:#fff;border:1px solid #dbe5f0;border-radius:14px;padding:14px 10px;display:flex;flex-direction:column;gap:4px;align-items:center;cursor:pointer;font:inherit}
@@ -150,13 +151,13 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .witem:first-of-type{border-top:0}.witem span{grid-row:span 2;color:#2b6cb0;font-weight:600;font-size:13px}.witem small{color:#6b7a8c}
 #welcome .big{font-size:17px;padding:14px;border-radius:12px;margin-top:4px}
 
-.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
+.brandrow{display:flex;align-items:center;gap:10px}.hlogo{height:46px;width:auto}.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
 </style>
 </head>
 <body class="locked">
 
 <header>
-  <div class="brand"><h1>مكتب المحامية نادية الرويعي</h1><div id="hello" class="hello"></div></div>
+  <div class="brandrow"><img src="icons/logo.png" alt="" class="hlogo"><div class="brand"><h1>مكتب المحامية نادية الرويعي</h1><div id="hello" class="hello"></div></div></div>
   <nav>
     <button data-tab="home">الرئيسية</button>
     <button data-tab="mine">أعمالي</button>
@@ -178,6 +179,6 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=cf42ed031d"></script>
+<script src="app.js?v=00acaf5277"></script>
 </body>
 </html>
