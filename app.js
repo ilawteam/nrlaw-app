@@ -214,8 +214,7 @@ async function doUnlock(){
 let appStarted=false;
 function finishLogin(){
   LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');if(g){g.style.display='none';g.innerHTML='';}document.body.classList.remove('locked');
-  if(!appStarted){appStarted=true;authResolve();}else{resyncAll();ensureRealtime();}
-  try{renderQueued='force';render();}catch(e){}
+  if(!appStarted){appStarted=true;authResolve();try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();}
 }
 function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
   if(lsGet(LS_CRED)){AUTH.access='';AUTH.exp=0;showGate('unlock',reason||'');}else{showGate('login',reason||'انتهت مدة الجلسة، سجّل الدخول من جديد');AUTH.access='';AUTH.refresh='';}}
@@ -1250,10 +1249,11 @@ async function remove(col,id){
 let adminTab='audit', auditRows=null, trashRows=null, auditFilter='';
 function adminView(){
   if(!isAdmin) return '<div class="card"><div class="empty">السجلات والنسخ الاحتياطي متاحة للمدير فقط.</div></div>';
-  const tabs=[['users','المستخدمون'],['audit','سجل الحركات'],['trash','سلة المحذوفات'],['backup','النسخ الاحتياطي'],['dq','جودة البيانات'],['links','الحسابات']];
+  const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],['trash','سلة المحذوفات'],['backup','النسخ الاحتياطي'],['dq','جودة البيانات'],['links','الحسابات']];
   let body='';
   if(adminTab==='dq') body=dqView();
   if(adminTab==='users') body=usersView();
+  if(adminTab==='acks') body=acksView();
   if(adminTab==='links') body=linksView();
   if(adminTab==='audit'){
     if(auditRows===null){loadAudit();body='<div class="empty">جارٍ التحميل...</div>';}
@@ -1628,11 +1628,73 @@ function pickClientFor(){
 document.addEventListener('input',e=>{if(e.target.id!=='pickC')return;const r=globalSearch(e.target.value);$('#pickCRes').innerHTML=r?(r.clients.map(c=>`<button class="gs-i" data-act="finclient" data-id="${esc(c.id)}" data-v="contracts"><b>${esc(c.name)}</b><small>${esc(clientCode(c))}</small></button>`).join('')||'<div class="muted">لا يوجد موكل مطابق</div>'):'';});
 
 
+// ===== إقرار السرية: إلزامي عند أول دخول، يُحفظ ولا يُعدّل، ويُطبع ليُسلَّم لمدير المكتب =====
+const ACK_VER='v1';
+const ACK_TEXT="<h2 class=\"ack-t\">إقرار وتعهد بالمحافظة على سرية المعلومات</h2>\n<div class=\"ack-o\">مكتب المحامية نادية الرويعي للمحاماة والاستشارات القانونية</div>\n<p>أنا الموقِّع أدناه:<br><b>الاسم:</b> {NAME}<br><b>اسم المستخدم في النظام:</b> <span dir=\"ltr\">{LOGIN}</span><br><b>الصفة / الوظيفة:</b> {ROLE}</p>\n<p>أقرّ بأنني اطلعت على هذا الإقرار وفهمت مضمونه، وأتعهد بما يلي:</p>\n<h3>أولاً: المعلومات السرية</h3>\n<p>يُقصد بالمعلومات السرية في هذا الإقرار كل ما أطّلع عليه أو أصل إليه بسبب عملي في المكتب أو من خلال نظام إدارة المكتب، أياً كانت صورته (مكتوباً أو إلكترونياً أو شفهياً)، ويشمل على وجه الخصوص:</p>\n<ol><li>بيانات الموكلين الشخصية وبيانات الاتصال بهم ووكالاتهم.</li><li>القضايا وأطرافها ووقائعها ومستنداتها وجلساتها وأحكامها، وما يدور بين المكتب والموكلين.</li><li>البيانات المالية للمكتب والموكلين، من عقود وأتعاب وسندات وفواتير.</li><li>بيانات موظفي المكتب الشخصية.</li><li>بيانات الدخول إلى النظام، وكيفية عمله وتصميمه.</li></ol>\n<h3>ثانياً: التزاماتي</h3>\n<ol><li>أن أحافظ على سرية المعلومات السرية، وألا أفشيها أو أنقلها أو أسمح بالاطلاع عليها لأي شخص من داخل المكتب أو خارجه إلا بالقدر الذي يقتضيه العمل، وبإذن من إدارة المكتب.</li><li>أن أستخدم المعلومات السرية لأغراض عمل المكتب فقط، وألا أستعملها لمصلحتي الشخصية أو لمصلحة الغير.</li><li>ألا أنسخ أي بيانات من النظام أو أصوّرها أو أنزّلها أو أطبعها أو أرسلها إلى أي جهة أو تطبيق أو بريد خارج المكتب إلا لأغراض العمل وبإذن من إدارة المكتب.</li><li>ألا أطلع على بيانات لا يتطلبها عملي، حتى لو أتاحها لي النظام.</li><li>أن أحافظ على سرية اسم المستخدم وكلمة السر الخاصة بي، وألا أمكّن أي شخص آخر من الدخول بحسابي، وأن أقفل جهازي وألا أتركه مفتوحاً دون رقابة.</li><li>أن أبلّغ إدارة المكتب فوراً عند فقدان جهازي، أو الاشتباه في وصول أي شخص غير مخوّل إلى حسابي أو إلى أي معلومات سرية.</li><li>أن أعيد للمكتب كل ما في حوزتي من مستندات ومعلومات تخص المكتب أو موكليه عند انتهاء علاقتي بالمكتب لأي سبب، وأن أحذف كل ما لديّ منها من أي جهاز أو حساب خاص بي.</li></ol>\n<h3>ثالثاً: مدة الالتزام</h3>\n<p>يسري هذا الالتزام من تاريخ موافقتي عليه، ويستمر أثناء علاقتي بالمكتب وبعد انتهائها لأي سبب كان، دون تحديد مدة.</p>\n<h3>رابعاً: المتابعة والمساءلة</h3>\n<ol><li>أعلم أن النظام يسجّل عمليات الدخول والإضافة والتعديل والحذف والتنزيل والطباعة باسم المستخدم ووقتها، وأوافق على ذلك.</li><li>أقرّ بأن الإخلال بأي من هذه الالتزامات يعرّضني للمساءلة التأديبية، وقد يصل الأمر إلى إنهاء علاقة العمل وفقاً لقانون العمل في القطاع الأهلي رقم 6 لسنة 2010، وللمطالبة بالتعويض عن كل ما يلحق المكتب أو موكليه من ضرر، وللمسؤولية الجزائية وفقاً للقوانين المعمول بها في دولة الكويت، ومنها قانون تنظيم مهنة المحاماة رقم 42 لسنة 1964، وقانون الجزاء، وقانون مكافحة جرائم تقنية المعلومات رقم 63 لسنة 2015.</li></ol>\n<h3>خامساً: أحكام عامة</h3>\n<ol><li>تُعدّ موافقتي الإلكترونية على هذا الإقرار، وكتابة اسمي الكامل في النظام، توقيعاً مني عليه، وفقاً لقانون المعاملات الإلكترونية رقم 20 لسنة 2014.</li><li>يخضع هذا الإقرار لقوانين دولة الكويت، وتختص محاكمها بنظر أي نزاع ينشأ عنه.</li></ol>\n";
+let ACK_STATE='unknown', ACK_REC=null;
+function ackLogin(email){email=String(email||'');return email.endsWith('@nrlaw.app')?email.replace('@nrlaw.app',''):email;}
+function ackRole(){const sid=myStaffId();const s=sid&&data.staff.find(x=>x.id===sid);const r=(AUTH.profile||{}).role;return (s&&s.role)||({owner:'المالك',admin:'مدير',staff:'موظف',viewer:'عرض فقط'}[r]||'');}
+function ackDevice(){const u=navigator.userAgent||'';const dev=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'جهاز آخر';const br=/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':/Firefox/.test(u)?'Firefox':'';return dev+(br?' — '+br:'')+(window.matchMedia&&matchMedia('(display-mode: standalone)').matches?' (التطبيق المثبّت)':'');}
+function ackBody(d){return ACK_TEXT.replace('{NAME}',esc(d.name||'................')).replace('{LOGIN}',esc(d.login||'')).replace('{ROLE}',esc(d.role||'................'));}
+async function ensureAck(){
+  if(!AUTH.user)return;
+  try{const {data:rows}=await rest('acks?select=id,data,updated_at&id=eq.'+encodeURIComponent(AUTH.user.id+':'+ACK_VER));
+    if(rows&&rows[0]){ACK_REC=Object.assign({},rows[0].data,{serverAt:rows[0].updated_at});ACK_STATE='done';return;}
+    ACK_STATE='needed';showAck();}
+  catch(e){ACK_STATE='needed';showAck(/acks|relation|exist/i.test(e.message)?'جدول الإقرارات غير مُنشأ بعد في قاعدة البيانات. أبلغ مالك النظام.':'');}
+}
+function showAck(err){
+  let w=document.getElementById('ackWrap');if(!w){w=document.createElement('div');w.id='ackWrap';document.body.appendChild(w);}
+  const d={login:ackLogin(AUTH.user&&AUTH.user.email),role:ackRole()};
+  w.innerHTML=`<div class="ackbox"><div class="ackdoc">${ackBody(d)}</div>
+   ${err?`<div class="gerr">${esc(err)}</div>`:''}
+   <form id="ackForm" class="ackform"><label>اكتب اسمك الكامل (يُعدّ توقيعاً منك)<input name="fullname" required minlength="6" autocomplete="name"></label>
+   <label class="ackchk"><input type="checkbox" name="ok" required> قرأت الإقرار وفهمته، وأوافق على جميع ما ورد فيه.</label>
+   <button class="primary big" type="submit">أوافق وأوقّع</button>
+   <button class="link" type="button" id="ackOut">لا أوافق — تسجيل الخروج</button></form></div>`;
+  w.style.display='flex';
+  (document.getElementById('ackOut')||{}).onclick=async()=>{await signOut();bioForget();location.reload();};
+  (document.getElementById('ackForm')||{}).onsubmit=async ev=>{ev.preventDefault();const f=ev.target;const nm=f.fullname.value.trim().replace(/\s+/g,' ');
+    if(nm.split(' ').length<2){alert('اكتب اسمك الكامل (الاسم الأول واسم العائلة على الأقل)');return;}
+    const b=f.querySelector('button[type=submit]');b.disabled=true;b.textContent='جارٍ الحفظ...';
+    const rec={name:nm,login:d.login,role:ackRole()||d.role,at:kwNow(),device:ackDevice(),ver:ACK_VER,userId:AUTH.user.id};
+    try{await rest('acks',{method:'POST',headers:{'Prefer':'return=minimal'},body:{id:AUTH.user.id+':'+ACK_VER,data:rec}});
+      ACK_REC=rec;ACK_STATE='done';try{logAudit('موافقة على إقرار السرية','meta',AUTH.user.id,{name:nm});}catch(e){}
+      w.innerHTML=`<div class="ackbox" style="text-align:center"><img src="icons/icon-192.png" alt="" class="wlogo"><h2 style="color:#2b6cb0">تم حفظ موافقتك على الإقرار</h2>
+        <p>اطبع الإقرار ووقّعه، ثم سلّمه إلى <b>مدير المكتب</b>.</p>
+        <button class="primary big" id="ackPrint">🖨 طباعة الإقرار</button><button class="sec big" id="ackGo" style="margin-top:8px">متابعة إلى النظام</button></div>`;
+      (document.getElementById('ackPrint')||{}).onclick=()=>printAck(ACK_REC);
+      (document.getElementById('ackGo')||{}).onclick=()=>{w.remove();renderQueued='force';render();};}
+    catch(e){b.disabled=false;b.textContent='أوافق وأوقّع';alert('تعذر حفظ الموافقة: '+e.message);}};
+}
+function printAck(rec){
+  let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
+  a.innerHTML=`<div class="ackprint"><div class="ackdoc">${ackBody(rec)}</div>
+   <table class="acksig"><tr><td>المقِرّ</td><td>${esc(rec.name)}</td></tr><tr><td>تاريخ ووقت الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (بتوقيت الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>إصدار الإقرار</td><td>${esc(rec.ver||ACK_VER)}</td></tr>
+   <tr><td>توقيع المقِرّ</td><td class="line"></td></tr></table>
+   <h3>استلام مدير المكتب</h3><table class="acksig"><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div>`;
+  document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
+  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},100);
+}
+window.addEventListener('afterprint',()=>document.body.classList.remove('printing'));
+// تبويب الإقرارات للمدير
+let acksRows=null;
+async function loadAcks(){try{const {data:a}=await rest('acks?select=id,data,updated_at&order=updated_at.desc');acksRows=a||[];if(usersRows===null)await loadUsers();}catch(e){acksRows=[];flash('تعذر تحميل الإقرارات',true);}renderQueued='force';render();}
+function acksView(){
+  if(acksRows===null){loadAcks();return '<div class="empty">جارٍ التحميل...</div>';}
+  const by={};acksRows.forEach(r=>{const u=r.id.split(':')[0];if(r.id.endsWith(':'+ACK_VER))by[u]=Object.assign({},r.data,{serverAt:r.updated_at});});
+  const users=usersRows||[];
+  return `<p class="muted">يوافق كل مستخدم على إقرار السرية إلكترونياً عند أول دخول، ولا يمكن تعديل الموافقة أو حذفها. اطبع الإقرار ليوقّعه الموظف ويسلّمه لمدير المكتب.</p>`+
+   subTable(['المستخدم','الاسم الموقَّع','تاريخ الموافقة','الجهاز',''],users.map(u=>{const a=by[u.id];return `<tr><td dir="ltr" style="text-align:right">${esc(ackLogin(u.email))}</td><td>${a?esc(a.name):'<span class="tag" style="background:#fde2e2">لم يوافق بعد</span>'}</td><td>${a?esc(fmtAt(a.serverAt)):''}</td><td>${a?esc(a.device||''):''}</td><td>${a?`<button class="sec" data-act="ackprint" data-u="${esc(u.id)}">🖨 طباعة</button>`:''}</td></tr>`;}).join(''));
+}
+ACT_H.ackprint=t=>{const r=(acksRows||[]).find(x=>x.id===t.dataset.u+':'+ACK_VER);if(r)printAck(Object.assign({},r.data,{serverAt:r.updated_at}));};
+ACT_H.myack=()=>{if(ACK_REC)printAck(ACK_REC);else flash('لا توجد موافقة محفوظة',true);};
+
 // ===== صفحة الترحيب بعد الدخول =====
 let WELCOME=true;
 function kwHour(){return Number(kwNow().slice(11,13));}
 function paintWelcome(){
-  if(!WELCOME||LOCK.locked) return;
+  if(!WELCOME||LOCK.locked||ACK_STATE!=='done') return;
   let w=document.getElementById('welcome');
   if(!w){w=document.createElement('div');w.id='welcome';document.body.appendChild(w);
     w.addEventListener('click',e=>{if(e.target.closest('[data-wgo]')||e.target===w){WELCOME=false;w.remove();const t=e.target.closest('[data-wgo]');if(t&&t.dataset.wgo&&t.dataset.wgo!=='home'){tab=t.dataset.wgo;renderQueued='force';render();}}});}

@@ -184,3 +184,21 @@ grant all on all tables in schema public to service_role;
 grant all on all functions in schema public to service_role;
 alter default privileges in schema public grant all on tables to service_role;
 alter default privileges in schema public grant all on functions to service_role;
+
+-- 9) إقرارات السرية: كل مستخدم يضيف إقراره فقط، لا تعديل ولا حذف لأي أحد، المدير يقرأ الكل
+create table if not exists public.acks (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now(),
+  updated_by uuid default auth.uid()
+);
+alter table public.acks enable row level security;
+drop policy if exists r on public.acks;
+drop policy if exists i on public.acks;
+create policy r on public.acks for select using (split_part(id,':',1) = auth.uid()::text or public.is_admin());
+create policy i on public.acks for insert with check (split_part(id,':',1) = auth.uid()::text and public.is_member());
+create or replace trigger stamp_acks before insert or update on public.acks for each row execute function public.stamp_row();
+revoke all on public.acks from anon;
+grant select, insert on public.acks to authenticated;
+revoke update, delete on public.acks from authenticated;
+grant all on public.acks to service_role;

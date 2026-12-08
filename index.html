@@ -118,6 +118,18 @@ a.autolink{color:#1d6fb8;text-decoration:none;border-bottom:1px dashed #1d6fb8;c
 body.locked header,body.locked main,body.locked #overlay{visibility:hidden}
 body.blur header,body.blur main,body.blur #overlay{filter:blur(18px)}
 header{padding-top:max(8px,env(safe-area-inset-top))}
+#ackWrap{position:fixed;inset:0;z-index:950;background:#f4f8fc;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:max(20px,env(safe-area-inset-top)) 14px 30px}
+.ackbox{width:min(760px,100%);background:#fff;border:1px solid #dbe5f0;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.ackdoc{line-height:1.9;font-size:15px;text-align:right}.ackdoc h2,.ack-t{text-align:center;color:#2b6cb0;margin:4px 0}.ack-o{text-align:center;color:#5b6b7f;margin-bottom:10px}
+.ackdoc h3{font-size:15px;color:#2b6cb0;margin:12px 0 4px}.ackdoc ol{margin:0;padding-inline-start:22px}
+.ackform{display:flex;flex-direction:column;gap:10px;border-top:1px solid #e6edf5;padding-top:12px}.ackform label{display:flex;flex-direction:column;gap:4px}
+.ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
+.ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
+#printArea{display:none}
+@media print{body.printing>*{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff}
+ .ackprint{font-size:12.5pt;line-height:1.8;color:#000}.ackprint h2,.ackprint h3{color:#000}.acksig{width:100%;border-collapse:collapse;margin-top:10px}.acksig td{border:1px solid #444;padding:7px 9px}.acksig td:first-child{width:38%;font-weight:700}.acksig td.line{height:34px}
+ @page{size:A4;margin:16mm}}
+
 #welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
 .wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
 .wlogo{width:72px;height:72px;border-radius:18px;align-self:center;box-shadow:0 6px 20px rgba(40,90,150,.18)}
@@ -149,7 +161,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
     <button data-tab="rep">التقارير</button>
     <button data-tab="admin">السجلات</button>
   </nav>
-  <div style="display:flex;gap:8px;align-items:center"><button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:210px"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button></div></div><div id="qaWrap" style="position:relative"><button class="primary" data-act="quickadd" title="إضافة سريعة">+ جديد</button><div id="qaMenu" class="gs-box" style="display:none;min-width:180px"><button class="gs-i" data-act="qa" data-v="client">👤 موكل جديد</button><button class="gs-i" data-act="qa" data-v="case">📁 قضية جديدة</button><button class="gs-i" data-act="qa" data-v="hearing">⚖️ جلسة جديدة</button><button class="gs-i" data-act="qa" data-v="task">✅ إجراء جديد</button><button class="gs-i" data-act="qa" data-v="contract">📄 عقد أتعاب</button><button class="gs-i" data-act="qa" data-v="voucher">🧾 سند قبض/صرف</button></div></div><div style="position:relative"><input id="q" type="search" autocomplete="off" placeholder="ابحث: موكل، قضية، رقم آلي، هاتف…  ( / )" title="اكتب للبحث في كل النظام؛ اضغط Enter لتصفية القائمة الحالية"><div id="gsr" class="gs-box" style="display:none"></div></div></div>
+  <div style="display:flex;gap:8px;align-items:center"><button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:210px"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button></div></div><div id="qaWrap" style="position:relative"><button class="primary" data-act="quickadd" title="إضافة سريعة">+ جديد</button><div id="qaMenu" class="gs-box" style="display:none;min-width:180px"><button class="gs-i" data-act="qa" data-v="client">👤 موكل جديد</button><button class="gs-i" data-act="qa" data-v="case">📁 قضية جديدة</button><button class="gs-i" data-act="qa" data-v="hearing">⚖️ جلسة جديدة</button><button class="gs-i" data-act="qa" data-v="task">✅ إجراء جديد</button><button class="gs-i" data-act="qa" data-v="contract">📄 عقد أتعاب</button><button class="gs-i" data-act="qa" data-v="voucher">🧾 سند قبض/صرف</button></div></div><div style="position:relative"><input id="q" type="search" autocomplete="off" placeholder="ابحث: موكل، قضية، رقم آلي، هاتف…  ( / )" title="اكتب للبحث في كل النظام؛ اضغط Enter لتصفية القائمة الحالية"><div id="gsr" class="gs-box" style="display:none"></div></div></div>
 </header>
 <main>
   
@@ -158,6 +170,6 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=27a688eeef"></script>
+<script src="app.js?v=3ec68c5982"></script>
 </body>
 </html>
