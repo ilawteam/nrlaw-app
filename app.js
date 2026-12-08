@@ -217,7 +217,7 @@ async function doUnlock(){
 let appStarted=false;
 function finishLogin(){
   LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');if(g){g.style.display='none';g.innerHTML='';}document.body.classList.remove('locked');
-  if(!appStarted){appStarted=true;authResolve();try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();}
+  if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();}
 }
 function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
   if(lsGet(LS_CRED)){AUTH.access='';AUTH.exp=0;showGate('unlock',reason||'');}else{showGate('login',reason||'انتهت مدة الجلسة، سجّل الدخول من جديد');AUTH.access='';AUTH.refresh='';}}
@@ -1692,6 +1692,28 @@ function acksView(){
 ACT_H.ackprint=t=>{const r=(acksRows||[]).find(x=>x.id===t.dataset.u+':'+ACK_VER);if(r)printAck(Object.assign({},r.data,{serverAt:r.updated_at}));};
 ACT_H.myack=()=>{if(ACK_REC)printAck(ACK_REC);else flash('لا توجد موافقة محفوظة',true);};
 
+// ===== الإشعارات على الجوال =====
+const VAPID_PUBLIC='BPL8EKnHleJHQZgMQVYTQ5QvlEEG1XlPK-1y7D5tW3pwhBHbM8_1R-OVVn584FPptwogsrMOojhj_XeJl16BvXE';
+const pushSupported=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+let SW_REG=null, PUSH_ON=false;
+async function initPush(){if(!('serviceWorker' in navigator))return;try{SW_REG=await navigator.serviceWorker.register('sw.js',{scope:'./'});const sub=SW_REG.pushManager&&await SW_REG.pushManager.getSubscription();PUSH_ON=!!sub&&Notification.permission==='granted';if(sub&&PUSH_ON)savePushSub(sub);}catch(e){}paintPushBtn();}
+function b64uToU8(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+async function subHash(ep){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ep));return Array.from(new Uint8Array(h)).slice(0,16).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function savePushSub(sub){try{const j=sub.toJSON();await rest('push_subs?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:{id:await subHash(j.endpoint),user_id:AUTH.user.id,data:j}});}catch(e){}}
+async function enablePush(){
+  if(!pushSupported()){flash(isStandalone()?'جهازك لا يدعم الإشعارات (يحتاج iOS 16.4 أو أحدث)':'افتح التطبيق من أيقونته على الشاشة الرئيسية ثم فعّل الإشعارات',true);return false;}
+  if(!isStandalone()&&/iPhone|iPad/.test(navigator.userAgent)){flash('على iPhone: افتح التطبيق من أيقونته على الشاشة الرئيسية ثم فعّل الإشعارات',true);return false;}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){flash('لم تُمنح صلاحية الإشعارات. يمكنك تفعيلها من إعدادات الجوال ← الإشعارات',true);return false;}
+  try{const reg=SW_REG||await navigator.serviceWorker.ready;const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(VAPID_PUBLIC)});await savePushSub(sub);PUSH_ON=true;paintPushBtn();flash('تم تفعيل الإشعارات على هذا الجهاز');try{logAudit('تفعيل الإشعارات','meta',AUTH.user.id,{name:ackDevice()});}catch(e){}return true;}
+  catch(e){flash('تعذر تفعيل الإشعارات: '+(e.message||e),true);return false;}
+}
+async function disablePush(){try{const reg=SW_REG||await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){const id=await subHash(sub.endpoint);await sub.unsubscribe();try{await rest('push_subs?id=eq.'+id,{method:'DELETE'});}catch(e){}}PUSH_ON=false;paintPushBtn();flash('تم إيقاف الإشعارات على هذا الجهاز');}catch(e){flash('تعذر الإيقاف',true);}}
+function paintPushBtn(){const b=document.getElementById('pushBtn');if(b)b.textContent=PUSH_ON?'🔕 إيقاف الإشعارات على هذا الجهاز':'🔔 تفعيل الإشعارات';}
+ACT_H.pushtoggle=()=>{PUSH_ON?disablePush():enablePush();};
+ACT_H.pushwelcome=async()=>{if(await enablePush()){renderQueued='force';render();}};
+
 // ===== تفاصيل التعديل في سجل الحركات =====
 const F_AR={name:'الاسم',fn1:'الاسم الأول',fn2:'الاسم الثاني',fn3:'الاسم الثالث',fn4:'الاسم الرابع',fam:'اسم العائلة',phone:'الهاتف',email:'البريد',civilId:'الرقم المدني',status:'الحالة',lawyerId:'المحامي',subject:'الموضوع',opponent:'الخصم',fileNo:'رقم الملف',code:'الكود',start:'تاريخ البدء',end:'تاريخ الانتهاء',due:'تاريخ الانتهاء',title:'الإجراء',staffId:'أوكل إلى',priority:'الأهمية',cost:'التكلفة',notes:'ملاحظات',desc:'الوصف',decision:'القرار',date:'التاريخ',time:'الوقت',who:'الحضور',type:'النوع',amount:'المبلغ',kind:'النوع',no:'الرقم',clientId:'الموكل',role:'الوظيفة',ctype:'التصنيف',nationality:'الجنسية',court:'المحكمة',hall:'القاعة/الدور',auto:'الرقم الآلي',level:'الدرجة',sessions:'الجلسات',verdict:'الحكم',poa:'التوكيلات',docs:'المستندات',moves:'حركة الملف',parties:'الأطراف',exec:'التنفيذ',items:'البنود',installments:'الدفعات',result:'النتيجة',text:'المنطوق',info:'بيانات الدرجة',photo:'الصورة',userId:'حساب الدخول'};
 const SKIP_F=new Set(['by','at','id','updated_at','src','autoClosed','prevStatus','autoEnd','doneAt']);
@@ -1745,6 +1767,7 @@ function paintWelcome(){
       ${card(dl,'طعون تنتهي خلال 7 أيام','red','home')}
     </div>
     ${ready&&list.length?`<div class="wlist"><div class="wlh">${myName&&mineS.length?'جلساتك اليوم':'جلسات اليوم'}</div>${list.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="witem"><span>${esc(x.s.time||'')}</span><b>${esc(k?clientName(k.clientId):x.code)}</b><small>${esc(i.court||'')}${i.hall?' — '+esc(i.hall):''}</small></div>`;}).join('')}${(myName&&mineS.length?mineS:todayS).length>5?`<div class="muted" style="text-align:center">و${(myName&&mineS.length?mineS:todayS).length-5} جلسات أخرى</div>`:''}</div>`:(ready?'<div class="muted" style="margin:6px 0 2px">لا توجد جلسات اليوم</div>':'<div class="muted">جارٍ تحميل البيانات…</div>')}
+    ${pushSupported()&&!PUSH_ON&&(typeof Notification==='undefined'||Notification.permission!=='denied')?`<button class="sec big" data-act="pushwelcome" style="font-size:16px;padding:12px;border-radius:12px">🔔 فعّل الإشعارات لتصلك الإضافات والتعديلات</button>`:''}
     <button class="primary big" data-wgo="home">ابدأ العمل</button>
     ${!sid&&ready?'<div class="muted" style="font-size:12px">لتظهر لك جلساتك وإجراءاتك الخاصة، اربط حسابك باسمك من «أعمالي».</div>':''}
   </div>`;
@@ -1990,5 +2013,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-try{document.getElementById('appVer').textContent='الإصدار: '+'54838d7a40';}catch(e){}
+try{document.getElementById('appVer').textContent='الإصدار: '+'ef68c60e57';}catch(e){}
 bootAuth();

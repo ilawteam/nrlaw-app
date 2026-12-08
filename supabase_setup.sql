@@ -202,3 +202,41 @@ revoke all on public.acks from anon;
 grant select, insert on public.acks to authenticated;
 revoke update, delete on public.acks from authenticated;
 grant all on public.acks to service_role;
+
+-- 10) الإشعارات
+-- أجهزة الإشعارات: كل مستخدم يدير أجهزته فقط
+create table if not exists public.push_subs (
+  id text primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+drop policy if exists r on public.push_subs;
+drop policy if exists i on public.push_subs;
+drop policy if exists u on public.push_subs;
+drop policy if exists d on public.push_subs;
+create policy r on public.push_subs for select using (user_id = auth.uid());
+create policy i on public.push_subs for insert with check (user_id = auth.uid() and public.is_member());
+create policy u on public.push_subs for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy d on public.push_subs for delete using (user_id = auth.uid());
+revoke all on public.push_subs from anon;
+grant select, insert, update, delete on public.push_subs to authenticated;
+grant all on public.push_subs to service_role;
+
+-- عند كل حركة في السجل تُستدعى دالة الإشعارات على الخادم
+create extension if not exists pg_net with schema extensions;
+create or replace function public.notify_audit() returns trigger
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if (new.data->>'col') in ('clients','cases','degrees','tasks','tx','contracts','invoices','custody','transfers') then
+    perform net.http_post(
+      url := 'https://bgzqendvisvuynbtgyuc.supabase.co/functions/v1/notify',
+      body := jsonb_build_object('id', new.id),
+      headers := '{"Content-Type":"application/json"}'::jsonb
+    );
+  end if;
+  return new;
+end $$;
+drop trigger if exists audit_notify on public.audit;
+create trigger audit_notify after insert on public.audit for each row execute function public.notify_audit();
