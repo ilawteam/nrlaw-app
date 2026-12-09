@@ -595,7 +595,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  /* نوتة الحضور مضغوطة لتأخذ نصف ورقة A4 تقريباً */
  .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:14pt;line-height:1.3;page-break-inside:avoid}
  .nprint .nleft{float:left;display:flex;flex-direction:column;align-items:flex-end;gap:1mm;margin:0 0 1mm 4mm}.nprint .nhdr{margin-bottom:0}
- .nprint .nhdr img{height:30mm;width:auto}.nprint .no1{color:#1f4e8c;font-weight:700;font-size:11.5pt}.nprint .no2{font-size:9.5pt;color:#333}
+ .nprint .nleft img{height:30mm;width:auto}.nprint .no1{color:#1f4e8c;font-weight:700;font-size:11.5pt}.nprint .no2{font-size:9.5pt;color:#333}
  .nprint .ntitle{text-align:center;padding-left:30mm;font-size:17pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:1.5mm;margin:0 0 1.5mm}
  .nprint .nline,.nprint .nsec,.nprint .nsec2{padding-right:3mm}.nprint .nline{display:flex;gap:3mm;align-items:baseline;margin:.8mm 0}
  .nprint .nlaw{font-size:14pt;font-weight:700}.nprint .nval{color:#4d7a12}.nprint .nauto{font-size:15pt;color:#1a6f80;letter-spacing:.3mm}
