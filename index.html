@@ -159,9 +159,10 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .acksig td{border:1px solid #444;padding:1.2mm 2mm}.acksig td:first-child{width:40%;font-weight:700}.acksig td.line{height:7mm}
  @page{size:A4;margin:9mm 11mm}}
 
-/* إخفاء شريط التمرير العمودي للصفحات والنوافذ (التمرير نفسه يبقى بالإصبع أو عجلة الفأرة) */
-html,body,#welcome,#overlay,#ackWrap,#gateWrap{scrollbar-width:none;-ms-overflow-style:none}
-html::-webkit-scrollbar,body::-webkit-scrollbar,#welcome::-webkit-scrollbar,#overlay::-webkit-scrollbar,#ackWrap::-webkit-scrollbar,#gateWrap::-webkit-scrollbar{display:none;width:0;height:0}
+/* شريط التمرير دائماً على الجهة اليمنى: الحاوية التي تتمرر تُضبط يسار-يمين، ومحتواها يبقى عربياً من اليمين */
+html{direction:ltr}body{direction:rtl}
+#welcome,#overlay,#ackWrap,#gateWrap{direction:ltr}
+#welcome>*,#overlay>*,#ackWrap>*,#gateWrap>*{direction:rtl}
 #welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
 .wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
 .wlogo{width:min(220px,60vw);height:auto;align-self:center}
@@ -202,6 +203,6 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,#welcome::-webkit-scrollbar,#ove
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=b28f267ce7"></script>
+<script src="app.js?v=d7cc7494d1"></script>
 </body>
 </html>
