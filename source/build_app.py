@@ -232,14 +232,14 @@ FORM_H.sesupd=async(f,v)=>{const act=UPD_ACT;UPD_ACT='save';const code=f.dataset
 ACT_H.updprint=t=>{const f=t.closest('form');printUpd(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,f.upd.value,f.updNext.value);};
 function printUpd(code,deg,sid,date,time,txt,nxt){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);const dmy=String(s.date||'').split('-').reverse().join('-');
   const blk=(t,c)=>t?`<div class="nval nml">${esc(t)}</div>`:`<div class="nlines">${'<div></div>'.repeat(c)}</div>`;
-  const html=`<div class="nprint"><div class="nleft"><div class="ndate">${esc(fmtAt(kwNow()))}</div><img src="icons/logo.png?v=2" alt=""></div><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div></div>
+  const html=`<div class="nprint uprint"><div class="nleft"><div class="ndate">${esc(fmtAt(kwNow()))}</div><img src="icons/logo.png?v=2" alt=""></div><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div></div>
   <div class="ntitle">مستجدات</div>
   <table class="ntab">
    <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
    <tr><th>الرقم الآلي :</th><td class="nval nauto">${esc(n.i.auto||'')}</td></tr>
    <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
    <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
-   <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span>&nbsp;&nbsp; ${esc(s.type||'')}&nbsp;&nbsp; الدور : ${esc(n.floor)}&nbsp;&nbsp; القاعة : ${esc(n.hallNo)}</td></tr>
+   <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span></td></tr>
   </table>
   <div class="nsec">المستجدات والطلبات المطروحة :</div>${blk(txt,4)}
   <div class="nsec2">مستجدات الجلسة القادمة :</div>${blk(nxt,2)}
@@ -642,6 +642,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .nprint .nml{white-space:pre-wrap;padding:0 4mm;min-height:8mm}
  .nprint .nlines div{border-bottom:1px dotted #999;height:5.8mm}
  .nprint .nthanks{text-align:center;margin:2.5mm 0 1mm;color:#4d7a12}.nprint .nsign{text-align:left;margin-left:20mm;color:#4d7a12;font-weight:700}
+ .uprint .nsec,.uprint .nsec2,.uprint .nml,.uprint .nml *{font-size:15pt!important;line-height:1.5}
  @page{size:A4;margin:9mm 11mm}}
 
 /* شريط التمرير دائماً على الجهة اليمنى: الحاوية التي تتمرر تُضبط يسار-يمين، ومحتواها يبقى عربياً من اليمين */
