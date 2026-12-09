@@ -33,10 +33,11 @@ rep("const noDeg=data.cases.filter(k=>!HEAR[k.code]||","const noDeg=data.cases.f
 rep("<div><small>${esc(k.code)} — ${esc(k.start)}</small></div></div>`).join('');","<div style=\"text-align:left\"><button class=\"sec\" data-act=\"opencase\" data-id=\"${esc(k.id)}\">${esc(k.code)}</button><br><small>${esc(k.start)}</small></div></div>`).join('');")
 # الطباعة داخل الصفحة (الطباعة عبر ملف منفصل كانت تُمنع بسياسة الأمان)
 i=js.index("async function savePrint(title,inner){"); j=js.index("\n}",i)+2
-js=js[:i]+"""async function savePrint(title,inner){
+js=js[:i]+"""async function savePrint(title,inner,opt){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
-  a.innerHTML=`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
+  opt=opt||{};
+  a.innerHTML=opt.bare?`<div class="pdoc">${inner}<div class="ftr">تاريخ الطباعة: ${esc(stamp)} — مكتب المحامية نادية الرويعي</div></div>`:`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
@@ -76,6 +77,31 @@ rep("<p>تنزّل النسخة الاحتياطية كل بيانات النظ�
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
+ROLL_JS=r'''
+// ===== طباعة رول الجلسات بشكل الورقة المعتمدة في المكتب =====
+// كل قضية في ثلاثة أسطر: الجلسة التالية / جلسة الرول (عريضة) / الجلسة السابقة، والجلسات مجمّعة حسب اليوم
+const OPP_ROLE={'مدعي':'مدعى عليه','مدعية':'مدعى عليه','مدعي عليه':'مدعي','مدعى عليه':'مدعي','مدعى عليها':'مدعي','مدعي عليهم':'مدعي','مستأنف':'مستأنف ضده','مستأنفة':'مستأنف ضده','مستانفة':'مستأنف ضده','مستأنف ضده':'مستأنف','مستأنف ضدها':'مستأنف','متظلم':'متظلم ضده','متظلم ضده':'متظلم','متظلم ضدها':'متظلم','معارض':'معارض ضده','معارض ضده':'معارض','مستشكل':'مستشكل ضده','مستشكل ضده':'مستشكل','ملتمس':'ملتمس ضده','ملتمس ضده':'ملتمس','طاعن':'مطعون ضده','مطعون ضده':'طاعن','متهم':'سلطة الاتهام','متهمة':'سلطة الاتهام','سلطة إتهام':'متهم','مجني عليه':'متهم','مجني عليها':'متهم'};
+function rollPrintHtml(list,from,to,extra){
+  list=list.slice().sort((a,b)=>sesKey(a.x.s).localeCompare(sesKey(b.x.s))||((a.i.court||'')+(a.i.hall||'')).localeCompare((b.i.court||'')+(b.i.hall||'')));
+  const sl=s=>s?`<td>${esc(s.who||'')}</td><td>${esc(s.type||'')}</td><td class="nw">${esc(String(s.date||'').split('-').reverse().join('-'))}</td><td class="nw">${esc(s.time||'')}</td><td>${esc(s.decision||'')}</td>`:'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
+  let rows='',day='',n=0;
+  list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
+    if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
+    n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
+    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const role=k.role||'';const orole=OPP_ROLE[role]||'';
+    const band=n%2?'rb':'';
+    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
+    rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
+  return `<div class="rhdr"><div class="rr"><div class="ro">${esc(OFFICE_NAME)}</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl">العدد : ${n}</div></div>
+  <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
+}
+{const _rp=ACT_H.repprint;ACT_H.repprint=()=>{if(repTab!=='roll')return _rp();
+  const from=repFrom||today(),to=repTo||dayStr(7);
+  const list=allSessions().filter(x=>x.s.date>=from&&x.s.date<=to&&(!repCourt||(x.d.info||{}).court===repCourt)).map(x=>({x,k:caseOfCode(x.code),i:x.d.info||{}}));
+  savePrint('رول الجلسات من '+from+' إلى '+to,rollPrintHtml(list,from,to,repCourt?('المحكمة: '+repCourt):''),{bare:true});};}
+ACT_H.rollprint=async t=>{const date=t.dataset.date||nextWorkDay();const rows=rollRows(date);if(!rows.length){flash('لا توجد جلسات يوم '+date,true);return;}
+  await savePrint('رول جلسات '+wday(date)+' '+date,rollPrintHtml(rows,date,date),{bare:true});};
+'''
 ACK_JS=r'''
 // ===== إقرار السرية: إلزامي عند أول دخول، يُحفظ ولا يُعدّل، ويُطبع ليُسلَّم لمدير المكتب =====
 const ACK_VER='v1';
@@ -303,7 +329,7 @@ ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير ك�
 FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 '''
-rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+"\nconst views={mine:mineView,")
+rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+"\nconst views={mine:mineView,")
 # قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
 supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
 supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")
@@ -392,6 +418,19 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .acksigs{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:2.5mm;page-break-inside:avoid}
  .acksig{width:100%;border-collapse:collapse;font-size:9.5pt}.acksig caption{font-weight:700;text-align:right;padding-bottom:1mm;font-size:10pt}
  .acksig td{border:1px solid #444;padding:1.2mm 2mm}.acksig td:first-child{width:40%;font-weight:700}.acksig td.line{height:7mm}
+ .pdoc,.pdoc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .rhdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-bottom:2mm}
+ .rhdr .rr{font-size:9pt;line-height:1.5}.rhdr .ro{font-size:12pt;font-weight:700}
+ .rhdr .rc{text-align:center}.rhdr .rc img{height:15mm;width:auto}.rhdr .rt1{font-size:13pt;font-weight:700;border:1px solid #000;border-radius:3mm;padding:.5mm 6mm;margin-top:1mm}
+ .rhdr .rl{text-align:left;font-size:11pt;font-weight:700}
+ .rtab{width:100%;border-collapse:collapse;font-size:8.5pt!important}.rtab th{background:#d9d9d9;border:1px solid #777;padding:1mm;font-size:8.5pt}
+ .rtab td{border-left:1px solid #bbb;border-right:1px solid #bbb;padding:.4mm 1.2mm;vertical-align:top}
+ .rtab td[rowspan] div{min-height:3.6mm}.rtab .rno{text-align:center;font-weight:700}.rtab .rno small{display:block;font-size:9pt}
+ .rtab tr.rt td{border-top:1px solid #777}.rtab tr.rbt td{border-bottom:1px solid #777}
+ .rtab tr.rb td{background:#f0f0f0}.rtab tr.rcur td{font-weight:700}
+ .rtab tr.rday td{background:#bfbfbf!important;text-align:center;font-weight:700;font-size:10pt;border:1px solid #777;padding:1mm}
+ .rtab tr.rt,.rtab tr.rcur,.rtab tr.rbt{page-break-inside:avoid}.rtab .nw{white-space:nowrap}
+ .pdoc .rtab td:empty{padding:.4mm 1.2mm}
  @page{size:A4;margin:9mm 11mm}}
 
 /* شريط التمرير دائماً على الجهة اليمنى: الحاوية التي تتمرر تُضبط يسار-يمين، ومحتواها يبقى عربياً من اليمين */

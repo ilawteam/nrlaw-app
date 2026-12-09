@@ -1213,10 +1213,11 @@ function cleanForPrint(el){
   c.querySelectorAll('table').forEach(tb=>{const rows=[...tb.rows].filter(r=>!(r.cells.length===1&&r.cells[0].colSpan>1));if(!rows.length)return;const n=Math.max(...rows.map(r=>r.cells.length));if(!rows.every(r=>r.cells.length===n))return;for(let i=n-1;i>=0;i--){if(rows.every(r=>!r.cells[i].textContent.trim()&&!r.cells[i].querySelector('img')))[...tb.rows].forEach(r=>{if(r.cells.length===n)r.deleteCell(i);});}});
   return c.innerHTML;
 }
-async function savePrint(title,inner){
+async function savePrint(title,inner,opt){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
-  a.innerHTML=`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
+  opt=opt||{};
+  a.innerHTML=opt.bare?`<div class="pdoc">${inner}<div class="ftr">تاريخ الطباعة: ${esc(stamp)} — مكتب المحامية نادية الرويعي</div></div>`:`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
@@ -1917,6 +1918,30 @@ ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير ك�
 FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 
+// ===== طباعة رول الجلسات بشكل الورقة المعتمدة في المكتب =====
+// كل قضية في ثلاثة أسطر: الجلسة التالية / جلسة الرول (عريضة) / الجلسة السابقة، والجلسات مجمّعة حسب اليوم
+const OPP_ROLE={'مدعي':'مدعى عليه','مدعية':'مدعى عليه','مدعي عليه':'مدعي','مدعى عليه':'مدعي','مدعى عليها':'مدعي','مدعي عليهم':'مدعي','مستأنف':'مستأنف ضده','مستأنفة':'مستأنف ضده','مستانفة':'مستأنف ضده','مستأنف ضده':'مستأنف','مستأنف ضدها':'مستأنف','متظلم':'متظلم ضده','متظلم ضده':'متظلم','متظلم ضدها':'متظلم','معارض':'معارض ضده','معارض ضده':'معارض','مستشكل':'مستشكل ضده','مستشكل ضده':'مستشكل','ملتمس':'ملتمس ضده','ملتمس ضده':'ملتمس','طاعن':'مطعون ضده','مطعون ضده':'طاعن','متهم':'سلطة الاتهام','متهمة':'سلطة الاتهام','سلطة إتهام':'متهم','مجني عليه':'متهم','مجني عليها':'متهم'};
+function rollPrintHtml(list,from,to,extra){
+  list=list.slice().sort((a,b)=>sesKey(a.x.s).localeCompare(sesKey(b.x.s))||((a.i.court||'')+(a.i.hall||'')).localeCompare((b.i.court||'')+(b.i.hall||'')));
+  const sl=s=>s?`<td>${esc(s.who||'')}</td><td>${esc(s.type||'')}</td><td class="nw">${esc(String(s.date||'').split('-').reverse().join('-'))}</td><td class="nw">${esc(s.time||'')}</td><td>${esc(s.decision||'')}</td>`:'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
+  let rows='',day='',n=0;
+  list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
+    if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
+    n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
+    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const role=k.role||'';const orole=OPP_ROLE[role]||'';
+    const band=n%2?'rb':'';
+    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
+    rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
+  return `<div class="rhdr"><div class="rr"><div class="ro">${esc(OFFICE_NAME)}</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl">العدد : ${n}</div></div>
+  <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
+}
+{const _rp=ACT_H.repprint;ACT_H.repprint=()=>{if(repTab!=='roll')return _rp();
+  const from=repFrom||today(),to=repTo||dayStr(7);
+  const list=allSessions().filter(x=>x.s.date>=from&&x.s.date<=to&&(!repCourt||(x.d.info||{}).court===repCourt)).map(x=>({x,k:caseOfCode(x.code),i:x.d.info||{}}));
+  savePrint('رول الجلسات من '+from+' إلى '+to,rollPrintHtml(list,from,to,repCourt?('المحكمة: '+repCourt):''),{bare:true});};}
+ACT_H.rollprint=async t=>{const date=t.dataset.date||nextWorkDay();const rows=rollRows(date);if(!rows.length){flash('لا توجد جلسات يوم '+date,true);return;}
+  await savePrint('رول جلسات '+wday(date)+' '+date,rollPrintHtml(rows,date,date),{bare:true});};
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');m.style.display=m.style.display==='block'?'none':'block';};
@@ -2095,5 +2120,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='7b94732c7e';try{document.getElementById('appVer').textContent='الإصدار: 0.0006';}catch(e){}
+APP_V='cdef4e02a3';try{document.getElementById('appVer').textContent='الإصدار: 0.0008';}catch(e){}
 bootAuth();

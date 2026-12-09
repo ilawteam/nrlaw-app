@@ -165,6 +165,19 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .acksigs{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-top:2.5mm;page-break-inside:avoid}
  .acksig{width:100%;border-collapse:collapse;font-size:9.5pt}.acksig caption{font-weight:700;text-align:right;padding-bottom:1mm;font-size:10pt}
  .acksig td{border:1px solid #444;padding:1.2mm 2mm}.acksig td:first-child{width:40%;font-weight:700}.acksig td.line{height:7mm}
+ .pdoc,.pdoc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .rhdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-bottom:2mm}
+ .rhdr .rr{font-size:9pt;line-height:1.5}.rhdr .ro{font-size:12pt;font-weight:700}
+ .rhdr .rc{text-align:center}.rhdr .rc img{height:15mm;width:auto}.rhdr .rt1{font-size:13pt;font-weight:700;border:1px solid #000;border-radius:3mm;padding:.5mm 6mm;margin-top:1mm}
+ .rhdr .rl{text-align:left;font-size:11pt;font-weight:700}
+ .rtab{width:100%;border-collapse:collapse;font-size:8.5pt!important}.rtab th{background:#d9d9d9;border:1px solid #777;padding:1mm;font-size:8.5pt}
+ .rtab td{border-left:1px solid #bbb;border-right:1px solid #bbb;padding:.4mm 1.2mm;vertical-align:top}
+ .rtab td[rowspan] div{min-height:3.6mm}.rtab .rno{text-align:center;font-weight:700}.rtab .rno small{display:block;font-size:9pt}
+ .rtab tr.rt td{border-top:1px solid #777}.rtab tr.rbt td{border-bottom:1px solid #777}
+ .rtab tr.rb td{background:#f0f0f0}.rtab tr.rcur td{font-weight:700}
+ .rtab tr.rday td{background:#bfbfbf!important;text-align:center;font-weight:700;font-size:10pt;border:1px solid #777;padding:1mm}
+ .rtab tr.rt,.rtab tr.rcur,.rtab tr.rbt{page-break-inside:avoid}.rtab .nw{white-space:nowrap}
+ .pdoc .rtab td:empty{padding:.4mm 1.2mm}
  @page{size:A4;margin:9mm 11mm}}
 
 /* شريط التمرير دائماً على الجهة اليمنى: الحاوية التي تتمرر تُضبط يسار-يمين، ومحتواها يبقى عربياً من اليمين */
@@ -212,6 +225,6 @@ html{direction:ltr}body{direction:rtl}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=9a67bc3ade"></script>
+<script src="app.js?v=4b2f5f46f3"></script>
 </body>
 </html>
