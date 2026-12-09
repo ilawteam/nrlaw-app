@@ -1217,20 +1217,20 @@ async function savePrint(title,inner,opt){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
   opt=opt||{};
-  a.innerHTML=opt.bare?`<div class="pdoc">${inner}<div class="ftr">تاريخ الطباعة: ${esc(stamp)} — مكتب المحامية نادية الرويعي</div></div>`:`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
+  a.innerHTML=opt.bare?`<div class="pdoc">${inner}${opt.noFtr?'':`<div class="ftr">تاريخ الطباعة: ${esc(stamp)} — مكتب المحامية نادية الرويعي</div>`}</div>`:`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
   const orient=opt.orient||await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
-  setPageOrient(orient);
+  setPageOrient(orient,!!opt.noHdr);
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
   // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
   const done=()=>{document.body.classList.remove('printing');setPageOrient('portrait');};
   window.addEventListener('afterprint',done,{once:true});
   setTimeout(()=>{window.print();setTimeout(done,20000);},150);
 }
-function setPageOrient(o){document.body.classList.toggle('p-land',o==='landscape');let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
-  st.textContent=o==='landscape'?'@media print{@page{size:A4 landscape;margin:8mm 10mm}}':'@media print{@page{size:A4 portrait;margin:9mm 11mm}}';}
+function setPageOrient(o,noBrowserHdr){document.body.classList.toggle('p-land',o==='landscape');let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
+  st.textContent=noBrowserHdr?'@media print{@page{size:A4 '+o+';margin:0}body.printing #printArea{padding:'+(typeof noBrowserHdr==='string'?noBrowserHdr:'12mm 14mm')+'}}':(o==='landscape'?'@media print{@page{size:A4 landscape;margin:8mm 10mm}}':'@media print{@page{size:A4 portrait;margin:9mm 11mm}}');}
 function pickOrient(title,suggest,cols){return new Promise(res=>{
   const w=document.createElement('div');w.id='orientWrap';
   const btn=(o,ic,l,d)=>`<button class="ob${o===suggest?' on':''}" data-o="${o}"><span class="oi ${o}">${ic}</span><b>${l}</b><small>${d}</small>${o===suggest?'<em>مقترح</em>':''}</button>`;
@@ -1737,7 +1737,7 @@ function printAck(rec){
   a.innerHTML=`<div class="ackprint"><img src="icons/logo.png?v=2" alt="" class="acklogo"><div class="ackdoc">${ackBody(rec)}</div>
    <div class="acksigs"><table class="acksig"><caption>المقِرّ</caption><tr><td>الاسم</td><td>${esc(rec.name)}</td></tr><tr><td>الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>التوقيع</td><td class="line"></td></tr></table>
    <table class="acksig"><caption>استلام مدير المكتب</caption><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div><div style="font-size:8pt;color:#555;margin-top:1mm">إصدار الإقرار: ${esc(rec.ver||ACK_VER)}</div></div>`;
-  setPageOrient('portrait');
+  setPageOrient('portrait','9mm 11mm');
   document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
   setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},100);
 }
@@ -1975,7 +1975,7 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   <div class="nline"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
   <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
   <table class="ntab">
-   <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}<span class="ncourt">${esc(n.i.court||'')}</span></td></tr>
+   <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
    <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
    <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
    <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span>&nbsp;&nbsp; ${esc(s.type||'')}&nbsp;&nbsp; الدور : ${esc(n.floor)}&nbsp;&nbsp; القاعة : ${esc(n.hallNo)}</td></tr>
@@ -1984,7 +1984,7 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,3)}
   <div class="nthanks">وتفضلوا بقبول فائق الاحترام والتقدير</div>
   <div class="nsign">مكتب نادية الرويعي للمحاماة</div></div>`;
-  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait'});}
+  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',noHdr:true,noFtr:true});}
 
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
@@ -2164,5 +2164,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='12309ab8f1';try{document.getElementById('appVer').textContent='الإصدار: 0.0017';}catch(e){}
+APP_V='0ecaf39f5c';try{document.getElementById('appVer').textContent='الإصدار: 0.0019';}catch(e){}
 bootAuth();
