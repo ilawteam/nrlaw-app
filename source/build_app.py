@@ -57,7 +57,7 @@ js=js[:i]+"""async function savePrint(title,inner,opt){
 function setPageOrient(o,cfg){document.body.classList.toggle('p-land',o==='landscape');let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
   // ترقيم الصفحات (1 / 6) أسفل كل صفحة، واسم المكتب والتقرير أعلى كل صفحة، عبر هوامش @page (تُلغي ترويسة المتصفح)
   cfg=cfg||{};const m=cfg.margin||(o==='landscape'?'10mm 10mm 12mm':'12mm 12mm 13mm');const q=x=>'"'+String(x).replace(/["\\\\]/g,'')+'"';
-  const num='@bottom-center{content:counter(page) " / " counter(pages);direction:ltr;unicode-bidi:isolate;font-size:9pt;color:#555;font-family:Tahoma,Arial,sans-serif}';
+  const num='@bottom-left{content:counter(page) " / " counter(pages);text-align:left;direction:ltr;unicode-bidi:isolate;font-size:9pt;color:#555;font-family:Tahoma,Arial,sans-serif}';
   const run=cfg.run?'@top-right{content:'+q('مكتب المحامية نادية الرويعي')+';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}@top-left{content:'+q(cfg.run)+';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}':'';
   st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}body.printing #printArea{padding:0}}';}
 function pickOrient(title,suggest,cols){return new Promise(res=>{
