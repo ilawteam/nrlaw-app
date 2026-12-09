@@ -542,6 +542,8 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 
 /* شريط التمرير دائماً على الجهة اليمنى: الحاوية التي تتمرر تُضبط يسار-يمين، ومحتواها يبقى عربياً من اليمين */
 html{direction:ltr}body{direction:rtl}
+/* شريط تمرير واحد فقط: عند فتح نافذة فوق الصفحة (الترحيب، النوافذ المنبثقة، الدخول، الإقرار، اختيار الاتجاه) تتوقف الصفحة الخلفية عن التمرير */
+html:has(#welcome),html:has(#overlay.show),html:has(body.locked),html:has(#ackWrap[style*="flex"]),html:has(#orientWrap){overflow:hidden}
 #welcome,#overlay,#ackWrap,#gateWrap{direction:ltr}
 #welcome>*,#overlay>*,#ackWrap>*,#gateWrap>*{direction:rtl}
 .scroll{direction:ltr;text-align:right}.scroll>*{direction:rtl}   /* القوائم الداخلية في الرئيسية وأعمالي والمحاسبة */
