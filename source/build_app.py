@@ -90,6 +90,8 @@ rep("function cleanForPrint(el){\n  const c=el.cloneNode(true);",
 rep("const inner=(f.length?`<div class=\"kv\">${f.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:'')+`<div class=\"muted\" style=\"margin-bottom:6px\">عدد السجلات: ${rows.length}</div><table>",
     "const inner=(f.length?`<div class=\"pfil\">${f.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+`<table>")
 rep("savePrint(title+(f.length?' — '+f[0].replace('الفترة: ',''):''),inner);","savePrint(title,inner,{count:rows.length});")
+rep('  <div class="muted" style="margin:10px 0">كل الجلسات محفوظة في القاعدة المشتركة','  <div class="muted noprint" style="margin:10px 0">كل الجلسات محفوظة في القاعدة المشتركة')
+rep('  return `<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))}','  return `<div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))}')
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
@@ -466,7 +468,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc .sign{display:flex;justify-content:space-between;margin-top:30px}.pdoc .sign div{width:30%;border-top:1px solid #777;text-align:center;padding-top:3px}
  .pdoc .ftr{margin-top:12px;border-top:1px solid #ccc;padding-top:4px;color:#777;font-size:9pt;text-align:center}
  .pdoc button,.pdoc .noprint,.pdoc a.walink,.pdoc select,.pdoc input{display:none!important}
- .pdoc a{color:#111;text-decoration:none;border:0}.pdoc table{table-layout:auto;font-size:9.5pt;word-break:normal;overflow-wrap:break-word}.pdoc td .muted{white-space:nowrap}
+ .pdoc a{color:#111;text-decoration:none;border:0}.pdoc table{table-layout:auto;font-size:9.5pt;word-break:normal;overflow-wrap:break-word}.pdoc table:not(.pwrap) td .muted{white-space:nowrap}
  .pdoc th:empty,.pdoc td:empty{padding:0;border-left:0;border-right:0}
  /* ===== التنسيق الموحّد لصفحات الطباعة ===== */
  .pdoc .phdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;border-bottom:2px solid #b8963e;padding-bottom:2mm;margin-bottom:3.5mm}

@@ -853,8 +853,8 @@ function hearView(){
   let searched='';
   if(q){const f=list.filter(x=>{const k=caseOfCode(x.code);return JSON.stringify(x).toLowerCase().includes(q)||(k&&clientName(k.clientId).toLowerCase().includes(q));}).sort((a,b)=>b.s.date.localeCompare(a.s.date));
     searched=`<div class="card"><h2>نتائج البحث (${f.length})</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(f.slice(0,300))}</tbody></table></div></div>`;}
-  return `<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))} ${esc(nextWorkDay())} للمندوب (${rollRows(nextWorkDay()).length} جلسة):</b><button class="primary" data-act="rollprint">🖨 طباعة الرول مرتباً حسب المحكمة والقاعة</button><button class="sec" data-act="rollcopy">نسخ الرول لإرساله في واتساب</button><label style="flex-direction:row;align-items:center;gap:6px">أو يوم<input type="date" id="rollDate" style="width:auto"></label></div><div class="stats"><div class="stat">قضايا لها درجات تقاضٍ<b>${Object.keys(HEAR).length}</b></div><div class="stat">إجمالي الجلسات<b>${list.length}</b></div><div class="stat">الجلسات القادمة<b>${up.length}</b></div></div>
-  <div class="muted" style="margin:10px 0">كل الجلسات محفوظة في القاعدة المشتركة؛ ما يضيفه أي مستخدم يظهر هنا فوراً. اضغط الرقم الآلي لنسخه وفتح استعلام وزارة العدل.</div>
+  return `<div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))} ${esc(nextWorkDay())} للمندوب (${rollRows(nextWorkDay()).length} جلسة):</b><button class="primary" data-act="rollprint">🖨 طباعة الرول مرتباً حسب المحكمة والقاعة</button><button class="sec" data-act="rollcopy">نسخ الرول لإرساله في واتساب</button><label style="flex-direction:row;align-items:center;gap:6px">أو يوم<input type="date" id="rollDate" style="width:auto"></label></div><div class="stats"><div class="stat">قضايا لها درجات تقاضٍ<b>${Object.keys(HEAR).length}</b></div><div class="stat">إجمالي الجلسات<b>${list.length}</b></div><div class="stat">الجلسات القادمة<b>${up.length}</b></div></div>
+  <div class="muted noprint" style="margin:10px 0">كل الجلسات محفوظة في القاعدة المشتركة؛ ما يضيفه أي مستخدم يظهر هنا فوراً. اضغط الرقم الآلي لنسخه وفتح استعلام وزارة العدل.</div>
   ${searched}
   <div class="card"><h2>الجلسات القادمة</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(up)}</tbody></table></div></div>`;
 }
@@ -2173,5 +2173,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='15cb20cf8c';try{document.getElementById('appVer').textContent='الإصدار: 0.0031';}catch(e){}
+APP_V='5b4fc8bcca';try{document.getElementById('appVer').textContent='الإصدار: 0.0032';}catch(e){}
 bootAuth();
