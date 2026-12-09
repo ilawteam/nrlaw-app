@@ -691,7 +691,7 @@ function casePane(k){
   const t0=today();
   if(caseTab==='details'){
     const degs=HEAR[k.code]||[];
-    const rows=degs.map(d=>{const i=d.info||{};return `<tr><td>${esc(i.level||'')}</td><td>${esc(i.clientRole||'')}</td><td>${esc(i.oppRole||'')}</td><td>${esc(i.no||'')}</td><td>${autoLink(i.auto)}</td><td>${esc(i.status||'')}</td><td>${esc(i.date||'')}</td><td>${esc(i.end||'')}</td><td>${d.verdict?`<span class="tag">${esc(d.verdict.result||'حكم')}</span>`:'—'}</td><td><button class="sec" data-act="hear" data-code="${esc(k.code)}" data-deg="${d.deg}">الجلسات (${(d.sessions||[]).length})</button></td></tr>`;}).join('');
+    const rows=degs.map(d=>{const i=d.info||{};return `<tr><td>${esc(i.level||'')}</td><td>${esc(i.clientRole||OPP_ROLE[i.oppRole||k.role]||'')}</td><td>${esc(i.oppRole||k.role||'')}</td><td>${esc(i.no||'')}</td><td>${autoLink(i.auto)}</td><td>${esc(i.status||'')}</td><td>${esc(i.date||'')}</td><td>${esc(i.end||'')}</td><td>${d.verdict?`<span class="tag">${esc(d.verdict.result||'حكم')}</span>`:'—'}</td><td><button class="sec" data-act="hear" data-code="${esc(k.code)}" data-deg="${d.deg}">الجلسات (${(d.sessions||[]).length})</button></td></tr>`;}).join('');
     return subTable(['درجة التقاضي','صفة الموكل','صفة الخصم','رقم القضية','الرقم الآلي','حالة الدرجة','تاريخ البدء','تاريخ الانتهاء','الحكم','الجلسات'],rows)+(ro()?'':`<div style="margin-top:10px"><button class="primary" data-act="newdeg" data-code="${esc(k.code)}">+ إضافة درجة تقاضٍ</button></div>`);
   }
   if(caseTab==='info'){
@@ -780,8 +780,8 @@ function degFields(i){
    <label>رقم الدائرة<input name="d_circuit" value="${esc(i.circuit||'')}"></label>
    <label>حالة الدرجة<select name="d_status">${optList(DEG_STATUS,i.status||'متداولة')}</select></label>
    <label>اسم المحكمة<input name="d_court" list="dl_courts" value="${esc(i.court||'')}"></label>
-   <label>صفة الموكل<input name="d_clientRole" value="${esc(i.clientRole||'')}"></label>
-   <label>صفة الخصم<input name="d_oppRole" value="${esc(i.oppRole||'')}"></label>
+   <label>صفة الموكل<input name="d_clientRole" value="${esc(i.clientRole||OPP_ROLE[i.oppRole||((caseOfCode(window.__degCode)||{}).role)]||'')}"></label>
+   <label>صفة الخصم<input name="d_oppRole" value="${esc(i.oppRole||((caseOfCode(window.__degCode)||{}).role)||'')}"></label>
    <label>رقم القضية<input name="d_no" value="${esc(i.no||'')}"></label>
    <label>الرقم الآلي<input name="d_auto" value="${esc(i.auto||'')}"></label>
    <label>الدور<input name="d_floor" value="${esc((i.hall||'').split(' / ')[0]||'')}"></label>
@@ -813,12 +813,12 @@ FORM_H.newcase=async(f,v,meta)=>{
 FORM_H.caseinfo=async(f,v,meta)=>{const k=curCase();if(await saveCase(k,{subject:v.subject.trim(),start:v.start,end:v.end,status:v.status,lawyerId:v.lawyerId,fileNo:v.fileNo,opponent:v.opponent,role:v.role,notes:v.notes},meta)){flash('تم الحفظ');setTimeout(()=>openCase(k.id),350);}};
 FORM_H.clist=async(f,v,meta)=>{const k=curCase();const key=f.dataset.key;if(await saveCase(k,cur=>{cur[key]=(cur[key]||[]).concat([v]);return cur;},meta)){flash('تمت الإضافة');setTimeout(()=>openCase(k.id),350);}};
 FORM_H.move=async(f,v,meta)=>{const k=curCase();if(await saveCase(k,cur=>{const mv=(cur.moves||[]).map(m=>m.end?m:Object.assign({},m,{end:v.start||today()}));mv.push({staffId:v.staffId,start:v.start||today(),end:'',notes:v.notes});cur.moves=mv;return cur;},meta)){flash('تم تسجيل الاستلام');setTimeout(()=>openCase(k.id),350);}};
-ACT_H.newdeg=t=>{
+ACT_H.newdeg=t=>{window.__degCode=t.dataset.code;
   const code=t.dataset.code; const n=Math.max(0,...(HEAR[code]||[]).map(d=>d.deg||0))+1;
   $('#panel').innerHTML=`<div class="toolbar"><h2>درجة تقاضٍ جديدة — ${esc(code)}</h2><button class="sec" data-act="backcase">رجوع للقضية</button></div><form data-form="deg" data-code="${esc(code)}" data-n="${n}">${degFields({status:'متداولة',date:today()})}<div style="margin-top:12px"><button class="primary" type="submit">حفظ الدرجة</button></div></form>`;
 };
 ACT_H.editdeg=t=>{
-  const code=t.dataset.code,n=Number(t.dataset.deg); const d=(HEAR[code]||[]).find(x=>x.deg===n)||{info:{}};
+  window.__degCode=t.dataset.code;const code=t.dataset.code,n=Number(t.dataset.deg); const d=(HEAR[code]||[]).find(x=>x.deg===n)||{info:{}};
   $('#panel').innerHTML=`<div class="toolbar"><h2>تعديل درجة التقاضي — ${esc(code)}</h2><button class="sec" data-act="hear" data-code="${esc(code)}" data-deg="${n}">رجوع</button></div><form data-form="deg" data-code="${esc(code)}" data-n="${n}">${degFields(d.info||{})}<div style="margin-top:12px"><button class="primary" type="submit">حفظ</button></div></form>`;
 };
 ACT_H.backcase=()=>{const k=curCase();if(k)openCase(k.id,'details');};
@@ -1942,7 +1942,7 @@ function rollPrintHtml(list,from,to,extra){
   list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
     if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
     n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
-    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=k.role||'';const role=OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
+    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=i.oppRole||k.role||'';const role=i.clientRole||OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=n%2?'rb':'';
     rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
@@ -1962,7 +1962,7 @@ function noteBtn(code,d,s){return noteBtn1(code,d,s)+' '+updBtn(code,d,s);}
 function updBtn(code,d,s){const has=!!(s&&(s.upd||s.updNext));return `<button class="sec nbtn${has?' has':''}" data-act="sesupd" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'مستجدات (مكتوبة)':'مستجدات'}">📋</button>`;}
 function noteBtn1(code,d,s){const has=!!(s&&(s.note||s.noteLawyer));return `<button class="sec nbtn${has?' has':''}" data-act="sesnote" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'نوتة الحضور (مكتوبة)':'نوتة الحضور'}">📝</button>`;}
 function noteData(code,d,s){const k=caseOfCode(code)||{};const i=d.info||{};const ss=(d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.indexOf(s);const pv=ix>0?ss[ix-1]:null;
-  const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=k.role||'';const crole=OPP_ROLE[orole]||'';
+  const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=i.oppRole||k.role||'';const crole=i.clientRole||OPP_ROLE[orole]||'';
   return {k,i,client:clientName(k.clientId),crole,opp:k.opponent||'',orole,hallNo:hp[0]||'',floor:hp[1]||'',prevDec:(pv&&pv.decision)||s.decision||''};}
 ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s){flash('لم أجد الجلسة',true);return;}
   const n=noteData(code,d,s);const rd=ro();
@@ -2263,5 +2263,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='97d2e38f1b';try{document.getElementById('appVer').textContent='الإصدار: 0.0053';}catch(e){}
+APP_V='d9935be801';try{document.getElementById('appVer').textContent='الإصدار: 0.0055';}catch(e){}
 bootAuth();

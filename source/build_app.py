@@ -110,6 +110,11 @@ rep("<label class=\"wide\">الملاحظات<input name=\"notes\"></label><butt
 rep("notes:v.notes}]);\n    return saveClient(id,Object.assign(cur,meta));});","notes:v.notes,file:v.filePath||'',fileName:v.fileName||'',fileType:v.fileType||''}]);\n    return saveClient(id,Object.assign(cur,meta));});")
 rep("<td>${esc(p.notes)}</td><td>${ro||!isAdmin?'':`<button class=\"del\" data-act=\"poadel\"","<td>${esc(p.notes)}</td><td>${poaFileBtns(id,i,p,ro)} ${ro||!isAdmin?'':`<button class=\"del\" data-act=\"poadel\"")
 rep("cur.poa.splice(ix,1);return saveClient(","if(cur.poa[ix]&&cur.poa[ix].file)storageDel(cur.poa[ix].file);cur.poa.splice(ix,1);return saveClient(")
+rep("<td>${esc(i.clientRole||'')}</td><td>${esc(i.oppRole||'')}</td>","<td>${esc(i.clientRole||OPP_ROLE[i.oppRole||k.role]||'')}</td><td>${esc(i.oppRole||k.role||'')}</td>")
+rep('<input name="d_clientRole" value="${esc(i.clientRole||\'\')}">','<input name="d_clientRole" value="${esc(i.clientRole||OPP_ROLE[i.oppRole||((caseOfCode(window.__degCode)||{}).role)]||\'\')}">')
+rep('<input name="d_oppRole" value="${esc(i.oppRole||\'\')}">','<input name="d_oppRole" value="${esc(i.oppRole||((caseOfCode(window.__degCode)||{}).role)||\'\')}">')
+rep("ACT_H.editdeg=t=>{\n  const code=t.dataset.code,","ACT_H.editdeg=t=>{\n  window.__degCode=t.dataset.code;const code=t.dataset.code,")
+rep("ACT_H.newdeg=t=>{","ACT_H.newdeg=t=>{window.__degCode=t.dataset.code;")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
@@ -172,7 +177,7 @@ function noteBtn(code,d,s){return noteBtn1(code,d,s)+' '+updBtn(code,d,s);}
 function updBtn(code,d,s){const has=!!(s&&(s.upd||s.updNext));return `<button class="sec nbtn${has?' has':''}" data-act="sesupd" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'مستجدات (مكتوبة)':'مستجدات'}">📋</button>`;}
 function noteBtn1(code,d,s){const has=!!(s&&(s.note||s.noteLawyer));return `<button class="sec nbtn${has?' has':''}" data-act="sesnote" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'نوتة الحضور (مكتوبة)':'نوتة الحضور'}">📝</button>`;}
 function noteData(code,d,s){const k=caseOfCode(code)||{};const i=d.info||{};const ss=(d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.indexOf(s);const pv=ix>0?ss[ix-1]:null;
-  const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=k.role||'';const crole=OPP_ROLE[orole]||'';
+  const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=i.oppRole||k.role||'';const crole=i.clientRole||OPP_ROLE[orole]||'';
   return {k,i,client:clientName(k.clientId),crole,opp:k.opponent||'',orole,hallNo:hp[0]||'',floor:hp[1]||'',prevDec:(pv&&pv.decision)||s.decision||''};}
 ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s){flash('لم أجد الجلسة',true);return;}
   const n=noteData(code,d,s);const rd=ro();
@@ -257,7 +262,7 @@ function rollPrintHtml(list,from,to,extra){
   list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
     if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
     n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
-    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=k.role||'';const role=OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
+    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=i.oppRole||k.role||'';const role=i.clientRole||OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=n%2?'rb':'';
     rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
