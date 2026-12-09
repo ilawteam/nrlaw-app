@@ -110,7 +110,7 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   const dmy=String(s.date||'').split('-').reverse().join('-');const lines=(txt,cnt)=>txt?`<div class="nval nml">${esc(txt)}</div>`:`<div class="nlines">${'<div></div>'.repeat(cnt)}</div>`;
   const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div class="ndate">${esc(fmtAt(kwNow()))}</div></div>
   <div class="ntitle">نوتة إنابة</div>
-  <div class="nline"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
+  <div class="nline nlaw"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
   <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
   <table class="ntab">
    <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
@@ -487,7 +487,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .nprint .nhdr img{height:21mm;width:auto}.nprint .no1{color:#1f4e8c;font-weight:700;font-size:11.5pt}.nprint .no2{font-size:9.5pt;color:#333}
  .nprint .ntitle{text-align:center;font-size:15pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:1.5mm;margin:0 0 1.5mm}
  .nprint .nline,.nprint .nsec,.nprint .nsec2{padding-right:3mm}.nprint .nline{display:flex;gap:3mm;align-items:baseline;margin:.8mm 0}
- .nprint .nval{color:#4d7a12}.nprint .nauto{font-size:13pt;color:#1a6f80;letter-spacing:.3mm}
+ .nprint .nlaw{font-size:13.5pt;font-weight:700}.nprint .nval{color:#4d7a12}.nprint .nauto{font-size:13pt;color:#1a6f80;letter-spacing:.3mm}
  .nprint .ntab{width:100%;border-collapse:separate;border-spacing:0 1mm;margin:.5mm 0 1mm;font-size:11pt!important}
  .nprint .ntab th{border:0!important;width:32mm;background:#e8e8e8!important;border-radius:1.5mm;text-align:right;font-weight:400;padding:.9mm 3mm;white-space:nowrap}
  .nprint .ntab td{padding:.9mm 4mm;border:0!important}.nprint .ndate{text-align:left;font-size:8.5pt;color:#333;direction:ltr}.nprint .ncourt{display:inline-block;margin-right:10mm;font-weight:700}
