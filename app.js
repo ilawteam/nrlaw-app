@@ -1970,7 +1970,7 @@ FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='save';
 ACT_H.noteprint=t=>{const f=t.closest('form');printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,{note:f.note.value,noteNews:f.noteNews.value});};
 function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);
   const dmy=String(s.date||'').split('-').reverse().join('-');const lines=(txt,cnt)=>txt?`<div class="nval nml">${esc(txt)}</div>`:`<div class="nlines">${'<div></div>'.repeat(cnt)}</div>`;
-  const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div></div></div>
+  const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div class="ndate">${esc(fmtAt(kwNow()))}</div></div>
   <div class="ntitle">نوتة إنابة</div>
   <div class="nline"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
   <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
@@ -2164,5 +2164,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='0ecaf39f5c';try{document.getElementById('appVer').textContent='الإصدار: 0.0019';}catch(e){}
+APP_V='f21af232a9';try{document.getElementById('appVer').textContent='الإصدار: 0.0020';}catch(e){}
 bootAuth();

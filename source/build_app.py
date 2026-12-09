@@ -108,7 +108,7 @@ FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='save';
 ACT_H.noteprint=t=>{const f=t.closest('form');printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,{note:f.note.value,noteNews:f.noteNews.value});};
 function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);
   const dmy=String(s.date||'').split('-').reverse().join('-');const lines=(txt,cnt)=>txt?`<div class="nval nml">${esc(txt)}</div>`:`<div class="nlines">${'<div></div>'.repeat(cnt)}</div>`;
-  const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div></div></div>
+  const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div class="ndate">${esc(fmtAt(kwNow()))}</div></div>
   <div class="ntitle">نوتة إنابة</div>
   <div class="nline"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
   <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
@@ -489,7 +489,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .nprint .nval{color:#4d7a12}.nprint .nauto{font-size:15pt;color:#1a6f80;letter-spacing:.3mm}
  .nprint .ntab{width:100%;border-collapse:separate;border-spacing:0 1.8mm;margin:1mm 0 2mm;font-size:12.5pt!important}
  .nprint .ntab th{border:0!important;width:38mm;background:#e8e8e8!important;border-radius:1.5mm;text-align:right;font-weight:400;padding:1.6mm 3mm;white-space:nowrap}
- .nprint .ntab td{padding:1.6mm 4mm;border:0!important}.nprint .ncourt{display:inline-block;margin-right:12mm;font-weight:700}
+ .nprint .ntab td{padding:1.6mm 4mm;border:0!important}.nprint .ndate{text-align:left;font-size:9.5pt;color:#333;direction:ltr}.nprint .ncourt{display:inline-block;margin-right:12mm;font-weight:700}
  .nprint .nsec{font-weight:400;text-decoration:underline;color:#4d7a12;margin:4mm 0 2mm}.nprint .nsec2{color:#4d7a12;margin:4mm 0 1mm}
  .nprint .nml{white-space:pre-wrap;padding:0 4mm;min-height:12mm}
  .nprint .nlines div{border-bottom:1px dotted #999;height:7mm}
