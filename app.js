@@ -2023,7 +2023,7 @@ new MutationObserver(()=>{const p=document.getElementById('panel');if(!p||!p.fir
 // ===== ملفات المستندات (التوكيل): رفع إلى حاوية خاصة في Supabase، عرض داخل التطبيق، وطباعة =====
 const DOC_BUCKET='docs', DOC_MAX=20*1024*1024, POA_FTYPES=['application/pdf','image/jpeg','image/png','image/webp'];
 async function storageUp(path,file){const r=await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token()),'Content-Type':file.type,'x-upsert':'false'},body:file});if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(m||('خطأ '+r.status));}return path;}
-async function storageGet(path){const r=await fetch(SB_URL+'/storage/v1/object/authenticated/'+DOC_BUCKET+'/'+path,{headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});if(!r.ok)throw new Error('تعذر تحميل الملف ('+r.status+')');return r.blob();}
+async function storageGet(path){const r=await fetch(SB_URL+'/storage/v1/object/authenticated/'+DOC_BUCKET+'/'+path,{cache:'no-store',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});if(!r.ok)throw new Error('تعذر تحميل الملف ('+r.status+')');return r.blob();}
 async function storageDel(path){try{await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});}catch(e){}}
 const docExt=t=>t==='application/pdf'?'pdf':t==='image/png'?'png':t==='image/webp'?'webp':'jpg';
 async function uploadDoc(file,prefix){if(!file)return null;if(!POA_FTYPES.includes(file.type))throw new Error('الملف يجب أن يكون PDF أو صورة (JPG / PNG)');if(file.size>DOC_MAX)throw new Error('حجم الملف أكبر من 20 ميجابايت');
@@ -2228,5 +2228,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='83c040e67a';try{document.getElementById('appVer').textContent='الإصدار: 0.0046';}catch(e){}
+APP_V='fabfd62d0b';try{document.getElementById('appVer').textContent='الإصدار: 0.0047';}catch(e){}
 bootAuth();
