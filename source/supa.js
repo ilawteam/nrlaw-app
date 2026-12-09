@@ -257,7 +257,7 @@ async function takeHandoff(){
   try{sessionStorage.removeItem(HANDOFF);}catch(e){}
   if(!h||!h.r||Date.now()-h.t>120000)return false;
   try{if(h.k)PRF_KEY=await aesKeyFrom(b64u.dec(h.k)),PRF_RAW=h.k;await refreshSession(h.r);const p=await loadProfile();if(!p||!p.active)return false;
-    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}auditRaw('تحديث تلقائي للتطبيق','إلى الإصدار '+APP_V);finishLogin();return true;}catch(e){return false;}
+    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}auditRaw('تحديث تلقائي للتطبيق','إلى الإصدار '+((document.getElementById('appVer')||{}).textContent||'').replace('الإصدار: ','')||APP_V);finishLogin();return true;}catch(e){return false;}
 }
 setInterval(()=>{checkUpdate();},3*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
