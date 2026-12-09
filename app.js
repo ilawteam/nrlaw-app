@@ -1217,9 +1217,23 @@ async function savePrint(title,inner){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
   a.innerHTML=`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
-  document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title});}catch(e){}
-  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},150);
+  // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
+  const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
+  const suggest=cols>=7?'landscape':'portrait';
+  const orient=await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
+  setPageOrient(orient);
+  document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
+  setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('printing');setPageOrient('portrait');},500);},150);
 }
+function setPageOrient(o){let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
+  st.textContent=o==='landscape'?'@media print{@page{size:A4 landscape;margin:8mm 10mm}}':'@media print{@page{size:A4 portrait;margin:9mm 11mm}}';}
+function pickOrient(title,suggest,cols){return new Promise(res=>{
+  const w=document.createElement('div');w.id='orientWrap';
+  const btn=(o,ic,l,d)=>`<button class="ob${o===suggest?' on':''}" data-o="${o}"><span class="oi ${o}">${ic}</span><b>${l}</b><small>${d}</small>${o===suggest?'<em>مقترح</em>':''}</button>`;
+  w.innerHTML=`<div class="obox"><h3>اتجاه الطباعة</h3><div class="muted">${esc(title)}</div><div class="orow">${btn('portrait','','عمودي','للتقارير والنصوص')}${btn('landscape','','أفقي','للجداول العريضة')}</div>${cols>=7?`<div class="muted" style="font-size:12px">الجدول فيه ${cols} أعمدة، والأفقي يجعله أوضح</div>`:''}<button class="sec" data-o="">إلغاء</button></div>`;
+  document.body.appendChild(w);
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b&&e.target!==w)return;const o=b?b.dataset.o:'';w.remove();res(o||null);});
+});}
 
 ACT_H.print=t=>{
   const scope=t.closest('#panel')?$('#panel'):(t.closest('.card')||$('#view'));
@@ -1719,6 +1733,7 @@ function printAck(rec){
   a.innerHTML=`<div class="ackprint"><img src="icons/logo.png?v=2" alt="" class="acklogo"><div class="ackdoc">${ackBody(rec)}</div>
    <div class="acksigs"><table class="acksig"><caption>المقِرّ</caption><tr><td>الاسم</td><td>${esc(rec.name)}</td></tr><tr><td>الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>التوقيع</td><td class="line"></td></tr></table>
    <table class="acksig"><caption>استلام مدير المكتب</caption><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div><div style="font-size:8pt;color:#555;margin-top:1mm">إصدار الإقرار: ${esc(rec.ver||ACK_VER)}</div></div>`;
+  setPageOrient('portrait');
   document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
   setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},100);
 }
@@ -2077,5 +2092,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='bf614b06ba';try{document.getElementById('appVer').textContent='الإصدار: 0.0004';}catch(e){}
+APP_V='c6283f7be1';try{document.getElementById('appVer').textContent='الإصدار: 0.0005';}catch(e){}
 bootAuth();

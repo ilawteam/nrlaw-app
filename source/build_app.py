@@ -37,9 +37,23 @@ js=js[:i]+"""async function savePrint(title,inner){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
   a.innerHTML=`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
-  document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title});}catch(e){}
-  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},150);
+  // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
+  const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
+  const suggest=cols>=7?'landscape':'portrait';
+  const orient=await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
+  setPageOrient(orient);
+  document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
+  setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('printing');setPageOrient('portrait');},500);},150);
 }
+function setPageOrient(o){let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
+  st.textContent=o==='landscape'?'@media print{@page{size:A4 landscape;margin:8mm 10mm}}':'@media print{@page{size:A4 portrait;margin:9mm 11mm}}';}
+function pickOrient(title,suggest,cols){return new Promise(res=>{
+  const w=document.createElement('div');w.id='orientWrap';
+  const btn=(o,ic,l,d)=>`<button class="ob${o===suggest?' on':''}" data-o="${o}"><span class="oi ${o}">${ic}</span><b>${l}</b><small>${d}</small>${o===suggest?'<em>مقترح</em>':''}</button>`;
+  w.innerHTML=`<div class="obox"><h3>اتجاه الطباعة</h3><div class="muted">${esc(title)}</div><div class="orow">${btn('portrait','','عمودي','للتقارير والنصوص')}${btn('landscape','','أفقي','للجداول العريضة')}</div>${cols>=7?`<div class="muted" style="font-size:12px">الجدول فيه ${cols} أعمدة، والأفقي يجعله أوضح</div>`:''}<button class="sec" data-o="">إلغاء</button></div>`;
+  document.body.appendChild(w);
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b&&e.target!==w)return;const o=b?b.dataset.o:'';w.remove();res(o||null);});
+});}
 """+js[j:]
 js=js.replace("تلفون المنزل","هاتف المنزل").replace("'الشئون'","'الشؤون'")
 # 2) نصوص مرتبطة بـ Claude
@@ -104,6 +118,7 @@ function printAck(rec){
   a.innerHTML=`<div class="ackprint"><img src="icons/logo.png?v=2" alt="" class="acklogo"><div class="ackdoc">${ackBody(rec)}</div>
    <div class="acksigs"><table class="acksig"><caption>المقِرّ</caption><tr><td>الاسم</td><td>${esc(rec.name)}</td></tr><tr><td>الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>التوقيع</td><td class="line"></td></tr></table>
    <table class="acksig"><caption>استلام مدير المكتب</caption><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div><div style="font-size:8pt;color:#555;margin-top:1mm">إصدار الإقرار: ${esc(rec.ver||ACK_VER)}</div></div>`;
+  setPageOrient('portrait');
   document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
   setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},100);
 }
@@ -336,6 +351,14 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+#orientWrap{position:fixed;inset:0;z-index:1000;background:rgba(20,25,35,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#orientWrap .obox{background:#fff;border-radius:16px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px;text-align:center}
+#orientWrap h3{margin:0;color:#1d1d1f}#orientWrap .orow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#orientWrap .ob{border:2px solid #dbe5f0;background:#fff;border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;position:relative;font-family:inherit}
+#orientWrap .ob.on{border-color:#c9a24a;background:#fffaf0}#orientWrap .ob small{color:#6b7a8c}
+#orientWrap .ob em{position:absolute;top:6px;left:8px;font-style:normal;font-size:11px;color:#9a7426}
+#orientWrap .oi{display:block;border:2px solid #1d1d1f;border-radius:3px;background:repeating-linear-gradient(180deg,#fff 0 5px,#e6edf5 5px 7px)}
+#orientWrap .oi.portrait{width:34px;height:46px}#orientWrap .oi.landscape{width:50px;height:34px;margin:6px 0}
 @media print{body.printing #printArea .pdoc{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111;font-size:11.5pt}
  .pdoc .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #b8963e;padding-bottom:6px;margin-bottom:10px}
  .pdoc .hl{display:flex;align-items:center;gap:10px}.pdoc .hl img{height:16mm;width:auto}
