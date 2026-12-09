@@ -42,6 +42,7 @@ js=js[:i]+"""async function savePrint(title,inner,opt){
   const head=opt.bare?'':`<div class="phdr"><div class="pr"><div class="po1">مكتب المحامية نادية الرويعي</div><div class="po2">للمحاماة والاستشارات القانونية</div>${opt.sub?`<div class="psub">${esc(opt.sub)}</div>`:''}</div><div class="pc"><img src="icons/logo.png?v=2" alt=""><div class="pt">${esc(title)}</div></div><div class="pl"><div>${esc(fmtAt(kwNow()))}</div>${opt.count!=null?`<div class="pn">العدد : ${esc(String(opt.count))}</div>`:''}</div></div>`;
   const single=!!opt.noFtr;
   a.innerHTML=single?`<div class="pdoc">${head}${inner}</div>`:`<div class="pdoc"><table class="pwrap"><thead><tr><td><div class="prun"><span>مكتب المحامية نادية الرويعي</span><span>${esc(title)}</span></div></td></tr></thead><tbody><tr><td>${head}${inner}</td></tr></tbody><tfoot><tr><td><div class="pfoot">مكتب المحامية نادية الرويعي — المحاماة والاستشارات القانونية</div></td></tr></tfoot></table></div>`;
+  a.querySelectorAll('.pdoc table:not(.pwrap) td').forEach(x=>{const t=x.textContent.trim();if(t.length<=24&&/^[\d\s:\/\-().APMapm]+$/.test(t))x.style.whiteSpace='nowrap';});
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
