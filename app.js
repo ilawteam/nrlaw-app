@@ -672,7 +672,7 @@ const ro=()=>!(canWrite&&db);
 let caseTab='details', openCaseId='';
 function caseHeader(k){
   const c=clientMap[k.clientId]||{};
-  return `<div class="kv" style="margin-bottom:12px"><div><span>الموكل: </span><b>${esc(c.name||'—')}</b> ${c.phone?`<span class="muted" dir="ltr">${esc(c.phone)}</span>`:''}</div><div><span>الخصم: </span>${esc(k.opponent||'')}${(k.opponents||[]).length?' + '+(k.opponents.length)+' آخرين':''}</div><div><span>رقم الملف: </span><b>${esc(k.fileNo||'')}</b></div><div><span>موضوع القضية: </span>${esc(k.subject||'')}</div><div><span>تاريخ البدء: </span>${esc(k.start||'')}</div><div><span>نوع القضية: </span>${esc(((HEAR[k.code]||[])[0]||{}).info?.type||k.ctype||'')}</div><div><span>حالة القضية: </span><span class="tag">${esc(k.status||'')}</span></div><div><span>المحامي: </span>${esc(staffName(k.lawyerId))}</div></div>`;
+  return `<div class="kv" style="margin-bottom:12px"><div><span>الموكل: </span><b>${esc(c.name||'—')}</b>${OPP_ROLE[k.role]?' <span class="muted">('+esc(OPP_ROLE[k.role])+')</span>':''} ${c.phone?`<span class="muted" dir="ltr">${esc(c.phone)}</span>`:''}</div><div><span>الخصم: </span>${esc(k.opponent||'')}${k.role?' <span class="muted">('+esc(k.role)+')</span>':''}${(k.opponents||[]).length?' + '+(k.opponents.length)+' آخرين':''}</div><div><span>رقم الملف: </span><b>${esc(k.fileNo||'')}</b></div><div><span>موضوع القضية: </span>${esc(k.subject||'')}</div><div><span>تاريخ البدء: </span>${esc(k.start||'')}</div><div><span>نوع القضية: </span>${esc(((HEAR[k.code]||[])[0]||{}).info?.type||k.ctype||'')}</div><div><span>حالة القضية: </span><span class="tag">${esc(k.status||'')}</span></div><div><span>المحامي: </span>${esc(staffName(k.lawyerId))}</div></div>`;
 }
 function openCase(id,tabName){
   const k=data.cases.find(x=>x.id===id); if(!k){flash('القضية غير موجودة',true);return;}
@@ -2263,5 +2263,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='c4f1a45c7d';try{document.getElementById('appVer').textContent='الإصدار: 0.0056';}catch(e){}
+APP_V='849c0106a9';try{document.getElementById('appVer').textContent='الإصدار: 0.0057';}catch(e){}
 bootAuth();

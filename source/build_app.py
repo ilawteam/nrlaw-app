@@ -116,6 +116,8 @@ rep('<input name="d_oppRole" value="${esc(i.oppRole||\'\')}">','<input name="d_o
 rep("ACT_H.editdeg=t=>{\n  const code=t.dataset.code,","ACT_H.editdeg=t=>{\n  window.__degCode=t.dataset.code;const code=t.dataset.code,")
 rep("ACT_H.newdeg=t=>{","ACT_H.newdeg=t=>{window.__degCode=t.dataset.code;")
 rep('<div class="kv"><div><span>المحكمة: </span>${esc(i.court||\'\')}</div><div><span>نوع القضية: </span>','<div class="kv"><div><span>المحكمة: </span>${esc(i.court||\'\')}</div><div><span>صفة الموكل: </span>${esc(i.clientRole||OPP_ROLE[i.oppRole||(k||{}).role]||\'\')}</div><div><span>صفة الخصم: </span>${esc(i.oppRole||(k||{}).role||\'\')}</div><div><span>نوع القضية: </span>')
+rep("<div><span>الموكل: </span><b>${esc(c.name||'—')}</b> ${c.phone?","<div><span>الموكل: </span><b>${esc(c.name||'—')}</b>${OPP_ROLE[k.role]?' <span class=\"muted\">('+esc(OPP_ROLE[k.role])+')</span>':''} ${c.phone?")
+rep("<div><span>الخصم: </span>${esc(k.opponent||'')}","<div><span>الخصم: </span>${esc(k.opponent||'')}${k.role?' <span class=\"muted\">('+esc(k.role)+')</span>':''}")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
