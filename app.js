@@ -644,11 +644,11 @@ function hearOpts(field){const set=new Set();for(const c in HEAR)for(const d of 
 function caseRowsHtml(){
   let list=data.cases; if(caseClient) list=list.filter(k=>k.clientId===caseClient);
   const f=caseFilter, low=x=>String(x||'').toLowerCase();
-  list=filt(list).filter(k=>(!f.code||low(k.code).includes(low(f.code)))&&(!f.file||low(k.fileNo).includes(low(f.file)))&&(!f.opp||low(k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))&&(!f.subj||low(k.subject+' '+clientName(k.clientId)).includes(low(f.subj)))&&(!f.status||k.status===f.status));
+  list=filt(list).filter(k=>(!f.code||low(k.code).includes(low(f.code)))&&(!f.file||low(k.fileNo).includes(low(f.file)))&&(!f.opp||low(clientName(k.clientId)+' '+k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))&&(!f.subj||low(k.subject+' '+clientName(k.clientId)).includes(low(f.subj)))&&(!f.status||k.status===f.status));
   list=list.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));
   const rows=list.slice(0,400).map(k=>{
     const degs=HEAR[k.code]||[];
-    return `<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td>${esc(k.code)}</td><td>${esc(k.fileNo)}</td><td>${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}${!caseClient?`<br><small class="muted">الموكل: ${esc(clientName(k.clientId))}</small>`:''}</td><td>${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td>${nextSesCell(k.code)}</td></tr>`;
+    return `<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td>${esc(k.code)}</td><td>${esc(k.fileNo)}</td><td><b>${esc(clientName(k.clientId))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td>${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td>${nextSesCell(k.code)}</td></tr>`;
   }).join('');
   return (rows||empty(10))+(list.length>400?`<tr><td colspan="10" class="muted">يُعرض أحدث 400 من ${list.length}، استخدم البحث.</td></tr>`:'');
 }
@@ -656,7 +656,7 @@ function casesView(){
   const fi=k=>`<input class="kf" data-k="${k}" value="${esc(caseFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
   const c=caseClient?clientMap[caseClient]:null;
   return `<div class="card"><div class="toolbar"><h2>${c?`قضايا الموكل — ${esc(clientCode(c))} ${esc(c.name)}`:`القضايا (${data.cases.length})`}</h2><div>${c?'<button class="sec" data-act="goback">✕ إغلاق</button> <button class="sec" data-act="allcases">كل القضايا</button> ':''}${canWrite&&db?`<button class="primary" data-act="newcase">+ إضافة قضية</button>`:''}</div></div>
-  <div class="tablewrap"><table><thead><tr><th></th><th>كود القضية</th><th>رقم الملف</th><th>الخصوم</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th></tr>
+  <div class="tablewrap"><table><thead><tr><th></th><th>كود القضية</th><th>رقم الملف</th><th>الموكل / الخصم</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th></tr>
   <tr><th></th><th>${fi('code')}</th><th>${fi('file')}</th><th>${fi('opp')}</th><th>${fi('subj')}</th><th><select class="kf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(CASE_STATUS,caseFilter.status)}</select></th><th></th><th></th><th></th><th></th></tr></thead><tbody id="caseBody">${caseRowsHtml()}</tbody></table></div></div>`;
 }
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('kf'))return;caseFilter[e.target.dataset.k]=e.target.value;const b=$('#caseBody');if(b)b.innerHTML=caseRowsHtml();});
@@ -2192,5 +2192,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='7decd5d590';try{document.getElementById('appVer').textContent='الإصدار: 0.0038';}catch(e){}
+APP_V='b0d3480980';try{document.getElementById('appVer').textContent='الإصدار: 0.0039';}catch(e){}
 bootAuth();

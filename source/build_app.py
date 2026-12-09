@@ -100,6 +100,10 @@ rep('  return `<div class="card" style="display:flex;gap:8px;align-items:center;
 rep("  if(a==='addcasefor'){$('#overlay').classList.remove('show');","  if(a==='addcasefor'){saveBack();$('#overlay').classList.remove('show');")
 rep("  if(a==='showcases'){$('#overlay').classList.remove('show');","  if(a==='showcases'){saveBack();$('#overlay').classList.remove('show');")
 rep("${c?'<button class=\"sec\" data-act=\"allcases\">كل القضايا</button> ':''}","${c?'<button class=\"sec\" data-act=\"goback\">✕ إغلاق</button> <button class=\"sec\" data-act=\"allcases\">كل القضايا</button> ':''}")
+rep("<td>${esc(k.opponent)}${k.role?` <span class=\"muted\">(${esc(k.role)})</span>`:''}${!caseClient?`<br><small class=\"muted\">الموكل: ${esc(clientName(k.clientId))}</small>`:''}</td>",
+    "<td><b>${esc(clientName(k.clientId))}</b>${k.role&&OPP_ROLE[k.role]?` <span class=\"muted\">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class=\"muted\">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class=\"muted\">(${esc(k.role)})</span>`:''}</small></td>")
+rep("(!f.opp||low(k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))","(!f.opp||low(clientName(k.clientId)+' '+k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))")
+rep("<th>الخصوم</th>","<th>الموكل / الخصم</th>")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
