@@ -2168,5 +2168,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='decedef128';try{document.getElementById('appVer').textContent='الإصدار: 0.0013';}catch(e){}
+APP_V='dcb90392b9';try{document.getElementById('appVer').textContent='الإصدار: 0.0014';}catch(e){}
 bootAuth();
