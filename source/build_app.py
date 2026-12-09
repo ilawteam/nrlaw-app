@@ -194,7 +194,7 @@ FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='save';
 ACT_H.noteprint=t=>{const f=t.closest('form');printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,{note:f.note.value,noteNews:f.noteNews.value});};
 function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);
   const dmy=String(s.date||'').split('-').reverse().join('-');const lines=(txt,cnt)=>txt?`<div class="nval nml">${esc(txt)}</div>`:`<div class="nlines">${'<div></div>'.repeat(cnt)}</div>`;
-  const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><div class="nleft"><div class="ndate">${esc(fmtAt(kwNow()))}</div><img src="icons/logo.png?v=2" alt=""></div></div>
+  const html=`<div class="nprint"><div class="nleft"><div class="ndate">${esc(fmtAt(kwNow()))}</div><img src="icons/logo.png?v=2" alt=""></div><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div></div>
   <div class="ntitle">نوتة إنابة</div>
   <div class="nline nlaw"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
   <div class="nline"><span>للحضور في الدعوى الآتي بيانها :</span></div>
@@ -594,12 +594,12 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc .rtab td:empty{padding:.4mm 1.2mm}
  /* نوتة الحضور مضغوطة لتأخذ نصف ورقة A4 تقريباً */
  .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:14pt;line-height:1.3;page-break-inside:avoid}
- .nprint .nleft{display:flex;flex-direction:column;align-items:flex-end;gap:1mm}.nprint .nhdr{display:grid;grid-template-columns:1fr 1fr;align-items:start;margin-bottom:0}
+ .nprint .nleft{float:left;display:flex;flex-direction:column;align-items:flex-end;gap:1mm;margin:0 0 1mm 4mm}.nprint .nhdr{margin-bottom:0}
  .nprint .nhdr img{height:30mm;width:auto}.nprint .no1{color:#1f4e8c;font-weight:700;font-size:11.5pt}.nprint .no2{font-size:9.5pt;color:#333}
- .nprint .ntitle{text-align:center;font-size:17pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:1.5mm;margin:0 0 1.5mm}
+ .nprint .ntitle{text-align:center;padding-left:30mm;font-size:17pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:1.5mm;margin:0 0 1.5mm}
  .nprint .nline,.nprint .nsec,.nprint .nsec2{padding-right:3mm}.nprint .nline{display:flex;gap:3mm;align-items:baseline;margin:.8mm 0}
  .nprint .nlaw{font-size:14pt;font-weight:700}.nprint .nval{color:#4d7a12}.nprint .nauto{font-size:15pt;color:#1a6f80;letter-spacing:.3mm}
- .nprint .ntab{width:100%;border-collapse:separate;border-spacing:0 1mm;margin:.5mm 0 1mm;font-size:14pt!important}
+ .nprint .ntab{clear:both;width:100%;border-collapse:separate;border-spacing:0 1mm;margin:.5mm 0 1mm;font-size:14pt!important}
  .nprint .ntab th{border:0!important;width:36mm;background:#e8e8e8!important;border-radius:1.5mm;text-align:right;font-weight:400;padding:.9mm 3mm;white-space:nowrap}
  .nprint .ntab td{padding:.9mm 4mm;border:0!important}.nprint .ndate{text-align:left;font-size:8.5pt;color:#333;direction:ltr}.nprint .ncourt{display:inline-block;margin-right:10mm;font-weight:700}
  .nprint .nsec{font-weight:400;text-decoration:underline;color:#4d7a12;margin:2mm 0 0}.nprint .nsec2{color:#4d7a12;margin:2mm 0 0}
