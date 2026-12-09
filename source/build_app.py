@@ -474,7 +474,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc .phdr .pc{text-align:center}.pdoc .phdr .pc img{height:17mm;width:auto;display:block;margin:0 auto}
  .pdoc .phdr .pt{display:inline-block;margin-top:1mm;border:1px solid #333;border-radius:3mm;padding:.6mm 7mm;font-size:13.5pt;font-weight:700;color:#111}
  .pdoc .phdr .pl{text-align:left;font-size:9pt;color:#333}.pdoc .phdr .pl>div:first-child{direction:ltr}.pdoc .phdr .pn{font-size:11.5pt;font-weight:700;color:#111;margin-top:2mm}
- .pdoc .pwrap{width:100%;border-collapse:collapse;margin:0!important;font-size:inherit!important}
+ .pdoc .pwrap{table-layout:fixed;width:100%;border-collapse:collapse;margin:0!important;font-size:inherit!important}
  .pdoc .pwrap>thead>tr>td,.pdoc .pwrap>tbody>tr>td,.pdoc .pwrap>tfoot>tr>td{border:0!important;padding:0!important;background:none!important}
  .pdoc .pwrap>tbody>tr{page-break-inside:auto!important}
  .pdoc .prun{display:flex;justify-content:space-between;padding:7mm 0 2mm;font-size:7.5pt;color:#999}
@@ -486,7 +486,10 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc table:not(.pwrap):not(.rtab):not(.ntab):not(.acksig) td{border:1px solid #aaa;padding:1.2mm 1.6mm}
  .pdoc table:not(.pwrap):not(.rtab):not(.ntab):not(.acksig)>tbody>tr:nth-child(even)>td{background:#f5f5f5}
  .pdoc .rhdr .rl .rdt{font-size:8.5pt;font-weight:400;color:#333;direction:ltr;margin-top:1mm}
- .pdoc .ftr{display:none}}
+ .pdoc .ftr{display:none}
+ .pdoc .card{border:0!important;box-shadow:none!important;background:none!important;padding:0!important;margin:0 0 4mm!important;border-radius:0!important}
+ .pdoc .kpis{display:flex!important;flex-wrap:wrap;gap:2mm}.pdoc .kpi,.pdoc .kpis>*{border:1px solid #ccc!important;border-radius:2mm;padding:1.5mm 3mm!important;box-shadow:none!important;background:#f7f7f7!important;min-width:0!important}
+ .pdoc *{box-shadow:none!important;max-width:100%}.pdoc .cols,.pdoc .grid,.pdoc .grid2{min-width:0}}
 
 @media print{html>*:not(body),body.printing>*{display:none!important}body.printing ~ *{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff;margin:0}
  .ackprint{font-size:10.5pt;line-height:1.36;color:#000}
