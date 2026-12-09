@@ -170,7 +170,9 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .rhdr .rr{font-size:9pt;line-height:1.5}.rhdr .ro{font-size:12pt;font-weight:700}
  .rhdr .rc{text-align:center}.rhdr .rc img{height:15mm;width:auto}.rhdr .rt1{font-size:13pt;font-weight:700;border:1px solid #000;border-radius:3mm;padding:.5mm 6mm;margin-top:1mm}
  .rhdr .rl{text-align:left;font-size:11pt;font-weight:700}
- .rtab{width:100%;border-collapse:collapse;font-size:8.5pt!important}.rtab th{background:#d9d9d9;border:1px solid #777;padding:1mm;font-size:8.5pt;white-space:nowrap}
+ .rtab{width:100%;border-collapse:collapse;font-size:7.5pt!important;word-break:normal!important}.rtab th{background:#d9d9d9;border:1px solid #777;padding:1mm;font-size:7.5pt;white-space:nowrap}
+ body.p-land .rtab,body.p-land .rtab th{font-size:8.5pt!important}
+ .rtab td:last-child{min-width:25mm}.rtab td.rpart{min-width:30mm}
  .rtab td{border-left:1px solid #bbb;border-right:1px solid #bbb;padding:.4mm 1.2mm;vertical-align:top}
  .rtab td[rowspan] div{min-height:3.6mm}.rtab .rno{text-align:center;font-weight:700}.rtab .rno small{display:block;font-size:9pt}
  .rtab tr.rt td{border-top:1px solid #777}.rtab tr.rbt td{border-bottom:1px solid #777}
@@ -225,6 +227,6 @@ html{direction:ltr}body{direction:rtl}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=305707b5ea"></script>
+<script src="app.js?v=02a9ec6321"></script>
 </body>
 </html>
