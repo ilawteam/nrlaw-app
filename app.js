@@ -404,10 +404,10 @@ function homeView(){
     <div class="card"><h2>ملخص الجلسات</h2>${seg('day',homeDay,[['yesterday','الأمس'],['today','اليوم'],['tomorrow','غداً']])}<div class="muted" style="margin-bottom:6px">${esc(days[homeDay])} — ${daySes.length} جلسة</div><div class="scroll">${sesList}</div></div>
     <div class="card"><h2>متابعة الأعمال غير المنجزة</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ']])}<div class="scroll">${follow}</div></div>
   </div>
-  <div class="cols">
-    <div class="card"><h2>عدد القضايا لكل محكمة</h2>${bars(cs,cmax,x=>x)}</div>
-    <div class="card"><h2>حالة القضايا</h2>${bars(ss,smax,x=>x,'r')}<h3 style="margin-top:18px">أهم الموكلين (بعدد القضايا)</h3>${bars(ts,tmax,id=>clientName(id))}</div>
-  </div>
+  ${(window.__ANALYTICS=`<div class="cols">
+    <div class="card"><div class="toolbar"><h2>عدد القضايا لكل محكمة</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(cs,cmax,x=>x)}</div>
+    <div class="card"><div class="toolbar"><h2>حالة القضايا</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(ss,smax,x=>x,'r')}<h3 style="margin-top:18px">أهم الموكلين (بعدد القضايا)</h3>${bars(ts,tmax,id=>clientName(id))}</div>
+  </div>`,'')}
   <div class="card"><h2>إجراءات وإنجازات الموظفين</h2>${seg('tasks',homeTasks,[['done','إنجازات اليوم'],['open','غير منجزة'],['late','متأخرة']])}<div class="scroll">${taskList}</div></div>`;
 }
 
@@ -2085,6 +2085,11 @@ ACT_H.docprint=()=>{const box=document.getElementById('docBox');if(!box||!DOC_UR
 ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
 
+// ===== تحليل المكتب: نافذة بإحصاءات المحاكم وحالة القضايا وأهم الموكلين، لكل بطاقة زر طباعة =====
+ACT_H.analytics=()=>{if(!window.__ANALYTICS){try{views.home();}catch(e){}}
+  $('#panel').innerHTML=`<div class="toolbar"><h2>📊 تحليل المكتب</h2><button class="sec" data-act="close">إغلاق</button></div><div class="muted" style="margin-bottom:10px">حتى تاريخ ${esc(today())} — ${data.cases.length} قضية، ${data.clients.length} موكل</div>${window.__ANALYTICS||'<div class="empty">لا توجد بيانات</div>'}`;$('#overlay').classList.add('show');};
+ACT_H.cardprint=t=>{const card=t.closest('.card');if(!card)return;const h=card.querySelector('h2');savePrint((h?h.textContent.trim():'تحليل المكتب'),cleanForPrint(card),{});};
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2263,5 +2268,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='9147f55e47';try{document.getElementById('appVer').textContent='الإصدار: 0.0058';}catch(e){}
+APP_V='f4406d352b';try{document.getElementById('appVer').textContent='الإصدار: 0.0059';}catch(e){}
 bootAuth();

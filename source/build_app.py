@@ -120,6 +120,15 @@ rep("<div><span>الموكل: </span><b>${esc(c.name||'—')}</b> ${c.phone?","<
 rep("<div><span>الخصم: </span>${esc(k.opponent||'')}","<div><span>الخصم: </span>${esc(k.opponent||'')}${k.role?' <span class=\"muted\">('+esc(k.role)+')</span>':''}")
 rep("<h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(clientName(k.clientId)):''}</h2>","<h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(clientName(k.clientId))+(OPP_ROLE[k.role]?' ('+esc(OPP_ROLE[k.role])+')':''):''}</h2>")
 rep("${esc(k.subject)} — الخصم: ${esc(k.opponent)}</div>","${esc(k.subject)} — الخصم: ${esc(k.opponent)}${k.role?' ('+esc(k.role)+')':''}</div>")
+rep("""  <div class="cols">
+    <div class="card"><h2>عدد القضايا لكل محكمة</h2>${bars(cs,cmax,x=>x)}</div>
+    <div class="card"><h2>حالة القضايا</h2>${bars(ss,smax,x=>x,'r')}<h3 style="margin-top:18px">أهم الموكلين (بعدد القضايا)</h3>${bars(ts,tmax,id=>clientName(id))}</div>
+  </div>
+""","""  ${(window.__ANALYTICS=`<div class="cols">
+    <div class="card"><div class="toolbar"><h2>عدد القضايا لكل محكمة</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(cs,cmax,x=>x)}</div>
+    <div class="card"><div class="toolbar"><h2>حالة القضايا</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(ss,smax,x=>x,'r')}<h3 style="margin-top:18px">أهم الموكلين (بعدد القضايا)</h3>${bars(ts,tmax,id=>clientName(id))}</div>
+  </div>`,'')}
+""")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
@@ -153,6 +162,12 @@ ACT_H.docprint=()=>{const box=document.getElementById('docBox');if(!box||!DOC_UR
   try{logAudit('طباعة ملف توكيل','meta','print',{name:'ملف التوكيل'});}catch(e){}};
 ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
+'''
+AN_JS=r'''
+// ===== تحليل المكتب: نافذة بإحصاءات المحاكم وحالة القضايا وأهم الموكلين، لكل بطاقة زر طباعة =====
+ACT_H.analytics=()=>{if(!window.__ANALYTICS){try{views.home();}catch(e){}}
+  $('#panel').innerHTML=`<div class="toolbar"><h2>📊 تحليل المكتب</h2><button class="sec" data-act="close">إغلاق</button></div><div class="muted" style="margin-bottom:10px">حتى تاريخ ${esc(today())} — ${data.cases.length} قضية، ${data.clients.length} موكل</div>${window.__ANALYTICS||'<div class="empty">لا توجد بيانات</div>'}`;$('#overlay').classList.add('show');};
+ACT_H.cardprint=t=>{const card=t.closest('.card');if(!card)return;const h=card.querySelector('h2');savePrint((h?h.textContent.trim():'تحليل المكتب'),cleanForPrint(card),{});};
 '''
 BACK_JS=r'''
 // ===== زر «إغلاق» للرجوع إلى الصفحة السابقة كما كانت (مع النافذة المفتوحة إن وُجدت) =====
@@ -508,7 +523,7 @@ ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير ك�
 FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 '''
-rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+UPD_JS+BACK_JS+DOCS_JS+"\nconst views={mine:mineView,")
+rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+UPD_JS+BACK_JS+DOCS_JS+AN_JS+"\nconst views={mine:mineView,")
 # قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
 supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
 supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")
@@ -526,7 +541,7 @@ assert 'bulkSet' in supa
 
 # قائمة الحساب في الأعلى
 body=body.replace('<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة الصفحة</button>',
-  '<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:max-content;min-width:210px;max-width:calc(100vw - 16px)"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="pushtoggle" id="pushBtn">🔔 تفعيل الإشعارات</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button><div class="muted" id="appVer" style="font-size:11px;padding:6px 10px" dir="ltr"></div></div></div>')
+  '<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><button class="sec anbtn" data-act="analytics" title="تحليل المكتب">📊 تحليل المكتب</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:max-content;min-width:210px;max-width:calc(100vw - 16px)"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="pushtoggle" id="pushBtn">🔔 تفعيل الإشعارات</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button><div class="muted" id="appVer" style="font-size:11px;padding:6px 10px" dir="ltr"></div></div></div>')
 assert 'acmenu' in body
 body=body.replace('<h1>نظام إدارة المكتب القانوني</h1>','<div class="brandrow"><img src="icons/logo.png?v=2" alt="" class="hlogo"><div class="brand"><h1>مكتب المحامية نادية الرويعي</h1><div id="hello" class="hello"></div></div></div>',1)
 assert 'id="hello"' in body
@@ -559,6 +574,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+.anbtn{background:linear-gradient(135deg,#fff8e6,#f3e2b3)!important;border:1px solid #c9a24a!important;color:#5a4410!important;font-weight:700}
 #panel:has(.docbox) .pbtn{display:none!important}
 .kvbig{font-size:16px;line-height:1.7}
 .docbox{background:#f3f3f3;border:1px solid #ddd;border-radius:10px;min-height:60vh;display:flex;align-items:center;justify-content:center;overflow:auto}.docbox iframe{width:100%;height:75vh;border:0;background:#fff}.docbox img{max-width:100%;height:auto;display:block;margin:auto}
