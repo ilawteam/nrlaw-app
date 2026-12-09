@@ -91,7 +91,6 @@ ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s
   $('#panel').innerHTML=`<div class="toolbar"><h2>نوتة الحضور — ${esc(n.client)}</h2><button class="sec" data-act="close">إغلاق</button></div>
   <div class="kv"><div><span>الرقم الآلي: </span>${autoLink(n.i.auto)}</div><div><span>القضية: </span>${esc(n.i.no||'')} — ${esc(n.i.type||'')} — ${esc(n.i.court||'')}</div><div><span>الموكل: </span>${esc(n.client)}${n.crole?' ('+esc(n.crole)+')':''}</div><div><span>الخصم: </span>${esc(n.opp)}${n.orole?' ('+esc(n.orole)+')':''}</div><div><span>الجلسة: </span>${esc(s.date)} ${esc(s.time||'')} — ${esc(s.type||'')} — الدور ${esc(n.floor)} القاعة ${esc(n.hallNo)}</div><div><span>القرار السابق: </span>${esc(n.prevDec)}</div></div>
   <form class="grid" data-form="sesnote" data-code="${esc(code)}" data-deg="${deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(s.time||'')}">
-   <label>الأستاذ المحامي المُناب (اتركه فارغاً لكتابته باليد)<input name="noteLawyer" list="lawyersList" value="${esc(s.noteLawyer||'')}"${rd?' disabled':''}><datalist id="lawyersList">${data.staff.map(x=>`<option value="${esc(staffFull(x))}">`).join('')}</datalist></label>
    <label style="grid-column:1/-1">الطلبات المطلوب إبداؤها في الجلسة<textarea name="note" rows="5"${rd?' disabled':''}>${esc(s.note||'')}</textarea></label>
    <label style="grid-column:1/-1">مستجدات جلسة اليوم (اختياري — تُترك أسطر فارغة في الطباعة إن لم تُكتب)<textarea name="noteNews" rows="2"${rd?' disabled':''}>${esc(s.noteNews||'')}</textarea></label>
    <label style="grid-column:1/-1">طلبات الجلسة القادمة (اختياري)<textarea name="noteNext" rows="2"${rd?' disabled':''}>${esc(s.noteNext||'')}</textarea></label>
@@ -99,20 +98,20 @@ ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s
   </form>${s.noteAt?`<div class="muted" style="font-size:12px;margin-top:6px">آخر تعديل للنوتة: ${esc(fmtAt(s.noteAt))} — ${esc(byName(s.noteBy)||'')}</div>`:''}`;
   $('#overlay').classList.add('show');};
 async function saveNote(f,v){const code=f.dataset.code,deg=Number(f.dataset.deg),sid=f.dataset.sid,date=f.dataset.date,time=f.dataset.time;
-  const patch={note:String(v.note||'').trim(),noteLawyer:String(v.noteLawyer||'').trim(),noteNews:String(v.noteNews||'').trim(),noteNext:String(v.noteNext||'').trim(),noteAt:kwNow(),noteBy:myId||''};
+  const patch={note:String(v.note||'').trim(),noteNews:String(v.noteNews||'').trim(),noteNext:String(v.noteNext||'').trim(),noteAt:kwNow(),noteBy:myId||''};
   return saveDeg(code,deg,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));if(ix<0)return false;Object.assign(arr[ix],patch);return {sessions:arr};});}
 let NOTE_ACT='save';document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-form=sesnote] button[type=submit]');if(b)NOTE_ACT=b.value;},true);
 FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='save';
-  const vals={note:f.note.value,noteLawyer:f.noteLawyer.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value};
+  const vals={note:f.note.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value};
   if(!(await saveNote(f,vals)))return;flash('تم حفظ نوتة الحضور');
   if(act==='print')printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,vals);
   else{$('#overlay').classList.remove('show');renderQueued='force';setTimeout(render,300);}};
-ACT_H.noteprint=t=>{const f=t.closest('form');printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,{note:f.note.value,noteLawyer:f.noteLawyer.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value});};
+ACT_H.noteprint=t=>{const f=t.closest('form');printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,{note:f.note.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value});};
 function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);
   const dmy=String(s.date||'').split('-').reverse().join('-');const lines=(txt,cnt)=>txt?`<div class="nval nml">${esc(txt)}</div>`:`<div class="nlines">${'<div></div>'.repeat(cnt)}</div>`;
   const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div></div></div>
   <div class="ntitle">نوتة إنابة</div>
-  <div class="nline"><span>أنبنا عنا الأستاذ المحامي/ </span><span class="nval nfill">${esc(v.noteLawyer||'')}</span><span>المحترم</span></div>
+  <div class="nline"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
   <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
   <table class="ntab">
    <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}<span class="ncourt">${esc(n.i.court||'')}</span></td></tr>
