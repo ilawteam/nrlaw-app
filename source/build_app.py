@@ -43,7 +43,10 @@ js=js[:i]+"""async function savePrint(title,inner){
   const orient=await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
   setPageOrient(orient);
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
-  setTimeout(()=>{window.print();setTimeout(()=>{document.body.classList.remove('printing');setPageOrient('portrait');},500);},150);
+  // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
+  const done=()=>{document.body.classList.remove('printing');setPageOrient('portrait');};
+  window.addEventListener('afterprint',done,{once:true});
+  setTimeout(()=>{window.print();setTimeout(done,20000);},150);
 }
 function setPageOrient(o){let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
   st.textContent=o==='landscape'?'@media print{@page{size:A4 landscape;margin:8mm 10mm}}':'@media print{@page{size:A4 portrait;margin:9mm 11mm}}';}
