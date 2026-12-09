@@ -413,8 +413,11 @@ html=f'''<!DOCTYPE html>
 appjs=supa+"\n"+js+"\nbootAuth();\n"
 import hashlib as _h
 _v=_h.sha256(appjs.encode()).hexdigest()[:10]
-appjs=appjs.replace('bootAuth();\n',"APP_V='"+_v+"';try{document.getElementById('appVer').textContent='الإصدار: '+APP_V;}catch(e){}\nbootAuth();\n",1)
-open(OUT+'/version.json','w',encoding='utf-8').write('{"v":"'+_v+'"}\n')
+# رقم الإصدار الظاهر للمستخدم (يُرفع يدوياً في source/VERSION مع كل تحديث: 0.0001 ثم 0.0002 ...)
+APP_NUM=open(os.path.join(HERE,'VERSION'),encoding='utf-8').read().strip()
+# البصمة الداخلية _v تبقى لاكتشاف التحديث تلقائياً حتى لو نُسي رفع الرقم
+appjs=appjs.replace('bootAuth();\n',"APP_V='"+_v+"';try{document.getElementById('appVer').textContent='الإصدار: "+APP_NUM+"';}catch(e){}\nbootAuth();\n",1)
+open(OUT+'/version.json','w',encoding='utf-8').write('{"v":"'+_v+'","n":"'+APP_NUM+'"}\n')
 import hashlib
 v=hashlib.sha256(appjs.encode()).hexdigest()[:10]
 open(OUT+'/index.html','w',encoding='utf-8').write(html.replace('__V__',v))

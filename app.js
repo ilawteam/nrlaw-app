@@ -2077,5 +2077,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='0f624e63b2';try{document.getElementById('appVer').textContent='الإصدار: '+APP_V;}catch(e){}
+APP_V='0f624e63b2';try{document.getElementById('appVer').textContent='الإصدار: 0.0001';}catch(e){}
 bootAuth();
