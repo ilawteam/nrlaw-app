@@ -121,6 +121,8 @@ const NUM_RE=/^[\d\s:\/\-().APMapm]+$/;
 function keepNumsOneLine(root){if(!root)return;root.querySelectorAll('td,th,td button,td span').forEach(x=>{const t=x.textContent.trim();if(t&&t.length<=24&&NUM_RE.test(t))x.style.whiteSpace='nowrap';});}
 ['view','panel'].forEach(id=>{const el=document.getElementById(id);if(el)new MutationObserver(()=>keepNumsOneLine(el)).observe(el,{childList:true});});
 // كل نافذة منبثقة لها زر إغلاق: إن لم يكن فيها زر، يُضاف تلقائياً في أعلاها
+function tidyToolbars(root){root.querySelectorAll('.toolbar').forEach(tb=>{const kids=[...tb.children];if(kids.length<=2)return;const h=kids.find(x=>/^H[1-4]$/.test(x.tagName));if(!h)return;const g=document.createElement('div');g.style.cssText='display:flex;gap:6px;flex-wrap:wrap;align-items:center';kids.filter(x=>x!==h).forEach(x=>g.appendChild(x));tb.appendChild(g);});}
+new MutationObserver(()=>{const p=document.getElementById('panel');if(p)tidyToolbars(p);}).observe(document.getElementById('panel')||document.body,{childList:true});
 new MutationObserver(()=>{const p=document.getElementById('panel');if(!p||!p.firstElementChild||p.querySelector('[data-act=close]'))return;
   const b=document.createElement('button');b.className='sec';b.dataset.act='close';b.textContent='✕ إغلاق';
   const tb=p.querySelector('.toolbar');if(tb){const d=tb.querySelector(':scope > div:last-child');(d&&d!==tb.firstElementChild?d:tb).appendChild(b);}else{const w=document.createElement('div');w.className='toolbar';w.style.justifyContent='flex-end';w.appendChild(b);p.prepend(w);}
