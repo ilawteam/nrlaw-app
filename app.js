@@ -1222,7 +1222,7 @@ async function savePrint(title,inner,opt){
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
   const orient=opt.orient||await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
-  setPageOrient(orient,!!opt.noHdr);
+  setPageOrient(orient,opt.noHdr||false);
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
   // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
   const done=()=>{document.body.classList.remove('printing');setPageOrient('portrait');};
@@ -1981,10 +1981,10 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
    <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span>&nbsp;&nbsp; ${esc(s.type||'')}&nbsp;&nbsp; الدور : ${esc(n.floor)}&nbsp;&nbsp; القاعة : ${esc(n.hallNo)}</td></tr>
   </table>
   <div class="nsec">للتفضل بإبداء الطلبات الآتية</div>${lines(v.note,4)}
-  <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,3)}
+  <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,2)}
   <div class="nthanks">وتفضلوا بقبول فائق الاحترام والتقدير</div>
   <div class="nsign">مكتب نادية الرويعي للمحاماة</div></div>`;
-  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',noHdr:true,noFtr:true});}
+  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',noHdr:'8mm 14mm',noFtr:true});}
 
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
@@ -2164,5 +2164,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='f21af232a9';try{document.getElementById('appVer').textContent='الإصدار: 0.0020';}catch(e){}
+APP_V='674f0762d5';try{document.getElementById('appVer').textContent='الإصدار: 0.0021';}catch(e){}
 bootAuth();
