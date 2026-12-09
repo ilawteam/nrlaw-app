@@ -127,6 +127,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+.nbtn{padding:2px 7px;font-size:15px;line-height:1.2}.nbtn.has{background:#fff4d6;border-color:#c9a24a}
 #orientWrap{position:fixed;inset:0;z-index:1000;background:rgba(20,25,35,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #orientWrap .obox{background:#fff;border-radius:16px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px;text-align:center}
 #orientWrap h3{margin:0;color:#1d1d1f}#orientWrap .orow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -180,6 +181,19 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .rtab tr.rday td{background:#bfbfbf!important;text-align:center;font-weight:700;font-size:10pt;border:1px solid #777;padding:1mm}
  .rtab tr.rt,.rtab tr.rcur,.rtab tr.rbt{page-break-inside:avoid}.rtab .nw{white-space:nowrap}
  .pdoc .rtab td:empty{padding:.4mm 1.2mm}
+ .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:13pt;line-height:1.55}
+ .nprint .nhdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-bottom:6mm}
+ .nprint .nhdr img{height:26mm;width:auto}.nprint .no1{color:#1f4e8c;font-weight:700;font-size:13pt}.nprint .no2{font-size:11pt;color:#333}
+ .nprint .ntitle{text-align:center;font-size:19pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:2mm;margin:2mm 0 6mm}
+ .nprint .nline{display:flex;gap:3mm;align-items:baseline;margin:2mm 0}.nprint .nfill{flex:1;border-bottom:1px dotted #777;min-height:7mm}
+ .nprint .nval{color:#4d7a12}.nprint .nauto{font-size:15pt;color:#1a6f80;letter-spacing:.3mm}
+ .nprint .ntab{width:100%;border-collapse:separate;border-spacing:0 2.2mm;margin:2mm 0 3mm;font-size:13pt!important}
+ .nprint .ntab th{border:0!important;width:38mm;background:#e8e8e8!important;border-radius:1.5mm;text-align:right;font-weight:400;padding:1.6mm 3mm;white-space:nowrap}
+ .nprint .ntab td{padding:1.6mm 4mm;border:0!important}.nprint .ncourt{float:left;margin-left:10mm}
+ .nprint .nsec{font-weight:400;text-decoration:underline;color:#4d7a12;margin:4mm 0 2mm}.nprint .nsec2{color:#4d7a12;margin:4mm 0 1mm}
+ .nprint .nml{white-space:pre-wrap;padding:0 4mm;min-height:12mm}
+ .nprint .nlines div{border-bottom:1px dotted #999;height:8mm}
+ .nprint .nthanks{text-align:center;margin:8mm 0 4mm;color:#4d7a12}.nprint .nsign{text-align:left;margin-left:20mm;color:#4d7a12;font-weight:700}
  @page{size:A4;margin:9mm 11mm}}
 
 /* شريط التمرير دائماً على الجهة اليمنى: الحاوية التي تتمرر تُضبط يسار-يمين، ومحتواها يبقى عربياً من اليمين */
@@ -227,6 +241,6 @@ html{direction:ltr}body{direction:rtl}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=8161be6b4d"></script>
+<script src="app.js?v=4b0716e6e6"></script>
 </body>
 </html>

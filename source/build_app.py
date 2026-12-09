@@ -41,7 +41,7 @@ js=js[:i]+"""async function savePrint(title,inner,opt){
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
-  const orient=await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
+  const orient=opt.orient||await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
   setPageOrient(orient);
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
   // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
@@ -74,9 +74,60 @@ rep("  try{const tq=await db.collection('trash').limit(1000).get();out.collectio
     "  try{const tq=await db.collection('trash').limit(1000).get();out.collections.trash=tq.docs.map(d=>Object.assign({id:d.id},d.data()));}catch(e){}\n  flash('جارٍ تجهيز النسخة (مع سجل الحركات والإقرارات)...');\n  try{out.collections.audit=await fetchAllRows('audit');}catch(e){flash('تعذر إضافة سجل الحركات إلى النسخة',true);}\n  try{out.collections.acks=await fetchAllRows('acks');}catch(e){flash('تعذر إضافة الإقرارات إلى النسخة',true);}")
 rep("ACT_H.backup=async()=>{","// قراءة كل صفوف جدول على دفعات (للأرشفة في النسخة الاحتياطية)\nasync function fetchAllRows(t){const all=[];for(let off=0;off<200000;off+=1000){const {data}=await rest(t+'?select=id,data,updated_at&order=updated_at.asc,id.asc&limit=1000&offset='+off);const a=data||[];a.forEach(r=>all.push({id:r.id,at:r.updated_at,data:r.data}));if(a.length<1000)break;}return all;}\nACT_H.backup=async()=>{")
 rep("<p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) في ملف JSON واحد.","<p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) ومعها سجل الحركات كاملاً وإقرارات السرية، في ملف JSON واحد. السجل والإقرارات للأرشفة فقط ولا يغيّرهما الاسترجاع.")
+rep('<button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button><br><small>${esc(x.s.time)}</small>','${noteBtn(x.code,x.d,x.s)} <button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button><br><small>${esc(x.s.time)}</small>')
+rep('<td>${waBtn(code,s,d)} ${ro()','<td>${noteBtn(code,d,(d.sessions||[])[s.ix]||s)} ${waBtn(code,s,d)} ${ro()')
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
+NOTE_JS=r'''
+// ===== نوتة الحضور (الإنابة) لكل جلسة: تُحفظ مع الجلسة وتُطبع في صفحة A4 واحدة =====
+function findSes(code,deg,sid,date,time){const d=(HEAR[code]||[]).find(x=>x.deg===deg);if(!d)return {};const s=(d.sessions||[]).find(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));return {d,s};}
+function noteBtn(code,d,s){const has=!!(s&&(s.note||s.noteLawyer));return `<button class="sec nbtn${has?' has':''}" data-act="sesnote" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'نوتة الحضور (مكتوبة)':'نوتة الحضور'}">📝</button>`;}
+function noteData(code,d,s){const k=caseOfCode(code)||{};const i=d.info||{};const ss=(d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.indexOf(s);const pv=ix>0?ss[ix-1]:null;
+  const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=k.role||'';const crole=OPP_ROLE[orole]||'';
+  return {k,i,client:clientName(k.clientId),crole,opp:k.opponent||'',orole,hallNo:hp[0]||'',floor:hp[1]||'',prevDec:(pv&&pv.decision)||s.decision||''};}
+ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s){flash('لم أجد الجلسة',true);return;}
+  const n=noteData(code,d,s);const rd=ro();
+  $('#panel').innerHTML=`<div class="toolbar"><h2>نوتة الحضور — ${esc(n.client)}</h2><button class="sec" data-act="close">إغلاق</button></div>
+  <div class="kv"><div><span>الرقم الآلي: </span>${autoLink(n.i.auto)}</div><div><span>القضية: </span>${esc(n.i.no||'')} — ${esc(n.i.type||'')} — ${esc(n.i.court||'')}</div><div><span>الموكل: </span>${esc(n.client)}${n.crole?' ('+esc(n.crole)+')':''}</div><div><span>الخصم: </span>${esc(n.opp)}${n.orole?' ('+esc(n.orole)+')':''}</div><div><span>الجلسة: </span>${esc(s.date)} ${esc(s.time||'')} — ${esc(s.type||'')} — الدور ${esc(n.floor)} القاعة ${esc(n.hallNo)}</div><div><span>القرار السابق: </span>${esc(n.prevDec)}</div></div>
+  <form class="grid" data-form="sesnote" data-code="${esc(code)}" data-deg="${deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(s.time||'')}">
+   <label>الأستاذ المحامي المُناب (اتركه فارغاً لكتابته باليد)<input name="noteLawyer" list="lawyersList" value="${esc(s.noteLawyer||'')}"${rd?' disabled':''}><datalist id="lawyersList">${data.staff.map(x=>`<option value="${esc(staffFull(x))}">`).join('')}</datalist></label>
+   <label style="grid-column:1/-1">الطلبات المطلوب إبداؤها في الجلسة<textarea name="note" rows="5"${rd?' disabled':''}>${esc(s.note||'')}</textarea></label>
+   <label style="grid-column:1/-1">مستجدات جلسة اليوم (اختياري — تُترك أسطر فارغة في الطباعة إن لم تُكتب)<textarea name="noteNews" rows="2"${rd?' disabled':''}>${esc(s.noteNews||'')}</textarea></label>
+   <label style="grid-column:1/-1">طلبات الجلسة القادمة (اختياري)<textarea name="noteNext" rows="2"${rd?' disabled':''}>${esc(s.noteNext||'')}</textarea></label>
+   <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">${rd?'':'<button class="primary" type="submit" name="act" value="save">حفظ</button><button class="primary" type="submit" name="act" value="print">🖨 حفظ وطباعة</button>'}<button class="sec" type="button" data-act="noteprint">🖨 طباعة فقط</button></div>
+  </form>${s.noteAt?`<div class="muted" style="font-size:12px;margin-top:6px">آخر تعديل للنوتة: ${esc(fmtAt(s.noteAt))} — ${esc(byName(s.noteBy)||'')}</div>`:''}`;
+  $('#overlay').classList.add('show');};
+async function saveNote(f,v){const code=f.dataset.code,deg=Number(f.dataset.deg),sid=f.dataset.sid,date=f.dataset.date,time=f.dataset.time;
+  const patch={note:String(v.note||'').trim(),noteLawyer:String(v.noteLawyer||'').trim(),noteNews:String(v.noteNews||'').trim(),noteNext:String(v.noteNext||'').trim(),noteAt:kwNow(),noteBy:myId||''};
+  return saveDeg(code,deg,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));if(ix<0)return false;Object.assign(arr[ix],patch);return {sessions:arr};});}
+let NOTE_ACT='save';document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-form=sesnote] button[type=submit]');if(b)NOTE_ACT=b.value;},true);
+FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='save';
+  const vals={note:f.note.value,noteLawyer:f.noteLawyer.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value};
+  if(!(await saveNote(f,vals)))return;flash('تم حفظ نوتة الحضور');
+  if(act==='print')printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,vals);
+  else{$('#overlay').classList.remove('show');renderQueued='force';setTimeout(render,300);}};
+ACT_H.noteprint=t=>{const f=t.closest('form');printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,{note:f.note.value,noteLawyer:f.noteLawyer.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value});};
+function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);
+  const dmy=String(s.date||'').split('-').reverse().join('-');const lines=(txt,cnt)=>txt?`<div class="nval nml">${esc(txt)}</div>`:`<div class="nlines">${'<div></div>'.repeat(cnt)}</div>`;
+  const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div></div></div>
+  <div class="ntitle">نوتة إنابة</div>
+  <div class="nline"><span>أنبنا عنا الأستاذ المحامي/ </span><span class="nval nfill">${esc(v.noteLawyer||'')}</span><span>المحترم</span></div>
+  <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
+  <table class="ntab">
+   <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}<span class="ncourt">${esc(n.i.court||'')}</span></td></tr>
+   <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
+   <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
+   <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span>&nbsp;&nbsp; ${esc(s.type||'')}&nbsp;&nbsp; الدور : ${esc(n.floor)}&nbsp;&nbsp; القاعة : ${esc(n.hallNo)}</td></tr>
+   <tr><th>القرار السابق :</th><td class="nval">${esc(n.prevDec)}</td></tr>
+  </table>
+  <div class="nsec">للتفضل بإبداء الطلبات الآتية</div>${lines(v.note,4)}
+  <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,3)}
+  <div class="nsec2">طلبات الجلسة القادمة :</div>${lines(v.noteNext,3)}
+  <div class="nthanks">وتفضلوا بقبول فائق الاحترام والتقدير</div>
+  <div class="nsign">مكتب نادية الرويعي للمحاماة</div></div>`;
+  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait'});}
+'''
 ROLL_JS=r'''
 // ===== طباعة رول الجلسات بشكل الورقة المعتمدة في المكتب =====
 // كل قضية في ثلاثة أسطر: الجلسة التالية / جلسة الرول (عريضة) / الجلسة السابقة، والجلسات مجمّعة حسب اليوم
@@ -88,7 +139,7 @@ function rollPrintHtml(list,from,to,extra){
   list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
     if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
     n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
-    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const role=k.role||'';const orole=OPP_ROLE[role]||'';
+    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=k.role||'';const role=OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=n%2?'rb':'';
     rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
@@ -329,7 +380,7 @@ ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير ك�
 FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 '''
-rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+"\nconst views={mine:mineView,")
+rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+"\nconst views={mine:mineView,")
 # قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
 supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
 supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")
@@ -380,6 +431,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+.nbtn{padding:2px 7px;font-size:15px;line-height:1.2}.nbtn.has{background:#fff4d6;border-color:#c9a24a}
 #orientWrap{position:fixed;inset:0;z-index:1000;background:rgba(20,25,35,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #orientWrap .obox{background:#fff;border-radius:16px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px;text-align:center}
 #orientWrap h3{margin:0;color:#1d1d1f}#orientWrap .orow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -433,6 +485,19 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .rtab tr.rday td{background:#bfbfbf!important;text-align:center;font-weight:700;font-size:10pt;border:1px solid #777;padding:1mm}
  .rtab tr.rt,.rtab tr.rcur,.rtab tr.rbt{page-break-inside:avoid}.rtab .nw{white-space:nowrap}
  .pdoc .rtab td:empty{padding:.4mm 1.2mm}
+ .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:13pt;line-height:1.55}
+ .nprint .nhdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-bottom:6mm}
+ .nprint .nhdr img{height:26mm;width:auto}.nprint .no1{color:#1f4e8c;font-weight:700;font-size:13pt}.nprint .no2{font-size:11pt;color:#333}
+ .nprint .ntitle{text-align:center;font-size:19pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:2mm;margin:2mm 0 6mm}
+ .nprint .nline{display:flex;gap:3mm;align-items:baseline;margin:2mm 0}.nprint .nfill{flex:1;border-bottom:1px dotted #777;min-height:7mm}
+ .nprint .nval{color:#4d7a12}.nprint .nauto{font-size:15pt;color:#1a6f80;letter-spacing:.3mm}
+ .nprint .ntab{width:100%;border-collapse:separate;border-spacing:0 2.2mm;margin:2mm 0 3mm;font-size:13pt!important}
+ .nprint .ntab th{border:0!important;width:38mm;background:#e8e8e8!important;border-radius:1.5mm;text-align:right;font-weight:400;padding:1.6mm 3mm;white-space:nowrap}
+ .nprint .ntab td{padding:1.6mm 4mm;border:0!important}.nprint .ncourt{float:left;margin-left:10mm}
+ .nprint .nsec{font-weight:400;text-decoration:underline;color:#4d7a12;margin:4mm 0 2mm}.nprint .nsec2{color:#4d7a12;margin:4mm 0 1mm}
+ .nprint .nml{white-space:pre-wrap;padding:0 4mm;min-height:12mm}
+ .nprint .nlines div{border-bottom:1px dotted #999;height:8mm}
+ .nprint .nthanks{text-align:center;margin:8mm 0 4mm;color:#4d7a12}.nprint .nsign{text-align:left;margin-left:20mm;color:#4d7a12;font-weight:700}
  @page{size:A4;margin:9mm 11mm}}
 
 /* شريط التمرير دائماً على الجهة اليمنى: الحاوية التي تتمرر تُضبط يسار-يمين، ومحتواها يبقى عربياً من اليمين */

@@ -375,7 +375,7 @@ function homeView(){
   const kpi=(cls,n,label,act)=>`<button class="kpi ${cls}" data-act="${act}" title="${KTIP[act]||''}"><span>${label}</span><b>${n}</b></button>`;
   const days={yesterday:dayStr(-1),today:t0,tomorrow:dayStr(1)};
   const daySes=allSessions().filter(x=>x.s.date===days[homeDay]).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
-  const sesList=daySes.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?clientName(k.clientId):'—')}</b><br><small>${esc(i.court||'')} — ${esc(x.s.type)} — ${esc(x.s.who)}</small></div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button><br><small>${esc(x.s.time)}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>';
+  const sesList=daySes.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?clientName(k.clientId):'—')}</b><br><small>${esc(i.court||'')} — ${esc(x.s.type)} — ${esc(x.s.who)}</small></div><div style="text-align:left">${noteBtn(x.code,x.d,x.s)} <button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button><br><small>${esc(x.s.time)}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>';
   const courts={}; for(const code in HEAR){const d=HEAR[code][HEAR[code].length-1];const c=d&&d.info&&d.info.court;if(c)courts[c]=(courts[c]||0)+1;}
   const cs=Object.entries(courts).sort((a,b)=>b[1]-a[1]).slice(0,10); const cmax=cs.length?cs[0][1]:1;
   const stats={}; data.cases.forEach(k=>{const s=k.status||'غير محدد';stats[s]=(stats[s]||0)+1;});
@@ -828,7 +828,7 @@ function showHear(code,onlyDeg){
   const k=caseOfCode(code); if(k) openCaseId=k.id;
   const degs=(HEAR[code]||[]).filter(d=>onlyDeg==null||d.deg===onlyDeg);
   const body=degs.map(d=>{const i=d.info||{};
-    const ses=(d.sessions||[]).map((s,ix)=>Object.assign({ix},s)).sort((a,b)=>sesKey(b).localeCompare(sesKey(a))).map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.time)}</td><td>${esc(s.who)}</td><td>${esc(s.type)}</td><td>${esc(s.decision)}</td><td>${esc(s.notes||'')}</td><td>${waBtn(code,s,d)} ${ro()||s.date>=today()||(d.info||{}).status==='منتهية'?'':`<button class="sec" data-act="roll" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(s.time||'')}">ترحيل</button>`} ${ro()||!isAdmin?'':`<button class="del" data-act="sesdel" data-code="${esc(code)}" data-deg="${d.deg}" data-ix="${s.ix}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}">حذف</button>`}</td></tr>`).join('')||empty(7);
+    const ses=(d.sessions||[]).map((s,ix)=>Object.assign({ix},s)).sort((a,b)=>sesKey(b).localeCompare(sesKey(a))).map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.time)}</td><td>${esc(s.who)}</td><td>${esc(s.type)}</td><td>${esc(s.decision)}</td><td>${esc(s.notes||'')}</td><td>${noteBtn(code,d,(d.sessions||[])[s.ix]||s)} ${waBtn(code,s,d)} ${ro()||s.date>=today()||(d.info||{}).status==='منتهية'?'':`<button class="sec" data-act="roll" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(s.time||'')}">ترحيل</button>`} ${ro()||!isAdmin?'':`<button class="del" data-act="sesdel" data-code="${esc(code)}" data-deg="${d.deg}" data-ix="${s.ix}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}">حذف</button>`}</td></tr>`).join('')||empty(7);
     return `<div class="deg"><div class="toolbar"><h3 style="margin:0">${esc(i.level||('درجة '+d.deg))}</h3>${ro()?'':`<div><button class="sec" data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button> <button class="sec" data-act="verdict" data-code="${esc(code)}" data-deg="${d.deg}">${d.verdict?'تعديل الحكم':'تسجيل الحكم'}</button></div>`}</div>
     <div class="kv"><div><span>المحكمة: </span>${esc(i.court||'')}</div><div><span>نوع القضية: </span>${esc(i.type||'')}</div><div><span>رقم القضية: </span>${esc(i.no||'')}</div><div><span>الرقم الآلي: </span>${autoLink(i.auto)}</div><div><span>الدور / القاعة: </span>${esc(i.hall||'')}</div><div><span>الحالة: </span>${esc(i.status||'')}</div><div><span>تاريخ الدرجة: </span>${esc(i.date||'')}</div><div><span>الانتهاء: </span>${esc(i.end||'')}</div></div>
     ${d.verdict?`<div class="verdict"><b>الحكم (${esc(d.verdict.date)}) — ${esc(d.verdict.result)}:</b> ${esc(d.verdict.text)}</div>`:''}
@@ -1221,7 +1221,7 @@ async function savePrint(title,inner,opt){
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
-  const orient=await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
+  const orient=opt.orient||await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
   setPageOrient(orient);
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
   // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
@@ -1928,7 +1928,7 @@ function rollPrintHtml(list,from,to,extra){
   list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
     if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
     n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
-    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const role=k.role||'';const orole=OPP_ROLE[role]||'';
+    const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=k.role||'';const role=OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=n%2?'rb':'';
     rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
@@ -1941,6 +1941,54 @@ function rollPrintHtml(list,from,to,extra){
   savePrint('رول الجلسات من '+from+' إلى '+to,rollPrintHtml(list,from,to,repCourt?('المحكمة: '+repCourt):''),{bare:true});};}
 ACT_H.rollprint=async t=>{const date=t.dataset.date||nextWorkDay();const rows=rollRows(date);if(!rows.length){flash('لا توجد جلسات يوم '+date,true);return;}
   await savePrint('رول جلسات '+wday(date)+' '+date,rollPrintHtml(rows,date,date),{bare:true});};
+
+// ===== نوتة الحضور (الإنابة) لكل جلسة: تُحفظ مع الجلسة وتُطبع في صفحة A4 واحدة =====
+function findSes(code,deg,sid,date,time){const d=(HEAR[code]||[]).find(x=>x.deg===deg);if(!d)return {};const s=(d.sessions||[]).find(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));return {d,s};}
+function noteBtn(code,d,s){const has=!!(s&&(s.note||s.noteLawyer));return `<button class="sec nbtn${has?' has':''}" data-act="sesnote" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'نوتة الحضور (مكتوبة)':'نوتة الحضور'}">📝</button>`;}
+function noteData(code,d,s){const k=caseOfCode(code)||{};const i=d.info||{};const ss=(d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.indexOf(s);const pv=ix>0?ss[ix-1]:null;
+  const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=k.role||'';const crole=OPP_ROLE[orole]||'';
+  return {k,i,client:clientName(k.clientId),crole,opp:k.opponent||'',orole,hallNo:hp[0]||'',floor:hp[1]||'',prevDec:(pv&&pv.decision)||s.decision||''};}
+ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s){flash('لم أجد الجلسة',true);return;}
+  const n=noteData(code,d,s);const rd=ro();
+  $('#panel').innerHTML=`<div class="toolbar"><h2>نوتة الحضور — ${esc(n.client)}</h2><button class="sec" data-act="close">إغلاق</button></div>
+  <div class="kv"><div><span>الرقم الآلي: </span>${autoLink(n.i.auto)}</div><div><span>القضية: </span>${esc(n.i.no||'')} — ${esc(n.i.type||'')} — ${esc(n.i.court||'')}</div><div><span>الموكل: </span>${esc(n.client)}${n.crole?' ('+esc(n.crole)+')':''}</div><div><span>الخصم: </span>${esc(n.opp)}${n.orole?' ('+esc(n.orole)+')':''}</div><div><span>الجلسة: </span>${esc(s.date)} ${esc(s.time||'')} — ${esc(s.type||'')} — الدور ${esc(n.floor)} القاعة ${esc(n.hallNo)}</div><div><span>القرار السابق: </span>${esc(n.prevDec)}</div></div>
+  <form class="grid" data-form="sesnote" data-code="${esc(code)}" data-deg="${deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(s.time||'')}">
+   <label>الأستاذ المحامي المُناب (اتركه فارغاً لكتابته باليد)<input name="noteLawyer" list="lawyersList" value="${esc(s.noteLawyer||'')}"${rd?' disabled':''}><datalist id="lawyersList">${data.staff.map(x=>`<option value="${esc(staffFull(x))}">`).join('')}</datalist></label>
+   <label style="grid-column:1/-1">الطلبات المطلوب إبداؤها في الجلسة<textarea name="note" rows="5"${rd?' disabled':''}>${esc(s.note||'')}</textarea></label>
+   <label style="grid-column:1/-1">مستجدات جلسة اليوم (اختياري — تُترك أسطر فارغة في الطباعة إن لم تُكتب)<textarea name="noteNews" rows="2"${rd?' disabled':''}>${esc(s.noteNews||'')}</textarea></label>
+   <label style="grid-column:1/-1">طلبات الجلسة القادمة (اختياري)<textarea name="noteNext" rows="2"${rd?' disabled':''}>${esc(s.noteNext||'')}</textarea></label>
+   <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">${rd?'':'<button class="primary" type="submit" name="act" value="save">حفظ</button><button class="primary" type="submit" name="act" value="print">🖨 حفظ وطباعة</button>'}<button class="sec" type="button" data-act="noteprint">🖨 طباعة فقط</button></div>
+  </form>${s.noteAt?`<div class="muted" style="font-size:12px;margin-top:6px">آخر تعديل للنوتة: ${esc(fmtAt(s.noteAt))} — ${esc(byName(s.noteBy)||'')}</div>`:''}`;
+  $('#overlay').classList.add('show');};
+async function saveNote(f,v){const code=f.dataset.code,deg=Number(f.dataset.deg),sid=f.dataset.sid,date=f.dataset.date,time=f.dataset.time;
+  const patch={note:String(v.note||'').trim(),noteLawyer:String(v.noteLawyer||'').trim(),noteNews:String(v.noteNews||'').trim(),noteNext:String(v.noteNext||'').trim(),noteAt:kwNow(),noteBy:myId||''};
+  return saveDeg(code,deg,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));if(ix<0)return false;Object.assign(arr[ix],patch);return {sessions:arr};});}
+let NOTE_ACT='save';document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-form=sesnote] button[type=submit]');if(b)NOTE_ACT=b.value;},true);
+FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='save';
+  const vals={note:f.note.value,noteLawyer:f.noteLawyer.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value};
+  if(!(await saveNote(f,vals)))return;flash('تم حفظ نوتة الحضور');
+  if(act==='print')printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,vals);
+  else{$('#overlay').classList.remove('show');renderQueued='force';setTimeout(render,300);}};
+ACT_H.noteprint=t=>{const f=t.closest('form');printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,{note:f.note.value,noteLawyer:f.noteLawyer.value,noteNews:f.noteNews.value,noteNext:f.noteNext.value});};
+function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);
+  const dmy=String(s.date||'').split('-').reverse().join('-');const lines=(txt,cnt)=>txt?`<div class="nval nml">${esc(txt)}</div>`:`<div class="nlines">${'<div></div>'.repeat(cnt)}</div>`;
+  const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><img src="icons/logo.png?v=2" alt=""><div></div></div>
+  <div class="ntitle">نوتة إنابة</div>
+  <div class="nline"><span>أنبنا عنا الأستاذ المحامي/ </span><span class="nval nfill">${esc(v.noteLawyer||'')}</span><span>المحترم</span></div>
+  <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
+  <table class="ntab">
+   <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}<span class="ncourt">${esc(n.i.court||'')}</span></td></tr>
+   <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
+   <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
+   <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span>&nbsp;&nbsp; ${esc(s.type||'')}&nbsp;&nbsp; الدور : ${esc(n.floor)}&nbsp;&nbsp; القاعة : ${esc(n.hallNo)}</td></tr>
+   <tr><th>القرار السابق :</th><td class="nval">${esc(n.prevDec)}</td></tr>
+  </table>
+  <div class="nsec">للتفضل بإبداء الطلبات الآتية</div>${lines(v.note,4)}
+  <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,3)}
+  <div class="nsec2">طلبات الجلسة القادمة :</div>${lines(v.noteNext,3)}
+  <div class="nthanks">وتفضلوا بقبول فائق الاحترام والتقدير</div>
+  <div class="nsign">مكتب نادية الرويعي للمحاماة</div></div>`;
+  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait'});}
 
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
@@ -2120,5 +2168,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='5a84b0a9cd';try{document.getElementById('appVer').textContent='الإصدار: 0.0011';}catch(e){}
+APP_V='decedef128';try{document.getElementById('appVer').textContent='الإصدار: 0.0013';}catch(e){}
 bootAuth();
