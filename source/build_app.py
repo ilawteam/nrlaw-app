@@ -76,6 +76,13 @@ rep("ACT_H.backup=async()=>{","// قراءة كل صفوف جدول على دف�
 rep("<p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) في ملف JSON واحد.","<p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) ومعها سجل الحركات كاملاً وإقرارات السرية، في ملف JSON واحد. السجل والإقرارات للأرشفة فقط ولا يغيّرهما الاسترجاع.")
 rep('<button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button><br><small>${esc(x.s.time)}</small>','${noteBtn(x.code,x.d,x.s)} <button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button><br><small>${esc(x.s.time)}</small>')
 rep('<td>${waBtn(code,s,d)} ${ro()','<td>${noteBtn(code,d,(d.sessions||[])[s.ix]||s)} ${waBtn(code,s,d)} ${ro()')
+rep("function cleanForPrint(el){\n  const c=el.cloneNode(true);",
+ "function cleanForPrint(el){\n  const c=el.cloneNode(true);\n"
+ "  // أزرار تحمل بيانات (كود القضية...) تتحول إلى نص بدل حذفها، وروابط واتساب والتذكير تُحذف\n"
+ "  c.querySelectorAll('a.walink,[data-act=remind],[data-act=wa]').forEach(x=>x.remove());\n"
+ "  c.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(/^[\\d٠-٩][\\d٠-٩\\-\\/ ]*$/.test(t)||['opencase','hear','openclient','opentask'].includes(b.dataset.act)){const sp=document.createElement('span');sp.textContent=t;b.replaceWith(sp);}});\n"
+ "  c.querySelectorAll('a').forEach(a=>{a.textContent=a.textContent.replace(/\\s*↗/g,'');});\n"
+ "  c.querySelectorAll('th,td').forEach(x=>{x.style.width='';x.style.minWidth='';x.style.maxWidth='';x.removeAttribute('width');const t=x.textContent.trim();if(t.length<=24&&/^[\\d\\s:\\/\\-().APMapm]+$/.test(t))x.style.whiteSpace='nowrap';});")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 

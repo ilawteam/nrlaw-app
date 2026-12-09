@@ -1205,6 +1205,11 @@ function printDoc(title,inner){
 }
 function cleanForPrint(el){
   const c=el.cloneNode(true);
+  // أزرار تحمل بيانات (كود القضية...) تتحول إلى نص بدل حذفها، وروابط واتساب والتذكير تُحذف
+  c.querySelectorAll('a.walink,[data-act=remind],[data-act=wa]').forEach(x=>x.remove());
+  c.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(/^[\d٠-٩][\d٠-٩\-\/ ]*$/.test(t)||['opencase','hear','openclient','opentask'].includes(b.dataset.act)){const sp=document.createElement('span');sp.textContent=t;b.replaceWith(sp);}});
+  c.querySelectorAll('a').forEach(a=>{a.textContent=a.textContent.replace(/\s*↗/g,'');});
+  c.querySelectorAll('th,td').forEach(x=>{x.style.width='';x.style.minWidth='';x.style.maxWidth='';x.removeAttribute('width');const t=x.textContent.trim();if(t.length<=24&&/^[\d\s:\/\-().APMapm]+$/.test(t))x.style.whiteSpace='nowrap';});
   c.querySelectorAll('button,form,input,textarea,.seg,.noprint,datalist,script,.note').forEach(x=>{if(x.tagName==='INPUT'&&x.type!=='hidden'&&x.closest('label')&&!x.closest('thead')&&!x.closest('form')){const s=document.createElement('span');s.textContent=x.value;x.replaceWith(s);}else x.remove();});
   c.querySelectorAll('select').forEach(sel=>{if(sel.closest('thead')){sel.remove();return;}const s=document.createElement('span');s.textContent=sel.selectedOptions[0]?sel.selectedOptions[0].text:'';sel.replaceWith(s);});
   c.querySelectorAll('thead tr').forEach(tr=>{if(!tr.textContent.trim())tr.remove();});
@@ -2164,5 +2169,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='70a67e9259';try{document.getElementById('appVer').textContent='الإصدار: 0.0026';}catch(e){}
+APP_V='08009a7dd4';try{document.getElementById('appVer').textContent='الإصدار: 0.0028';}catch(e){}
 bootAuth();
