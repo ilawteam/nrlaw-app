@@ -1137,8 +1137,8 @@ ACT_H.repprint=()=>{
   if(repTab==='casesr'&&repStatus) f.push('الحالة: '+repStatus);
   if(repTab==='clientr'&&repClient) f.push('الموكل: '+clientName(repClient));
   const [head,...rows]=REP_ROWS;
-  const inner=(f.length?`<div class="kv">${f.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:'')+`<div class="muted" style="margin-bottom:6px">عدد السجلات: ${rows.length}</div><table><thead><tr><th>#</th>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length+1}">لا توجد بيانات</td></tr>`}</tbody></table>`;
-  savePrint(title+(f.length?' — '+f[0].replace('الفترة: ',''):''),inner);
+  const inner=(f.length?`<div class="pfil">${f.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+`<table><thead><tr><th>#</th>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${head.length+1}">لا توجد بيانات</td></tr>`}</tbody></table>`;
+  savePrint(title,inner,{count:rows.length});
 };
 ACT_H.reptab=t=>{repTab=t.dataset.v;renderQueued='force';render();};
 function repBody(){
@@ -1222,12 +1222,16 @@ async function savePrint(title,inner,opt){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
   opt=opt||{};
-  a.innerHTML=opt.bare?`<div class="pdoc">${inner}${opt.noFtr?'':`<div class="ftr">تاريخ الطباعة: ${esc(stamp)} — مكتب المحامية نادية الرويعي</div>`}</div>`:`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
+  // تنسيق موحّد لكل صفحات الطباعة: ترويسة المكتب (الاسم يميناً، الشعار والعنوان في الوسط، التاريخ يساراً)
+  // والصفحات المتعددة تُلف بجدول يكرر هامشاً علوياً وسفلياً في كل صفحة (بدل ترويسة المتصفح)
+  const head=opt.bare?'':`<div class="phdr"><div class="pr"><div class="po1">مكتب المحامية نادية الرويعي</div><div class="po2">للمحاماة والاستشارات القانونية</div>${opt.sub?`<div class="psub">${esc(opt.sub)}</div>`:''}</div><div class="pc"><img src="icons/logo.png?v=2" alt=""><div class="pt">${esc(title)}</div></div><div class="pl"><div>${esc(fmtAt(kwNow()))}</div>${opt.count!=null?`<div class="pn">العدد : ${esc(String(opt.count))}</div>`:''}</div></div>`;
+  const single=!!opt.noFtr;
+  a.innerHTML=single?`<div class="pdoc">${head}${inner}</div>`:`<div class="pdoc"><table class="pwrap"><thead><tr><td><div class="prun"><span>مكتب المحامية نادية الرويعي</span><span>${esc(title)}</span></div></td></tr></thead><tbody><tr><td>${head}${inner}</td></tr></tbody><tfoot><tr><td><div class="pfoot">مكتب المحامية نادية الرويعي — المحاماة والاستشارات القانونية</div></td></tr></tfoot></table></div>`;
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
   const orient=opt.orient||await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
-  setPageOrient(orient,opt.noHdr||false);
+  setPageOrient(orient,opt.noHdr||(orient==='landscape'?'0 10mm':'0 12mm'));
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
   // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
   const done=()=>{document.body.classList.remove('printing');setPageOrient('portrait');};
@@ -1937,7 +1941,7 @@ function rollPrintHtml(list,from,to,extra){
     const band=n%2?'rb':'';
     rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
-  return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl">العدد : ${n}</div></div>
+  return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl"><div>العدد : ${n}</div><div class="rdt">${esc(fmtAt(kwNow()))}</div></div></div>
   <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
 }
 {const _rp=ACT_H.repprint;ACT_H.repprint=()=>{if(repTab!=='roll')return _rp();
@@ -2169,5 +2173,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='7be2885975';try{document.getElementById('appVer').textContent='الإصدار: 0.0029';}catch(e){}
+APP_V='c58374604d';try{document.getElementById('appVer').textContent='الإصدار: 0.0030';}catch(e){}
 bootAuth();

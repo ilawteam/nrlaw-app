@@ -37,12 +37,16 @@ js=js[:i]+"""async function savePrint(title,inner,opt){
   let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
   const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
   opt=opt||{};
-  a.innerHTML=opt.bare?`<div class="pdoc">${inner}${opt.noFtr?'':`<div class="ftr">تاريخ الطباعة: ${esc(stamp)} — مكتب المحامية نادية الرويعي</div>`}</div>`:`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
+  // تنسيق موحّد لكل صفحات الطباعة: ترويسة المكتب (الاسم يميناً، الشعار والعنوان في الوسط، التاريخ يساراً)
+  // والصفحات المتعددة تُلف بجدول يكرر هامشاً علوياً وسفلياً في كل صفحة (بدل ترويسة المتصفح)
+  const head=opt.bare?'':`<div class="phdr"><div class="pr"><div class="po1">مكتب المحامية نادية الرويعي</div><div class="po2">للمحاماة والاستشارات القانونية</div>${opt.sub?`<div class="psub">${esc(opt.sub)}</div>`:''}</div><div class="pc"><img src="icons/logo.png?v=2" alt=""><div class="pt">${esc(title)}</div></div><div class="pl"><div>${esc(fmtAt(kwNow()))}</div>${opt.count!=null?`<div class="pn">العدد : ${esc(String(opt.count))}</div>`:''}</div></div>`;
+  const single=!!opt.noFtr;
+  a.innerHTML=single?`<div class="pdoc">${head}${inner}</div>`:`<div class="pdoc"><table class="pwrap"><thead><tr><td><div class="prun"><span>مكتب المحامية نادية الرويعي</span><span>${esc(title)}</span></div></td></tr></thead><tbody><tr><td>${head}${inner}</td></tr></tbody><tfoot><tr><td><div class="pfoot">مكتب المحامية نادية الرويعي — المحاماة والاستشارات القانونية</div></td></tr></tfoot></table></div>`;
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
   const orient=opt.orient||await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
-  setPageOrient(orient,opt.noHdr||false);
+  setPageOrient(orient,opt.noHdr||(orient==='landscape'?'0 10mm':'0 12mm'));
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
   // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
   const done=()=>{document.body.classList.remove('printing');setPageOrient('portrait');};
@@ -83,6 +87,9 @@ rep("function cleanForPrint(el){\n  const c=el.cloneNode(true);",
  "  c.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(/^[\\d٠-٩][\\d٠-٩\\-\\/ ]*$/.test(t)||['opencase','hear','openclient','opentask'].includes(b.dataset.act)){const sp=document.createElement('span');sp.textContent=t;b.replaceWith(sp);}});\n"
  "  c.querySelectorAll('a').forEach(a=>{a.textContent=a.textContent.replace(/\\s*↗/g,'');});\n"
  "  c.querySelectorAll('th,td').forEach(x=>{x.style.width='';x.style.minWidth='';x.style.maxWidth='';x.removeAttribute('width');const t=x.textContent.trim();if(t.length<=24&&/^[\\d\\s:\\/\\-().APMapm]+$/.test(t))x.style.whiteSpace='nowrap';});")
+rep("const inner=(f.length?`<div class=\"kv\">${f.map(x=>`<div>${esc(x)}</div>`).join('')}</div>`:'')+`<div class=\"muted\" style=\"margin-bottom:6px\">عدد السجلات: ${rows.length}</div><table>",
+    "const inner=(f.length?`<div class=\"pfil\">${f.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:'')+`<table>")
+rep("savePrint(title+(f.length?' — '+f[0].replace('الفترة: ',''):''),inner);","savePrint(title,inner,{count:rows.length});")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
@@ -146,7 +153,7 @@ function rollPrintHtml(list,from,to,extra){
     const band=n%2?'rb':'';
     rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
-  return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl">العدد : ${n}</div></div>
+  return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl"><div>العدد : ${n}</div><div class="rdt">${esc(fmtAt(kwNow()))}</div></div></div>
   <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
 }
 {const _rp=ACT_H.repprint;ACT_H.repprint=()=>{if(repTab!=='roll')return _rp();
@@ -460,7 +467,26 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc .ftr{margin-top:12px;border-top:1px solid #ccc;padding-top:4px;color:#777;font-size:9pt;text-align:center}
  .pdoc button,.pdoc .noprint,.pdoc a.walink,.pdoc select,.pdoc input{display:none!important}
  .pdoc a{color:#111;text-decoration:none;border:0}.pdoc table{table-layout:auto;font-size:9.5pt;word-break:normal;overflow-wrap:break-word}.pdoc td .muted{white-space:nowrap}
- .pdoc th:empty,.pdoc td:empty{padding:0;border-left:0;border-right:0}}
+ .pdoc th:empty,.pdoc td:empty{padding:0;border-left:0;border-right:0}
+ /* ===== التنسيق الموحّد لصفحات الطباعة ===== */
+ .pdoc .phdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;border-bottom:2px solid #b8963e;padding-bottom:2mm;margin-bottom:3.5mm}
+ .pdoc .phdr .po1{color:#1f4e8c;font-weight:700;font-size:12.5pt}.pdoc .phdr .po2{font-size:9.5pt;color:#444}.pdoc .phdr .psub{font-size:9.5pt;color:#333;margin-top:1mm}
+ .pdoc .phdr .pc{text-align:center}.pdoc .phdr .pc img{height:17mm;width:auto;display:block;margin:0 auto}
+ .pdoc .phdr .pt{display:inline-block;margin-top:1mm;border:1px solid #333;border-radius:3mm;padding:.6mm 7mm;font-size:13.5pt;font-weight:700;color:#111}
+ .pdoc .phdr .pl{text-align:left;font-size:9pt;color:#333}.pdoc .phdr .pl>div:first-child{direction:ltr}.pdoc .phdr .pn{font-size:11.5pt;font-weight:700;color:#111;margin-top:2mm}
+ .pdoc .pwrap{width:100%;border-collapse:collapse;margin:0!important;font-size:inherit!important}
+ .pdoc .pwrap>thead>tr>td,.pdoc .pwrap>tbody>tr>td,.pdoc .pwrap>tfoot>tr>td{border:0!important;padding:0!important;background:none!important}
+ .pdoc .pwrap>tbody>tr{page-break-inside:auto!important}
+ .pdoc .prun{display:flex;justify-content:space-between;padding:7mm 0 2mm;font-size:7.5pt;color:#999}
+ .pdoc .pfoot{border-top:1px solid #ddd;margin-top:2mm;padding:1.5mm 0 7mm;font-size:7.5pt;color:#999;text-align:center}
+ .pdoc .pfil{display:flex;flex-wrap:wrap;gap:2mm;margin:0 0 3mm}.pdoc .pfil span{background:#f3f3f3;border:1px solid #ddd;border-radius:2mm;padding:.6mm 3mm;font-size:9.5pt}
+ .pdoc h2{color:#1f4e8c!important;border-right:3px solid #b8963e;padding-right:2mm;font-size:12.5pt}
+ .pdoc .kv{background:#f7f7f7;border:1px solid #e2e2e2;border-radius:2mm;padding:2mm 3mm}
+ .pdoc table:not(.pwrap):not(.rtab):not(.ntab):not(.acksig) th{background:#e4e4e4!important;border:1px solid #888;font-weight:700;color:#111;white-space:nowrap;padding:1.4mm 1.6mm}
+ .pdoc table:not(.pwrap):not(.rtab):not(.ntab):not(.acksig) td{border:1px solid #aaa;padding:1.2mm 1.6mm}
+ .pdoc table:not(.pwrap):not(.rtab):not(.ntab):not(.acksig)>tbody>tr:nth-child(even)>td{background:#f5f5f5}
+ .pdoc .rhdr .rl .rdt{font-size:8.5pt;font-weight:400;color:#333;direction:ltr;margin-top:1mm}
+ .pdoc .ftr{display:none}}
 
 @media print{html>*:not(body),body.printing>*{display:none!important}body.printing ~ *{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff;margin:0}
  .ackprint{font-size:10.5pt;line-height:1.36;color:#000}
