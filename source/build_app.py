@@ -97,9 +97,27 @@ rep("const inner=(f.length?`<div class=\"kv\">${f.map(x=>`<div>${esc(x)}</div>`)
 rep("savePrint(title+(f.length?' — '+f[0].replace('الفترة: ',''):''),inner);","savePrint(title,inner,{count:rows.length});")
 rep('  <div class="muted" style="margin:10px 0">كل الجلسات محفوظة في القاعدة المشتركة','  <div class="muted noprint" style="margin:10px 0">كل الجلسات محفوظة في القاعدة المشتركة')
 rep('  return `<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))}','  return `<div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))}')
+rep("  if(a==='addcasefor'){$('#overlay').classList.remove('show');","  if(a==='addcasefor'){saveBack();$('#overlay').classList.remove('show');")
+rep("  if(a==='showcases'){$('#overlay').classList.remove('show');","  if(a==='showcases'){saveBack();$('#overlay').classList.remove('show');")
+rep("${c?'<button class=\"sec\" data-act=\"allcases\">كل القضايا</button> ':''}","${c?'<button class=\"sec\" data-act=\"goback\">✕ إغلاق</button> <button class=\"sec\" data-act=\"allcases\">كل القضايا</button> ':''}")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
+BACK_JS=r'''
+// ===== زر «إغلاق» للرجوع إلى الصفحة السابقة كما كانت (مع النافذة المفتوحة إن وُجدت) =====
+let BACK=null;
+function saveBack(){const ov=document.getElementById('overlay'),p=document.getElementById('panel');let frag=null;
+  if(ov&&ov.classList.contains('show')&&p.firstChild){frag=document.createDocumentFragment();while(p.firstChild)frag.appendChild(p.firstChild);}
+  BACK={tab,caseClient,scroll:window.scrollY,frag,pscroll:ov?ov.scrollTop:0};}
+ACT_H.goback=()=>{const b=BACK;BACK=null;if(!b){caseClient='';renderQueued='force';render();return;}
+  tab=b.tab;caseClient=b.caseClient;renderQueued='force';render();setTimeout(()=>window.scrollTo(0,b.scroll||0),30);
+  if(b.frag){const ov=$('#overlay'),p=$('#panel');p.innerHTML='';p.appendChild(b.frag);ov.classList.add('show');setTimeout(()=>{ov.scrollTop=b.pscroll||0;},30);}};
+// كل نافذة منبثقة لها زر إغلاق: إن لم يكن فيها زر، يُضاف تلقائياً في أعلاها
+new MutationObserver(()=>{const p=document.getElementById('panel');if(!p||!p.firstElementChild||p.querySelector('[data-act=close]'))return;
+  const b=document.createElement('button');b.className='sec';b.dataset.act='close';b.textContent='✕ إغلاق';
+  const tb=p.querySelector('.toolbar');if(tb){const d=tb.querySelector(':scope > div:last-child');(d&&d!==tb.firstElementChild?d:tb).appendChild(b);}else{const w=document.createElement('div');w.className='toolbar';w.style.justifyContent='flex-end';w.appendChild(b);p.prepend(w);}
+}).observe(document.getElementById('panel')||document.body,{childList:true});
+'''
 NOTE_JS=r'''
 // ===== نوتة الحضور (الإنابة) لكل جلسة: تُحفظ مع الجلسة وتُطبع في صفحة A4 واحدة =====
 function findSes(code,deg,sid,date,time){const d=(HEAR[code]||[]).find(x=>x.deg===deg);if(!d)return {};const s=(d.sessions||[]).find(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));return {d,s};}
@@ -397,7 +415,7 @@ ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير ك�
 FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 '''
-rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+"\nconst views={mine:mineView,")
+rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+BACK_JS+"\nconst views={mine:mineView,")
 # قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
 supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
 supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")

@@ -655,7 +655,7 @@ function caseRowsHtml(){
 function casesView(){
   const fi=k=>`<input class="kf" data-k="${k}" value="${esc(caseFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
   const c=caseClient?clientMap[caseClient]:null;
-  return `<div class="card"><div class="toolbar"><h2>${c?`قضايا الموكل — ${esc(clientCode(c))} ${esc(c.name)}`:`القضايا (${data.cases.length})`}</h2><div>${c?'<button class="sec" data-act="allcases">كل القضايا</button> ':''}${canWrite&&db?`<button class="primary" data-act="newcase">+ إضافة قضية</button>`:''}</div></div>
+  return `<div class="card"><div class="toolbar"><h2>${c?`قضايا الموكل — ${esc(clientCode(c))} ${esc(c.name)}`:`القضايا (${data.cases.length})`}</h2><div>${c?'<button class="sec" data-act="goback">✕ إغلاق</button> <button class="sec" data-act="allcases">كل القضايا</button> ':''}${canWrite&&db?`<button class="primary" data-act="newcase">+ إضافة قضية</button>`:''}</div></div>
   <div class="tablewrap"><table><thead><tr><th></th><th>كود القضية</th><th>رقم الملف</th><th>الخصوم</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th></tr>
   <tr><th></th><th>${fi('code')}</th><th>${fi('file')}</th><th>${fi('opp')}</th><th>${fi('subj')}</th><th><select class="kf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(CASE_STATUS,caseFilter.status)}</select></th><th></th><th></th><th></th><th></th></tr></thead><tbody id="caseBody">${caseRowsHtml()}</tbody></table></div></div>`;
 }
@@ -2000,6 +2000,20 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   <div class="nsign">مكتب نادية الرويعي للمحاماة</div></div>`;
   savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',margin:'8mm 14mm 10mm',noFtr:true});}
 
+// ===== زر «إغلاق» للرجوع إلى الصفحة السابقة كما كانت (مع النافذة المفتوحة إن وُجدت) =====
+let BACK=null;
+function saveBack(){const ov=document.getElementById('overlay'),p=document.getElementById('panel');let frag=null;
+  if(ov&&ov.classList.contains('show')&&p.firstChild){frag=document.createDocumentFragment();while(p.firstChild)frag.appendChild(p.firstChild);}
+  BACK={tab,caseClient,scroll:window.scrollY,frag,pscroll:ov?ov.scrollTop:0};}
+ACT_H.goback=()=>{const b=BACK;BACK=null;if(!b){caseClient='';renderQueued='force';render();return;}
+  tab=b.tab;caseClient=b.caseClient;renderQueued='force';render();setTimeout(()=>window.scrollTo(0,b.scroll||0),30);
+  if(b.frag){const ov=$('#overlay'),p=$('#panel');p.innerHTML='';p.appendChild(b.frag);ov.classList.add('show');setTimeout(()=>{ov.scrollTop=b.pscroll||0;},30);}};
+// كل نافذة منبثقة لها زر إغلاق: إن لم يكن فيها زر، يُضاف تلقائياً في أعلاها
+new MutationObserver(()=>{const p=document.getElementById('panel');if(!p||!p.firstElementChild||p.querySelector('[data-act=close]'))return;
+  const b=document.createElement('button');b.className='sec';b.dataset.act='close';b.textContent='✕ إغلاق';
+  const tb=p.querySelector('.toolbar');if(tb){const d=tb.querySelector(':scope > div:last-child');(d&&d!==tb.firstElementChild?d:tb).appendChild(b);}else{const w=document.createElement('div');w.className='toolbar';w.style.justifyContent='flex-end';w.appendChild(b);p.prepend(w);}
+}).observe(document.getElementById('panel')||document.body,{childList:true});
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2056,12 +2070,12 @@ document.addEventListener('click',async e=>{
   if(a==='ckind'){showClientKind(t.dataset.v);return;}
   if(a==='poa'){showPoa(t.dataset.id);return;}
   if(a==='poadel'){if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const c=clientMap[t.dataset.id];const item=(c.poa||[])[Number(t.dataset.i)];const res=await withLock('clients',async()=>{const cur=await getFresh('clients',c.id,live.clients[c.id]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return 'gone';cur.poa.splice(ix,1);return saveClient(c.id,Object.assign(cur,{by:myId||'',at:kwNow()}));});if(res==='gone'){flash('تغيّرت البيانات، أعد المحاولة',true);showPoa(c.id);return;}if(res){setTimeout(()=>showPoa(c.id),400);}return;}
-  if(a==='addcasefor'){$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();window.scrollTo(0,0);return;}
+  if(a==='addcasefor'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();window.scrollTo(0,0);return;}
   if(a==='editstaff'){editStaff(t.dataset.id);return;}
   if(a==='stab'){showStaffTab(t.dataset.v);return;}
   if(a==='lrowadd'){const key=t.dataset.list;const L=LISTS.find(l=>l[0]===key);const w=document.querySelector('#panel [data-list="'+key+'"]');w.insertAdjacentHTML('beforeend',listRows(key,L[2],[{}]));return;}
   if(a==='lrowdel'){t.closest('.lrow').remove();return;}
-  if(a==='showcases'){$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();return;}
+  if(a==='showcases'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();return;}
   if(a==='allcases'){caseClient='';renderQueued='force';render();return;}
   if(a==='toggle'){const x=data.tasks.find(x=>x.id===t.dataset.id);if(x){t.disabled=true;await write('tasks',x.id,Object.assign({},x,{status:x.status==='منجز'?'مفتوح':'منجز',doneAt:x.status==='منجز'?'':kwNow()}));}return;}
   if(a==='skipmig'){try{localStorage.setItem(MIGRATED_KEY,'skip');}catch(e){}renderQueued='force';render();return;}
@@ -2178,5 +2192,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='34bd4a1ece';try{document.getElementById('appVer').textContent='الإصدار: 0.0037';}catch(e){}
+APP_V='7decd5d590';try{document.getElementById('appVer').textContent='الإصدار: 0.0038';}catch(e){}
 bootAuth();
