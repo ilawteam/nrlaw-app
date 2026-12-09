@@ -41,21 +41,25 @@ js=js[:i]+"""async function savePrint(title,inner,opt){
   // والصفحات المتعددة تُلف بجدول يكرر هامشاً علوياً وسفلياً في كل صفحة (بدل ترويسة المتصفح)
   const head=opt.bare?'':`<div class="phdr"><div class="pr"><div class="po1">مكتب المحامية نادية الرويعي</div><div class="po2">للمحاماة والاستشارات القانونية</div>${opt.sub?`<div class="psub">${esc(opt.sub)}</div>`:''}</div><div class="pc"><img src="icons/logo.png?v=2" alt=""><div class="pt">${esc(title)}</div></div><div class="pl"><div>${esc(fmtAt(kwNow()))}</div>${opt.count!=null?`<div class="pn">العدد : ${esc(String(opt.count))}</div>`:''}</div></div>`;
   const single=!!opt.noFtr;
-  a.innerHTML=single?`<div class="pdoc">${head}${inner}</div>`:`<div class="pdoc"><table class="pwrap"><thead><tr><td><div class="prun"><span>مكتب المحامية نادية الرويعي</span><span>${esc(title)}</span></div></td></tr></thead><tbody><tr><td>${head}${inner}</td></tr></tbody><tfoot><tr><td><div class="pfoot">مكتب المحامية نادية الرويعي — المحاماة والاستشارات القانونية</div></td></tr></tfoot></table></div>`;
+  a.innerHTML=`<div class="pdoc">${head}${inner}</div>`;
   a.querySelectorAll('.pdoc table:not(.pwrap) td').forEach(x=>{const t=x.textContent.trim();if(t.length<=24&&/^[\\d\\s:\\/\\-().APMapm]+$/.test(t))x.style.whiteSpace='nowrap';});
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
   const orient=opt.orient||await pickOrient(title,suggest,cols);if(!orient){a.innerHTML='';return;}
-  setPageOrient(orient,opt.noHdr||(orient==='landscape'?'0 10mm':'0 12mm'));
+  setPageOrient(orient,{margin:opt.margin,run:single?'':title});
   document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title+' — '+(orient==='landscape'?'أفقي':'عمودي')});}catch(e){}
   // التنظيف بعد إغلاق نافذة الطباعة (afterprint)؛ مهم للآيفون لأن الطباعة فيه لا توقف الصفحة
   const done=()=>{document.body.classList.remove('printing');setPageOrient('portrait');};
   window.addEventListener('afterprint',done,{once:true});
   setTimeout(()=>{window.print();setTimeout(done,20000);},150);
 }
-function setPageOrient(o,noBrowserHdr){document.body.classList.toggle('p-land',o==='landscape');let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
-  st.textContent=noBrowserHdr?'@media print{@page{size:A4 '+o+';margin:0}body.printing #printArea{padding:'+(typeof noBrowserHdr==='string'?noBrowserHdr:'12mm 14mm')+'}}':(o==='landscape'?'@media print{@page{size:A4 landscape;margin:8mm 10mm}}':'@media print{@page{size:A4 portrait;margin:9mm 11mm}}');}
+function setPageOrient(o,cfg){document.body.classList.toggle('p-land',o==='landscape');let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
+  // ترقيم الصفحات (1 / 6) أسفل كل صفحة، واسم المكتب والتقرير أعلى كل صفحة، عبر هوامش @page (تُلغي ترويسة المتصفح)
+  cfg=cfg||{};const m=cfg.margin||(o==='landscape'?'10mm 10mm 12mm':'12mm 12mm 13mm');const q=x=>'"'+String(x).replace(/["\\\\]/g,'')+'"';
+  const num='@bottom-center{content:counter(page) " / " counter(pages);direction:ltr;unicode-bidi:isolate;font-size:9pt;color:#555;font-family:Tahoma,Arial,sans-serif}';
+  const run=cfg.run?'@top-right{content:'+q('مكتب المحامية نادية الرويعي')+';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}@top-left{content:'+q(cfg.run)+';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}':'';
+  st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}body.printing #printArea{padding:0}}';}
 function pickOrient(title,suggest,cols){return new Promise(res=>{
   const w=document.createElement('div');w.id='orientWrap';
   const btn=(o,ic,l,d)=>`<button class="ob${o===suggest?' on':''}" data-o="${o}"><span class="oi ${o}">${ic}</span><b>${l}</b><small>${d}</small>${o===suggest?'<em>مقترح</em>':''}</button>`;
@@ -139,7 +143,7 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,2)}
   <div class="nthanks">وتفضلوا بقبول فائق الاحترام والتقدير</div>
   <div class="nsign">مكتب نادية الرويعي للمحاماة</div></div>`;
-  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',noHdr:'8mm 14mm',noFtr:true});}
+  savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',margin:'8mm 14mm 10mm',noFtr:true});}
 '''
 ROLL_JS=r'''
 // ===== طباعة رول الجلسات بشكل الورقة المعتمدة في المكتب =====
@@ -211,7 +215,7 @@ function printAck(rec){
   a.innerHTML=`<div class="ackprint"><img src="icons/logo.png?v=2" alt="" class="acklogo"><div class="ackdoc">${ackBody(rec)}</div>
    <div class="acksigs"><table class="acksig"><caption>المقِرّ</caption><tr><td>الاسم</td><td>${esc(rec.name)}</td></tr><tr><td>الموافقة الإلكترونية</td><td>${esc(fmtAt(rec.serverAt||rec.at))} (الكويت)</td></tr><tr><td>الجهاز</td><td>${esc(rec.device||'')}</td></tr><tr><td>التوقيع</td><td class="line"></td></tr></table>
    <table class="acksig"><caption>استلام مدير المكتب</caption><tr><td>الاسم</td><td class="line"></td></tr><tr><td>التوقيع</td><td class="line"></td></tr><tr><td>تاريخ الاستلام</td><td class="line"></td></tr></table></div><div style="font-size:8pt;color:#555;margin-top:1mm">إصدار الإقرار: ${esc(rec.ver||ACK_VER)}</div></div>`;
-  setPageOrient('portrait','9mm 11mm');
+  setPageOrient('portrait',{margin:'9mm 11mm'});
   document.body.classList.add('printing');try{logAudit('طباعة إقرار السرية','meta',rec.userId||'',{name:rec.name});}catch(e){}
   setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},100);
 }
