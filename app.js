@@ -834,7 +834,7 @@ function showHear(code,onlyDeg){
     ${d.verdict?`<div class="verdict"><b>الحكم (${esc(d.verdict.date)}) — ${esc(d.verdict.result)}:</b> ${esc(d.verdict.text)}</div>`:''}
     <div class="tablewrap"><table><thead><tr><th>تاريخ الجلسة</th><th>الوقت</th><th>الحضور</th><th>نوع الجلسة</th><th>القرار</th><th>ملاحظات</th><th></th></tr></thead><tbody>${ses}</tbody></table></div>
     ${ro()?'':`<form class="grid" data-form="ses" data-code="${esc(code)}" data-deg="${d.deg}" style="margin-top:10px"><label>تاريخ الجلسة *<input name="date" type="date" required></label><label>الوقت<input name="time" value="09:00 AM"></label><label>الحضور من قبل<select name="who">${data.staff.map(s=>`<option>${esc(staffFull(s))}</option>`).join('')}</select></label><label>نوع الجلسة<select name="type">${optList(SES_TYPES)}</select></label><label>القرار<input name="decision"></label><label>ملاحظات<input name="notes"></label><button class="primary" type="submit">إضافة جلسة</button></form>`}</div>`;}).join('')||'<div class="empty">لا توجد درجات تقاضٍ مسجلة لهذه القضية.</div>';
-  $('#panel').innerHTML=`<div class="toolbar"><h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(clientName(k.clientId)):''}</h2><div>${k?`<button class="sec" data-act="opencase" data-id="${esc(k.id)}">فتح القضية</button> `:''}<button class="sec" data-act="close">إغلاق</button></div></div>${k?`<div class="muted" style="margin-bottom:10px">${esc(k.subject)} — الخصم: ${esc(k.opponent)}</div>`:''}${body}`;
+  $('#panel').innerHTML=`<div class="toolbar"><h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(clientName(k.clientId))+(OPP_ROLE[k.role]?' ('+esc(OPP_ROLE[k.role])+')':''):''}</h2><div>${k?`<button class="sec" data-act="opencase" data-id="${esc(k.id)}">فتح القضية</button> `:''}<button class="sec" data-act="close">إغلاق</button></div></div>${k?`<div class="muted" style="margin-bottom:10px">${esc(k.subject)} — الخصم: ${esc(k.opponent)}${k.role?' ('+esc(k.role)+')':''}</div>`:''}${body}`;
   $('#overlay').classList.add('show');
 }
 FORM_H.ses=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const nw={sid:uid(),date:v.date,time:v.time,who:v.who,type:v.type,decision:v.decision,notes:v.notes};if(await saveDeg(code,n,cur=>({sessions:(cur.sessions||[]).concat([nw])}))){flash('تمت إضافة الجلسة');setTimeout(()=>showHear(code,n),400);}};
@@ -2263,5 +2263,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='849c0106a9';try{document.getElementById('appVer').textContent='الإصدار: 0.0057';}catch(e){}
+APP_V='9147f55e47';try{document.getElementById('appVer').textContent='الإصدار: 0.0058';}catch(e){}
 bootAuth();
