@@ -5,8 +5,8 @@
 const SB_URL='https://bgzqendvisvuynbtgyuc.supabase.co';
 const SB_KEY='sb_publishable_sXTbse6_o0-Y9giIJiEkkQ_8DAyQWZ6';
 const OFFICE_TITLE='مكتب المحامية نادية الرويعي';
-const IDLE_MIN=5;            // القفل التلقائي بعد 5 دقائق من عدم الاستخدام
-const BG_LOCK_SEC=30;        // القفل إذا بقي التطبيق في الخلفية أكثر من 30 ثانية
+const IDLE_MIN=15;           // القفل التلقائي بعد 15 دقيقة من عدم الاستخدام
+const BG_LOCK_SEC=15*60;     // القفل إذا بقي التطبيق في الخلفية أكثر من 15 دقيقة
 const TABLE={staffPrivate:'staff_private'};
 const tbl=c=>TABLE[c]||c;
 
@@ -38,6 +38,7 @@ async function token(){if(AUTH.access&&Date.now()<AUTH.exp)return AUTH.access;if
 // ---------- البصمة: مفتاح مرور على الجهاز يشفّر رمز الجلسة ----------
 const PRF_SALT=new TextEncoder().encode('nrlaw-office-prf-salt-v1');
 let PRF_KEY=null;   // مفتاح AES في الذاكرة فقط
+let PRF_RAW='';     // ناتج البصمة (في الذاكرة فقط) لتسليم الجلسة عند التحديث التلقائي
 async function aesKeyFrom(prfOut){const base=await crypto.subtle.importKey('raw',prfOut,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:PRF_SALT,info:new TextEncoder().encode('session')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 async function storeRefresh(){
   const cred=lsGet(LS_CRED);
@@ -67,7 +68,7 @@ async function bioUnlock(silentStore){
   const rec=lsGet(LS_CRED); if(!rec) throw new Error('لا توجد بصمة مسجلة على هذا الجهاز');
   const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64u.dec(rec.id),transports:['internal']}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:PRF_SALT}}}}});
   const ext=a.getClientExtensionResults?a.getClientExtensionResults():{};
-  if(ext.prf&&ext.prf.results&&ext.prf.results.first){PRF_KEY=await aesKeyFrom(ext.prf.results.first);if(!rec.prf){rec.prf=true;lsSet(LS_CRED,rec);}}
+  if(ext.prf&&ext.prf.results&&ext.prf.results.first){PRF_RAW=b64u.enc(ext.prf.results.first);PRF_KEY=await aesKeyFrom(ext.prf.results.first);if(!rec.prf){rec.prf=true;lsSet(LS_CRED,rec);}}
   if(silentStore) return true;
   if(!AUTH.refresh){
     const s=lsGet(LS_KEY); if(!s) throw new Error('انتهت الجلسة، سجّل الدخول بكلمة السر');
@@ -186,7 +187,7 @@ function gateHtml(mode,msg){
   const logo='<img src="icons/logo.png?v=2" alt="" style="width:min(230px,62vw);height:auto;align-self:center">';
   if(mode==='unlock') return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">التطبيق مقفل لحماية بيانات الموكلين</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     <button class="primary big" id="gBio">افتح بالبصمة / Face ID</button><button class="link" id="gPwd">الدخول بكلمة السر بدلاً من ذلك</button></div>`;
-  if(mode==='enroll') return `<div class="gate">${logo}<h1>تفعيل الدخول بالبصمة</h1><p class="muted">فعّل Face ID أو Touch ID على هذا الجوال: يُقفل التطبيق تلقائياً بعد ${IDLE_MIN} دقائق من عدم الاستخدام، ويُفتح ببصمتك فقط.</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
+  if(mode==='enroll') return `<div class="gate">${logo}<h1>تفعيل الدخول بالبصمة</h1><p class="muted">فعّل Face ID أو Touch ID على هذا الجوال: يُقفل التطبيق تلقائياً بعد ${IDLE_MIN} دقيقة من عدم الاستخدام، ويُفتح ببصمتك فقط.</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     ${canBio?'<button class="primary big" id="gEnroll">تفعيل البصمة الآن</button>':'<div class="gerr">هذا المتصفح لا يدعم البصمة. افتح التطبيق من Safari وأضِفه إلى الشاشة الرئيسية.</div>'}<button class="link" id="gSkip">ليس الآن (ستُطلب كلمة السر في كل مرة)</button></div>`;
   return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">نظام إدارة المكتب</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     <form id="gForm" autocomplete="on"><label>البريد الإلكتروني<input name="email" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required dir="ltr"></label><label>كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr"></label><button class="primary big" type="submit">دخول</button></form>
@@ -222,12 +223,47 @@ function finishLogin(){
 function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');}catch(e){}
   if(lsGet(LS_CRED)){AUTH.access='';AUTH.exp=0;showGate('unlock',reason||'');}else{showGate('login',reason||'انتهت مدة الجلسة، سجّل الدخول من جديد');AUTH.access='';AUTH.refresh='';}}
 ['click','keydown','touchstart','scroll','input'].forEach(ev=>document.addEventListener(ev,()=>{LOCK.lastAct=Date.now();},{passive:true,capture:true}));
-setInterval(()=>{if(!LOCK.locked&&Date.now()-LOCK.lastAct>IDLE_MIN*60000)lockNow('قُفل التطبيق تلقائياً بعد '+IDLE_MIN+' دقائق من عدم الاستخدام');},15000);
+setInterval(()=>{if(!LOCK.locked&&Date.now()-LOCK.lastAct>IDLE_MIN*60000)lockNow('قُفل التطبيق تلقائياً بعد '+IDLE_MIN+' دقيقة من عدم الاستخدام');},15000);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){LOCK.hiddenAt=Date.now();document.body.classList.add('blur');}
   else{document.body.classList.remove('blur');if(!LOCK.locked&&LOCK.hiddenAt&&Date.now()-LOCK.hiddenAt>BG_LOCK_SEC*1000)lockNow('قُفل التطبيق لأنه كان في الخلفية');}
 });
 ACT_H_LATE=window.ACT_H_LATE||[];
+// ---------- المسودة: تُحفظ في الذاكرة عند القفل وتعود بعد الفتح ----------
+let DRAFT=null;
+function stashDraft(){const ov=document.getElementById('overlay'),p=document.getElementById('panel');if(!ov||!p||!ov.classList.contains('show')||!p.firstChild)return;
+  const f=document.createDocumentFragment();while(p.firstChild)f.appendChild(p.firstChild);DRAFT={frag:f,scroll:ov.scrollTop||0};}
+function restoreDraft(){if(!DRAFT)return;const ov=document.getElementById('overlay'),p=document.getElementById('panel');if(!ov||!p){DRAFT=null;return;}
+  p.innerHTML='';p.appendChild(DRAFT.frag);ov.classList.add('show');const sc=DRAFT.scroll;DRAFT=null;setTimeout(()=>{ov.scrollTop=sc;},30);
+  try{flash('أُعيدت الشاشة التي كنت تعمل عليها كما تركتها');}catch(e){}}
+
+// ---------- التحديث التلقائي: كل مستخدم ينتقل للإصدار الجديد دون تدخل ----------
+var APP_V='';const HANDOFF='nrlaw.handoff';let NEW_V='';
+async function checkUpdate(){
+  if(!APP_V)return;
+  try{if(!NEW_V){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APP_V)NEW_V=j.v;}}catch(e){return;}
+  if(!NEW_V)return;
+  const ov=document.getElementById('overlay');const busy=(ov&&ov.classList.contains('show'))||DRAFT||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form'));
+  if(busy){showUpdBar();return;}   // ينتظر حتى ينتهي المستخدم من النموذج المفتوح
+  applyUpdate();
+}
+function showUpdBar(){if(document.getElementById('updBar'))return;const b=document.createElement('div');b.id='updBar';b.textContent='يوجد تحديث جديد للتطبيق، وسيُطبَّق تلقائياً بعد إغلاق النافذة المفتوحة';b.style.cssText='position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:900;background:#1d1d1f;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;max-width:92vw;text-align:center';document.body.appendChild(b);}
+function applyUpdate(){
+  try{if(!LOCK.locked&&AUTH.refresh){sessionStorage.setItem(HANDOFF,JSON.stringify({r:AUTH.refresh,k:PRF_RAW,tab:(typeof tab!=='undefined'?tab:''),t:Date.now()}));}}catch(e){}
+  location.replace(location.pathname+'?v='+encodeURIComponent(NEW_V)+location.hash);
+}
+async function takeHandoff(){
+  let h=null;try{h=JSON.parse(sessionStorage.getItem(HANDOFF)||'null');}catch(e){}
+  try{sessionStorage.removeItem(HANDOFF);}catch(e){}
+  if(!h||!h.r||Date.now()-h.t>120000)return false;
+  try{if(h.k)PRF_KEY=await aesKeyFrom(b64u.dec(h.k)),PRF_RAW=h.k;await refreshSession(h.r);const p=await loadProfile();if(!p||!p.active)return false;
+    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}auditRaw('تحديث تلقائي للتطبيق','إلى الإصدار '+APP_V);finishLogin();return true;}catch(e){return false;}
+}
+setInterval(()=>{checkUpdate();},3*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+document.addEventListener('click',e=>{if(NEW_V&&!LOCK.locked)setTimeout(checkUpdate,400);},true);
+window.addEventListener('focus',()=>checkUpdate());
+
 function bootAuth(){
   // رابط تغيير كلمة السر القادم من البريد
   const h=new URLSearchParams(location.hash.slice(1));
@@ -235,5 +271,5 @@ function bootAuth(){
     let g=document.createElement('div');g.id='gateWrap';document.body.appendChild(g);document.body.classList.add('locked');
     g.innerHTML=`<div class="gate"><h1>${h.get('type')==='invite'?'أهلاً بك — اختر كلمة السر لحسابك':'كلمة سر جديدة'}</h1><form id="gNew"><label>كلمة السر الجديدة (10 أحرف على الأقل)<input name="p" type="password" minlength="10" required autocomplete="new-password" dir="ltr"></label><button class="primary big">حفظ</button></form></div>`;g.style.display='flex';
     document.getElementById('gNew').onsubmit=async ev=>{ev.preventDefault();try{await authFetch('user',{password:ev.target.p.value},'PUT');await signOut();showGate('login','تم تغيير كلمة السر، سجّل الدخول');}catch(e){alert(e.message);}};return;}
-  if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');
+  takeHandoff().then(ok=>{if(ok)return;if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');setTimeout(checkUpdate,1500);});
 }

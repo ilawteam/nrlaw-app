@@ -53,6 +53,9 @@ drop policy if exists p_read on public.profiles;
 drop policy if exists p_admin on public.profiles;
 create policy p_read on public.profiles for select using (public.is_member());
 create policy p_admin on public.profiles for update using (public.is_owner()) with check (public.is_owner());
+-- المدير يغيّر صلاحية/حالة حسابات «موظف» و«عرض فقط» فقط، ولا يرفع أحداً إلى مدير أو مالك
+drop policy if exists p_mgr on public.profiles;
+create policy p_mgr on public.profiles for update using (public.my_role() = 'admin' and role in ('staff','viewer')) with check (public.my_role() = 'admin' and role in ('staff','viewer'));
 
 -- دالة ختم وقت التعديل ومن عدّل
 create or replace function public.stamp_row() returns trigger

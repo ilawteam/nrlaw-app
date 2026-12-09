@@ -52,6 +52,10 @@ js=re.sub(r"«اسم المستخدم وكلمة المرور»: الدخول إ
 rep("  let fail=0;\n  for(const [c,x] of jobs){","  let fail=0;\n  if(db.bulkSet){const by={};jobs.forEach(([c,x])=>{(by[c]=by[c]||[]).push(x);});for(const c in by){for(let i=0;i<by[c].length;i+=200){const chunk=by[c].slice(i,i+200);try{await db.bulkSet(c,chunk);}catch(e){fail+=chunk.length;}restoring.done+=chunk.length;renderQueued='force';render();}}jobs.length=0;}\n  for(const [c,x] of jobs){")
 
 # 4) زر الخروج وتغيير كلمة السر في الأعلى + تبويب المستخدمين
+rep("  try{const tq=await db.collection('trash').limit(1000).get();out.collections.trash=tq.docs.map(d=>Object.assign({id:d.id},d.data()));}catch(e){}",
+    "  try{const tq=await db.collection('trash').limit(1000).get();out.collections.trash=tq.docs.map(d=>Object.assign({id:d.id},d.data()));}catch(e){}\n  flash('جارٍ تجهيز النسخة (مع سجل الحركات والإقرارات)...');\n  try{out.collections.audit=await fetchAllRows('audit');}catch(e){flash('تعذر إضافة سجل الحركات إلى النسخة',true);}\n  try{out.collections.acks=await fetchAllRows('acks');}catch(e){flash('تعذر إضافة الإقرارات إلى النسخة',true);}")
+rep("ACT_H.backup=async()=>{","// قراءة كل صفوف جدول على دفعات (للأرشفة في النسخة الاحتياطية)\nasync function fetchAllRows(t){const all=[];for(let off=0;off<200000;off+=1000){const {data}=await rest(t+'?select=id,data,updated_at&order=updated_at.asc,id.asc&limit=1000&offset='+off);const a=data||[];a.forEach(r=>all.push({id:r.id,at:r.updated_at,data:r.data}));if(a.length<1000)break;}return all;}\nACT_H.backup=async()=>{")
+rep("<p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) في ملف JSON واحد.","<p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) ومعها سجل الحركات كاملاً وإقرارات السرية، في ملف JSON واحد. السجل والإقرارات للأرشفة فقط ولا يغيّرهما الاسترجاع.")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
@@ -218,24 +222,27 @@ function paintWelcome(){
 // ===== إدارة المستخدمين (المالك فقط يغيّر الصلاحيات) =====
 let usersRows=null;
 const ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (إدخال)',viewer:'عرض فقط'};
+// المالك يدير كل الحسابات عدا حسابه، والمدير يدير حسابات الموظفين و«عرض فقط» فقط
+const canMng=u=>!!u&&u.id!==myId&&(isOwner?u.role!=='owner':(isAdmin&&['staff','viewer'].includes(u.role)));
+const roleOpts=()=>Object.entries(ROLE_AR).filter(([k])=>isOwner?k!=='owner':['staff','viewer'].includes(k));
 async function loadUsers(){try{const {data}=await rest('profiles?select=id,email,name,role,active,created_at&order=created_at.asc');usersRows=data||[];}catch(e){usersRows=[];flash('تعذر تحميل المستخدمين',true);}renderQueued='force';render();}
 function usersView(){
   if(usersRows===null){loadUsers();return '<div class="empty">جارٍ التحميل...</div>';}
   const linked={};Object.entries(live.links||{}).forEach(([u,l])=>{linked[u]=l.staffId;});
   const shown=e=>String(e||'').endsWith('@nrlaw.app')?String(e).replace('@nrlaw.app',''):e;
-  const form=isOwner?`<h3>إنشاء حساب دخول لموظف</h3><form class="grid" data-form="newuser" autocomplete="off">
+  const form=isAdmin?`<h3>إنشاء حساب دخول لموظف</h3><form class="grid" data-form="newuser" autocomplete="off">
     <label>البريد الإلكتروني (للدخول)<input name="login" id="nuEmail" type="email" required dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com"></label>
     <label>الاسم<input name="name" id="nuName" placeholder="الاسم كما يظهر في النظام"></label>
     <label>كلمة سر مؤقتة (10 أحرف على الأقل)<input name="password" id="nuPass" type="text" minlength="10" required dir="ltr" autocomplete="new-password" placeholder="اكتب كلمة السر"></label><button type="button" class="sec" data-act="suggestpass" data-target="nuPass">اقترح كلمة سر</button>
-    <label>الصلاحية<select name="role">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${k==='staff'?' selected':''}>${l}</option>`).join('')}</select></label>
+    <label>الصلاحية<select name="role">${roleOpts().map(([k,l])=>`<option value="${k}"${k==='staff'?' selected':''}>${l}</option>`).join('')}</select></label>
     <label>الوظيفة<input name="job" id="nuJob" list="jobList" placeholder="محامي، مستشار، معقب قضايا..."><datalist id="jobList">${['محامي','مستشار قانوني','معقب قضايا','مندوب محكمة','سكرتير','محاسب','مدير المكتب'].map(j=>`<option value="${j}">`).join('')}</datalist></label>
     <label>الهاتف<input name="phone" id="nuPhone" dir="ltr" inputmode="tel"></label>
     <label>شخص موجود في الأفراد (اختياري)<select name="staffId" id="nuStaff"><option value="">— شخص جديد (يُضاف للأفراد) —</option>${data.staff.filter(x=>!Object.values(linked).includes(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(staffFull(x))}${x.role?' — '+esc(x.role):''}</option>`).join('')}</select></label>
     <button class="primary" type="submit">إنشاء الحساب</button></form>
     <p class="muted">سلّم البريد وكلمة السر للموظف شخصياً. عند أول دخول يفعّل البصمة ثم يغيّر كلمة السر من 👤 ← تغيير كلمة السر.</p><hr style="margin:14px 0">`:'';
   return form+`<h3>الحسابات (${usersRows.length})</h3>`+
-  subTable(['البريد','الشخص في الأفراد','الوظيفة','الصلاحية','الحالة',''],usersRows.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(shown(u.email))}</td><td>${isOwner?`<select class="linkSel" data-uid="${esc(u.id)}"><option value="">— غير مربوط —</option>${data.staff.map(x=>`<option value="${esc(x.id)}"${linked[u.id]===x.id?' selected':''}${Object.entries(linked).some(([uu,ss])=>ss===x.id&&uu!==u.id)?' disabled':''}>${esc(staffFull(x))}</option>`).join('')}</select>`:esc(linked[u.id]?staffName(linked[u.id]):(u.name||''))}</td><td>${esc(linked[u.id]?((data.staff.find(x=>x.id===linked[u.id])||{}).role||''):'—')}</td><td>${isOwner&&u.id!==myId?`<select data-uid="${esc(u.id)}" class="roleSel">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}</td><td>${u.active?'<span class="tag">نشط</span>':'<span class="tag" style="background:#fde2e2">موقوف</span>'}</td><td>${isOwner&&u.id!==myId?`<button class="sec" data-act="userpass" data-id="${esc(u.id)}" data-n="${esc(shown(u.email))}">تغيير كلمة السر</button> <button class="${u.active?'del':'sec'}" data-act="useractive" data-id="${esc(u.id)}" data-v="${u.active?'0':'1'}">${u.active?'إيقاف':'تفعيل'}</button> <button class="del" data-act="userdel" data-id="${esc(u.id)}">حذف</button>`:''}</td></tr>`).join(''))+
-  (()=>{const no=data.staff.filter(x=>!Object.values(linked).includes(x.id));return no.length?`<h3 style="margin-top:16px">أشخاص في الأفراد بدون حساب دخول (${no.length})</h3><p class="muted">هؤلاء يظهرون في القضايا والجلسات والإجراءات لكن لا يدخلون التطبيق. اضغط «إنشاء حساب» بجانب الشخص فتُملأ بياناته في النموذج أعلاه، ثم أكمل البريد وكلمة السر.</p>`+subTable(['الاسم','الوظيفة','البريد','الهاتف',''],no.map(x=>`<tr><td>${esc(staffFull(x))}</td><td>${esc(x.role||'')}</td><td dir="ltr" style="text-align:right">${esc(x.email||'')}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td>${isOwner?`<button class="sec" data-act="mkacct" data-sid="${esc(x.id)}">إنشاء حساب</button>`:''}</td></tr>`).join('')):'';})();
+  subTable(['البريد','الشخص في الأفراد','الوظيفة','الصلاحية','الحالة',''],usersRows.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(shown(u.email))}</td><td>${isAdmin&&(isOwner||u.role!=='owner')?`<select class="linkSel" data-uid="${esc(u.id)}"><option value="">— غير مربوط —</option>${data.staff.map(x=>`<option value="${esc(x.id)}"${linked[u.id]===x.id?' selected':''}${Object.entries(linked).some(([uu,ss])=>ss===x.id&&uu!==u.id)?' disabled':''}>${esc(staffFull(x))}</option>`).join('')}</select>`:esc(linked[u.id]?staffName(linked[u.id]):(u.name||''))}</td><td>${esc(linked[u.id]?((data.staff.find(x=>x.id===linked[u.id])||{}).role||''):'—')}</td><td>${canMng(u)?`<select data-uid="${esc(u.id)}" class="roleSel">${roleOpts().map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}</td><td>${u.active?'<span class="tag">نشط</span>':'<span class="tag" style="background:#fde2e2">موقوف</span>'}</td><td>${canMng(u)?`<button class="sec" data-act="userpass" data-id="${esc(u.id)}" data-n="${esc(shown(u.email))}">تغيير كلمة السر</button> <button class="${u.active?'del':'sec'}" data-act="useractive" data-id="${esc(u.id)}" data-v="${u.active?'0':'1'}">${u.active?'إيقاف':'تفعيل'}</button> <button class="del" data-act="userdel" data-id="${esc(u.id)}">حذف</button>`:''}</td></tr>`).join(''))+
+  (()=>{const no=data.staff.filter(x=>!Object.values(linked).includes(x.id));return no.length?`<h3 style="margin-top:16px">أشخاص في الأفراد بدون حساب دخول (${no.length})</h3><p class="muted">هؤلاء يظهرون في القضايا والجلسات والإجراءات لكن لا يدخلون التطبيق. اضغط «إنشاء حساب» بجانب الشخص فتُملأ بياناته في النموذج أعلاه، ثم أكمل البريد وكلمة السر.</p>`+subTable(['الاسم','الوظيفة','البريد','الهاتف',''],no.map(x=>`<tr><td>${esc(staffFull(x))}</td><td>${esc(x.role||'')}</td><td dir="ltr" style="text-align:right">${esc(x.email||'')}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td>${isAdmin?`<button class="sec" data-act="mkacct" data-sid="${esc(x.id)}">إنشاء حساب</button>`:''}</td></tr>`).join('')):'';})();
 }
 function genPass(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';const r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,x=>a[x%a.length]).join('');}
 FORM_H.newuser=async(f,v)=>{if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v.login||'').trim())){flash('اكتب بريداً إلكترونياً صحيحاً',true);return;}try{
@@ -284,9 +291,10 @@ supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
 supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")
 supa=supa.replace("  if(mode==='unlock'&&msg===undefined) setTimeout(()=>doUnlock(),300);\n","")
 supa=supa.replace("function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');}catch(e){}",
-                  "function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}")
-supa=supa.replace("if(!appStarted){appStarted=true;authResolve();}else{resyncAll();ensureRealtime();}",
-                  "if(!appStarted){appStarted=true;authResolve();}else{resyncAll();ensureRealtime();}\n  try{renderQueued='force';render();}catch(e){}")
+                  "function lockNow(reason){if(LOCK.locked||!appStarted)return;try{stashDraft();document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}")
+_a="else{resyncAll();ensureRealtime();}"
+assert _a in supa
+supa=supa.replace(_a,"else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}",1)
 supa=supa.replace("const {data}=await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;if(data&&data[0]&&data[0].updated_at&&(!syncedAt[col]||data[0].updated_at>syncedAt[col]))syncedAt[col]=data[0].updated_at;fire(col);},",
                   "if(col==='audit'){await rest('audit',{method:'POST',headers:{'Prefer':'return=minimal'},body});return;}\n      await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;fire(col);},")
 assert "return=minimal'},body});\n      (cache" in supa
@@ -405,7 +413,8 @@ html=f'''<!DOCTYPE html>
 appjs=supa+"\n"+js+"\nbootAuth();\n"
 import hashlib as _h
 _v=_h.sha256(appjs.encode()).hexdigest()[:10]
-appjs=appjs.replace('bootAuth();\n',"try{document.getElementById('appVer').textContent='الإصدار: '+'"+_v+"';}catch(e){}\nbootAuth();\n",1)
+appjs=appjs.replace('bootAuth();\n',"APP_V='"+_v+"';try{document.getElementById('appVer').textContent='الإصدار: '+APP_V;}catch(e){}\nbootAuth();\n",1)
+open(OUT+'/version.json','w',encoding='utf-8').write('{"v":"'+_v+'"}\n')
 import hashlib
 v=hashlib.sha256(appjs.encode()).hexdigest()[:10]
 open(OUT+'/index.html','w',encoding='utf-8').write(html.replace('__V__',v))

@@ -5,8 +5,8 @@
 const SB_URL='https://bgzqendvisvuynbtgyuc.supabase.co';
 const SB_KEY='sb_publishable_sXTbse6_o0-Y9giIJiEkkQ_8DAyQWZ6';
 const OFFICE_TITLE='مكتب المحامية نادية الرويعي';
-const IDLE_MIN=5;            // القفل التلقائي بعد 5 دقائق من عدم الاستخدام
-const BG_LOCK_SEC=30;        // القفل إذا بقي التطبيق في الخلفية أكثر من 30 ثانية
+const IDLE_MIN=15;           // القفل التلقائي بعد 15 دقيقة من عدم الاستخدام
+const BG_LOCK_SEC=15*60;     // القفل إذا بقي التطبيق في الخلفية أكثر من 15 دقيقة
 const TABLE={staffPrivate:'staff_private'};
 const tbl=c=>TABLE[c]||c;
 
@@ -38,6 +38,7 @@ async function token(){if(AUTH.access&&Date.now()<AUTH.exp)return AUTH.access;if
 // ---------- البصمة: مفتاح مرور على الجهاز يشفّر رمز الجلسة ----------
 const PRF_SALT=new TextEncoder().encode('nrlaw-office-prf-salt-v1');
 let PRF_KEY=null;   // مفتاح AES في الذاكرة فقط
+let PRF_RAW='';     // ناتج البصمة (في الذاكرة فقط) لتسليم الجلسة عند التحديث التلقائي
 async function aesKeyFrom(prfOut){const base=await crypto.subtle.importKey('raw',prfOut,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:PRF_SALT,info:new TextEncoder().encode('session')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
 async function storeRefresh(){
   const cred=lsGet(LS_CRED);
@@ -67,7 +68,7 @@ async function bioUnlock(silentStore){
   const rec=lsGet(LS_CRED); if(!rec) throw new Error('لا توجد بصمة مسجلة على هذا الجهاز');
   const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:b64u.dec(rec.id),transports:['internal']}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:PRF_SALT}}}}});
   const ext=a.getClientExtensionResults?a.getClientExtensionResults():{};
-  if(ext.prf&&ext.prf.results&&ext.prf.results.first){PRF_KEY=await aesKeyFrom(ext.prf.results.first);if(!rec.prf){rec.prf=true;lsSet(LS_CRED,rec);}}
+  if(ext.prf&&ext.prf.results&&ext.prf.results.first){PRF_RAW=b64u.enc(ext.prf.results.first);PRF_KEY=await aesKeyFrom(ext.prf.results.first);if(!rec.prf){rec.prf=true;lsSet(LS_CRED,rec);}}
   if(silentStore) return true;
   if(!AUTH.refresh){
     const s=lsGet(LS_KEY); if(!s) throw new Error('انتهت الجلسة، سجّل الدخول بكلمة السر');
@@ -187,7 +188,7 @@ function gateHtml(mode,msg){
   const logo='<img src="icons/logo.png?v=2" alt="" style="width:min(230px,62vw);height:auto;align-self:center">';
   if(mode==='unlock') return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">التطبيق مقفل لحماية بيانات الموكلين</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     <button class="primary big" id="gBio">افتح بالبصمة / Face ID</button><button class="link" id="gPwd">الدخول بكلمة السر بدلاً من ذلك</button></div>`;
-  if(mode==='enroll') return `<div class="gate">${logo}<h1>تفعيل الدخول بالبصمة</h1><p class="muted">فعّل Face ID أو Touch ID على هذا الجوال: يُقفل التطبيق تلقائياً بعد ${IDLE_MIN} دقائق من عدم الاستخدام، ويُفتح ببصمتك فقط.</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
+  if(mode==='enroll') return `<div class="gate">${logo}<h1>تفعيل الدخول بالبصمة</h1><p class="muted">فعّل Face ID أو Touch ID على هذا الجوال: يُقفل التطبيق تلقائياً بعد ${IDLE_MIN} دقيقة من عدم الاستخدام، ويُفتح ببصمتك فقط.</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     ${canBio?'<button class="primary big" id="gEnroll">تفعيل البصمة الآن</button>':'<div class="gerr">هذا المتصفح لا يدعم البصمة. افتح التطبيق من Safari وأضِفه إلى الشاشة الرئيسية.</div>'}<button class="link" id="gSkip">ليس الآن (ستُطلب كلمة السر في كل مرة)</button></div>`;
   return `<div class="gate">${logo}<h1>${OFFICE_TITLE}</h1><p class="muted">نظام إدارة المكتب</p>${msg?`<div class="gerr">${esc(msg)}</div>`:''}
     <form id="gForm" autocomplete="on"><label>البريد الإلكتروني<input name="email" type="email" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" required dir="ltr"></label><label>كلمة السر<input name="password" type="password" autocomplete="current-password" required dir="ltr"></label><button class="primary big" type="submit">دخول</button></form>
@@ -217,16 +218,51 @@ async function doUnlock(){
 let appStarted=false;
 function finishLogin(){
   LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');if(g){g.style.display='none';g.innerHTML='';}document.body.classList.remove('locked');
-  if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();}
+  if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}
 }
-function lockNow(reason){if(LOCK.locked||!appStarted)return;try{document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
+function lockNow(reason){if(LOCK.locked||!appStarted)return;try{stashDraft();document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
   if(lsGet(LS_CRED)){AUTH.access='';AUTH.exp=0;showGate('unlock',reason||'');}else{showGate('login',reason||'انتهت مدة الجلسة، سجّل الدخول من جديد');AUTH.access='';AUTH.refresh='';}}
 ['click','keydown','touchstart','scroll','input'].forEach(ev=>document.addEventListener(ev,()=>{LOCK.lastAct=Date.now();},{passive:true,capture:true}));
-setInterval(()=>{if(!LOCK.locked&&Date.now()-LOCK.lastAct>IDLE_MIN*60000)lockNow('قُفل التطبيق تلقائياً بعد '+IDLE_MIN+' دقائق من عدم الاستخدام');},15000);
+setInterval(()=>{if(!LOCK.locked&&Date.now()-LOCK.lastAct>IDLE_MIN*60000)lockNow('قُفل التطبيق تلقائياً بعد '+IDLE_MIN+' دقيقة من عدم الاستخدام');},15000);
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){LOCK.hiddenAt=Date.now();document.body.classList.add('blur');}
   else{document.body.classList.remove('blur');if(!LOCK.locked&&LOCK.hiddenAt&&Date.now()-LOCK.hiddenAt>BG_LOCK_SEC*1000)lockNow('قُفل التطبيق لأنه كان في الخلفية');}
 });
+// ---------- المسودة: تُحفظ في الذاكرة عند القفل وتعود بعد الفتح ----------
+let DRAFT=null;
+function stashDraft(){const ov=document.getElementById('overlay'),p=document.getElementById('panel');if(!ov||!p||!ov.classList.contains('show')||!p.firstChild)return;
+  const f=document.createDocumentFragment();while(p.firstChild)f.appendChild(p.firstChild);DRAFT={frag:f,scroll:ov.scrollTop||0};}
+function restoreDraft(){if(!DRAFT)return;const ov=document.getElementById('overlay'),p=document.getElementById('panel');if(!ov||!p){DRAFT=null;return;}
+  p.innerHTML='';p.appendChild(DRAFT.frag);ov.classList.add('show');const sc=DRAFT.scroll;DRAFT=null;setTimeout(()=>{ov.scrollTop=sc;},30);
+  try{flash('أُعيدت الشاشة التي كنت تعمل عليها كما تركتها');}catch(e){}}
+
+// ---------- التحديث التلقائي: كل مستخدم ينتقل للإصدار الجديد دون تدخل ----------
+var APP_V='';const HANDOFF='nrlaw.handoff';let NEW_V='';
+async function checkUpdate(){
+  if(!APP_V)return;
+  try{if(!NEW_V){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APP_V)NEW_V=j.v;}}catch(e){return;}
+  if(!NEW_V)return;
+  const ov=document.getElementById('overlay');const busy=(ov&&ov.classList.contains('show'))||DRAFT||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form'));
+  if(busy){showUpdBar();return;}   // ينتظر حتى ينتهي المستخدم من النموذج المفتوح
+  applyUpdate();
+}
+function showUpdBar(){if(document.getElementById('updBar'))return;const b=document.createElement('div');b.id='updBar';b.textContent='يوجد تحديث جديد للتطبيق، وسيُطبَّق تلقائياً بعد إغلاق النافذة المفتوحة';b.style.cssText='position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:900;background:#1d1d1f;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;max-width:92vw;text-align:center';document.body.appendChild(b);}
+function applyUpdate(){
+  try{if(!LOCK.locked&&AUTH.refresh){sessionStorage.setItem(HANDOFF,JSON.stringify({r:AUTH.refresh,k:PRF_RAW,tab:(typeof tab!=='undefined'?tab:''),t:Date.now()}));}}catch(e){}
+  location.replace(location.pathname+'?v='+encodeURIComponent(NEW_V)+location.hash);
+}
+async function takeHandoff(){
+  let h=null;try{h=JSON.parse(sessionStorage.getItem(HANDOFF)||'null');}catch(e){}
+  try{sessionStorage.removeItem(HANDOFF);}catch(e){}
+  if(!h||!h.r||Date.now()-h.t>120000)return false;
+  try{if(h.k)PRF_KEY=await aesKeyFrom(b64u.dec(h.k)),PRF_RAW=h.k;await refreshSession(h.r);const p=await loadProfile();if(!p||!p.active)return false;
+    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}auditRaw('تحديث تلقائي للتطبيق','إلى الإصدار '+APP_V);finishLogin();return true;}catch(e){return false;}
+}
+setInterval(()=>{checkUpdate();},3*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+document.addEventListener('click',e=>{if(NEW_V&&!LOCK.locked)setTimeout(checkUpdate,400);},true);
+window.addEventListener('focus',()=>checkUpdate());
+
 function bootAuth(){
   // رابط تغيير كلمة السر القادم من البريد
   const h=new URLSearchParams(location.hash.slice(1));
@@ -234,7 +270,7 @@ function bootAuth(){
     let g=document.createElement('div');g.id='gateWrap';document.body.appendChild(g);document.body.classList.add('locked');
     g.innerHTML=`<div class="gate"><h1>${h.get('type')==='invite'?'أهلاً بك — اختر كلمة السر لحسابك':'كلمة سر جديدة'}</h1><form id="gNew"><label>كلمة السر الجديدة (10 أحرف على الأقل)<input name="p" type="password" minlength="10" required autocomplete="new-password" dir="ltr"></label><button class="primary big">حفظ</button></form></div>`;g.style.display='flex';
     document.getElementById('gNew').onsubmit=async ev=>{ev.preventDefault();try{await authFetch('user',{password:ev.target.p.value},'PUT');await signOut();showGate('login','تم تغيير كلمة السر، سجّل الدخول');}catch(e){alert(e.message);}};return;}
-  if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');
+  takeHandoff().then(ok=>{if(ok)return;if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');setTimeout(checkUpdate,1500);});
 }
 
 
@@ -1274,7 +1310,7 @@ function adminView(){
     const m=(live.meta||{}).backup||{};
     const days=m.at?Math.floor((Date.parse(today())-Date.parse(kwDateOf(m.at)))/86400000):null;
     body=`<div class="kv"><div><span>آخر نسخة احتياطية: </span><b>${m.at?esc(fmtAt(m.at)):'لم تُؤخذ بعد'}</b></div><div><span>بواسطة: </span>${esc(byName(m.by)||'—')}</div><div><span>منذ: </span>${days==null?'—':days+' يوم'}</div></div>
-    <p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) في ملف JSON واحد. احفظه في مجلد آمن خارج الجهاز (مثل OneDrive) مرة كل ثلاثة أيام على الأقل (يظهر تنبيه في أعلى النظام إذا مرّت 3 أيام دون نسخة).</p>
+    <p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) ومعها سجل الحركات كاملاً وإقرارات السرية، في ملف JSON واحد. السجل والإقرارات للأرشفة فقط ولا يغيّرهما الاسترجاع. احفظه في مجلد آمن خارج الجهاز (مثل OneDrive) مرة كل ثلاثة أيام على الأقل (يظهر تنبيه في أعلى النظام إذا مرّت 3 أيام دون نسخة).</p>
     <button class="primary" data-act="backup">تنزيل نسخة احتياطية الآن</button>${restoreBlock()}<hr style="margin:16px 0"><h3>تاريخ التوقف عن LMS</h3><form class="grid2" data-form="settings" style="max-width:520px"><label>من هذا التاريخ يصبح هذا النظام هو المرجع الوحيد<input type="date" name="lmsCutoff" value="${esc(lmsCutoff())}"></label><button class="primary" type="submit">حفظ</button></form>
 <hr style="margin:16px 0"><h3>مواعيد الطعن (بالأيام من تاريخ الحكم)</h3><p class="muted">تُستخدم لحساب «آخر موعد للطعن» في الصفحة الرئيسية. القيم الافتراضية: الاستئناف المدني والتجاري والأسرة 30 يوماً (م 141 مرافعات)، والمستعجل 15 يوماً، والتمييز 30 يوماً (م 153 مرافعات)، والاستئناف الجزائي 20 يوماً. راجعها وعدّلها حسب ما تعتمده في المكتب. الحساب تقريبي: لا يراعي بدء الميعاد من الإعلان في الأحكام الغيابية ولا امتداده بسبب العطلات.</p>
 <form class="grid" data-form="settings" style="max-width:720px"><input type="hidden" name="lmsCutoff" value="${esc(lmsCutoff())}">${(()=>{const S=dlSettings();return `<label>استئناف مدني/تجاري/أسرة<input type="number" name="dl_civil" value="${S.civil}"></label><label>استئناف مستعجل<input type="number" name="dl_urgent" value="${S.urgent}"></label><label>استئناف جزائي<input type="number" name="dl_crim" value="${S.crim}"></label><label>تمييز<input type="number" name="dl_cass" value="${S.cass}"></label>`;})()}<button class="primary" type="submit">حفظ المواعيد</button></form>${isOwner?`<hr style="margin:16px 0"><h3>تنظيف سجل الحركات</h3><p class="muted">يحذف حركات السجل الأقدم من 6 أشهر (500 في كل ضغطة) حتى لا تمتلئ القاعدة. خذ نسخة احتياطية قبلها.</p><button class="sec" data-act="pruneaudit">حذف الحركات الأقدم من 6 أشهر</button>`:''}`;
@@ -1290,10 +1326,15 @@ ACT_H.restore=async t=>{const r=(trashRows||[]).find(x=>x.id===t.dataset.id);if(
   try{if(r.isBase){await db.collection('hidden').doc(r.docId).delete();if(r.data&&r.data.by)await db.collection(r.col).doc(r.docId).set(r.data);}else if(r.data){await db.collection(r.col).doc(r.docId).set(r.data);}
     await db.collection('trash').doc(r.id).delete();logAudit('استرجاع',r.col,r.docId,r.data);flash('تم استرجاع السجل');trashRows=null;renderQueued='force';render();}catch(e){flash('تعذر الاسترجاع',true);}};
 ACT_H.purge=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد الحذف النهائي';return;}try{await db.collection('trash').doc(t.dataset.id).delete();flash('حُذف نهائياً');trashRows=null;renderQueued='force';render();}catch(e){flash('تعذر الحذف',true);}};
+// قراءة كل صفوف جدول على دفعات (للأرشفة في النسخة الاحتياطية)
+async function fetchAllRows(t){const all=[];for(let off=0;off<200000;off+=1000){const {data}=await rest(t+'?select=id,data,updated_at&order=updated_at.asc,id.asc&limit=1000&offset='+off);const a=data||[];a.forEach(r=>all.push({id:r.id,at:r.updated_at,data:r.data}));if(a.length<1000)break;}return all;}
 ACT_H.backup=async()=>{
   const out={system:'نظام إدارة المكتب القانوني',exportedAt:kwNow(),timezone:'Asia/Kuwait (UTC+3)',collections:{}};
   COLS.forEach(c=>{if(c==='meta')return;out.collections[c]=Object.values(live[c]||{});});
   try{const tq=await db.collection('trash').limit(1000).get();out.collections.trash=tq.docs.map(d=>Object.assign({id:d.id},d.data()));}catch(e){}
+  flash('جارٍ تجهيز النسخة (مع سجل الحركات والإقرارات)...');
+  try{out.collections.audit=await fetchAllRows('audit');}catch(e){flash('تعذر إضافة سجل الحركات إلى النسخة',true);}
+  try{out.collections.acks=await fetchAllRows('acks');}catch(e){flash('تعذر إضافة الإقرارات إلى النسخة',true);}
   const n=Object.values(out.collections).reduce((s,a)=>s+a.length,0);
   try{const d=await window.claude.use('downloads');if(!d){flash('التنزيل غير متاح هنا',true);return;}await d.save({filename:'نسخة_احتياطية_'+today()+'.json',data:JSON.stringify(out)});
     await db.collection('meta').doc('backup').set({at:kwNow(),by:myId||'',records:n});flash('تم تنزيل النسخة الاحتياطية ('+n+' سجل)');}catch(e){flash('لم يتم تنزيل النسخة الاحتياطية',true);}
@@ -1795,24 +1836,27 @@ function paintWelcome(){
 // ===== إدارة المستخدمين (المالك فقط يغيّر الصلاحيات) =====
 let usersRows=null;
 const ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (إدخال)',viewer:'عرض فقط'};
+// المالك يدير كل الحسابات عدا حسابه، والمدير يدير حسابات الموظفين و«عرض فقط» فقط
+const canMng=u=>!!u&&u.id!==myId&&(isOwner?u.role!=='owner':(isAdmin&&['staff','viewer'].includes(u.role)));
+const roleOpts=()=>Object.entries(ROLE_AR).filter(([k])=>isOwner?k!=='owner':['staff','viewer'].includes(k));
 async function loadUsers(){try{const {data}=await rest('profiles?select=id,email,name,role,active,created_at&order=created_at.asc');usersRows=data||[];}catch(e){usersRows=[];flash('تعذر تحميل المستخدمين',true);}renderQueued='force';render();}
 function usersView(){
   if(usersRows===null){loadUsers();return '<div class="empty">جارٍ التحميل...</div>';}
   const linked={};Object.entries(live.links||{}).forEach(([u,l])=>{linked[u]=l.staffId;});
   const shown=e=>String(e||'').endsWith('@nrlaw.app')?String(e).replace('@nrlaw.app',''):e;
-  const form=isOwner?`<h3>إنشاء حساب دخول لموظف</h3><form class="grid" data-form="newuser" autocomplete="off">
+  const form=isAdmin?`<h3>إنشاء حساب دخول لموظف</h3><form class="grid" data-form="newuser" autocomplete="off">
     <label>البريد الإلكتروني (للدخول)<input name="login" id="nuEmail" type="email" required dir="ltr" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="name@example.com"></label>
     <label>الاسم<input name="name" id="nuName" placeholder="الاسم كما يظهر في النظام"></label>
     <label>كلمة سر مؤقتة (10 أحرف على الأقل)<input name="password" id="nuPass" type="text" minlength="10" required dir="ltr" autocomplete="new-password" placeholder="اكتب كلمة السر"></label><button type="button" class="sec" data-act="suggestpass" data-target="nuPass">اقترح كلمة سر</button>
-    <label>الصلاحية<select name="role">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${k==='staff'?' selected':''}>${l}</option>`).join('')}</select></label>
+    <label>الصلاحية<select name="role">${roleOpts().map(([k,l])=>`<option value="${k}"${k==='staff'?' selected':''}>${l}</option>`).join('')}</select></label>
     <label>الوظيفة<input name="job" id="nuJob" list="jobList" placeholder="محامي، مستشار، معقب قضايا..."><datalist id="jobList">${['محامي','مستشار قانوني','معقب قضايا','مندوب محكمة','سكرتير','محاسب','مدير المكتب'].map(j=>`<option value="${j}">`).join('')}</datalist></label>
     <label>الهاتف<input name="phone" id="nuPhone" dir="ltr" inputmode="tel"></label>
     <label>شخص موجود في الأفراد (اختياري)<select name="staffId" id="nuStaff"><option value="">— شخص جديد (يُضاف للأفراد) —</option>${data.staff.filter(x=>!Object.values(linked).includes(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(staffFull(x))}${x.role?' — '+esc(x.role):''}</option>`).join('')}</select></label>
     <button class="primary" type="submit">إنشاء الحساب</button></form>
     <p class="muted">سلّم البريد وكلمة السر للموظف شخصياً. عند أول دخول يفعّل البصمة ثم يغيّر كلمة السر من 👤 ← تغيير كلمة السر.</p><hr style="margin:14px 0">`:'';
   return form+`<h3>الحسابات (${usersRows.length})</h3>`+
-  subTable(['البريد','الشخص في الأفراد','الوظيفة','الصلاحية','الحالة',''],usersRows.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(shown(u.email))}</td><td>${isOwner?`<select class="linkSel" data-uid="${esc(u.id)}"><option value="">— غير مربوط —</option>${data.staff.map(x=>`<option value="${esc(x.id)}"${linked[u.id]===x.id?' selected':''}${Object.entries(linked).some(([uu,ss])=>ss===x.id&&uu!==u.id)?' disabled':''}>${esc(staffFull(x))}</option>`).join('')}</select>`:esc(linked[u.id]?staffName(linked[u.id]):(u.name||''))}</td><td>${esc(linked[u.id]?((data.staff.find(x=>x.id===linked[u.id])||{}).role||''):'—')}</td><td>${isOwner&&u.id!==myId?`<select data-uid="${esc(u.id)}" class="roleSel">${Object.entries(ROLE_AR).filter(([k])=>k!=='owner').map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}</td><td>${u.active?'<span class="tag">نشط</span>':'<span class="tag" style="background:#fde2e2">موقوف</span>'}</td><td>${isOwner&&u.id!==myId?`<button class="sec" data-act="userpass" data-id="${esc(u.id)}" data-n="${esc(shown(u.email))}">تغيير كلمة السر</button> <button class="${u.active?'del':'sec'}" data-act="useractive" data-id="${esc(u.id)}" data-v="${u.active?'0':'1'}">${u.active?'إيقاف':'تفعيل'}</button> <button class="del" data-act="userdel" data-id="${esc(u.id)}">حذف</button>`:''}</td></tr>`).join(''))+
-  (()=>{const no=data.staff.filter(x=>!Object.values(linked).includes(x.id));return no.length?`<h3 style="margin-top:16px">أشخاص في الأفراد بدون حساب دخول (${no.length})</h3><p class="muted">هؤلاء يظهرون في القضايا والجلسات والإجراءات لكن لا يدخلون التطبيق. اضغط «إنشاء حساب» بجانب الشخص فتُملأ بياناته في النموذج أعلاه، ثم أكمل البريد وكلمة السر.</p>`+subTable(['الاسم','الوظيفة','البريد','الهاتف',''],no.map(x=>`<tr><td>${esc(staffFull(x))}</td><td>${esc(x.role||'')}</td><td dir="ltr" style="text-align:right">${esc(x.email||'')}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td>${isOwner?`<button class="sec" data-act="mkacct" data-sid="${esc(x.id)}">إنشاء حساب</button>`:''}</td></tr>`).join('')):'';})();
+  subTable(['البريد','الشخص في الأفراد','الوظيفة','الصلاحية','الحالة',''],usersRows.map(u=>`<tr><td dir="ltr" style="text-align:right">${esc(shown(u.email))}</td><td>${isAdmin&&(isOwner||u.role!=='owner')?`<select class="linkSel" data-uid="${esc(u.id)}"><option value="">— غير مربوط —</option>${data.staff.map(x=>`<option value="${esc(x.id)}"${linked[u.id]===x.id?' selected':''}${Object.entries(linked).some(([uu,ss])=>ss===x.id&&uu!==u.id)?' disabled':''}>${esc(staffFull(x))}</option>`).join('')}</select>`:esc(linked[u.id]?staffName(linked[u.id]):(u.name||''))}</td><td>${esc(linked[u.id]?((data.staff.find(x=>x.id===linked[u.id])||{}).role||''):'—')}</td><td>${canMng(u)?`<select data-uid="${esc(u.id)}" class="roleSel">${roleOpts().map(([k,l])=>`<option value="${k}"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}</td><td>${u.active?'<span class="tag">نشط</span>':'<span class="tag" style="background:#fde2e2">موقوف</span>'}</td><td>${canMng(u)?`<button class="sec" data-act="userpass" data-id="${esc(u.id)}" data-n="${esc(shown(u.email))}">تغيير كلمة السر</button> <button class="${u.active?'del':'sec'}" data-act="useractive" data-id="${esc(u.id)}" data-v="${u.active?'0':'1'}">${u.active?'إيقاف':'تفعيل'}</button> <button class="del" data-act="userdel" data-id="${esc(u.id)}">حذف</button>`:''}</td></tr>`).join(''))+
+  (()=>{const no=data.staff.filter(x=>!Object.values(linked).includes(x.id));return no.length?`<h3 style="margin-top:16px">أشخاص في الأفراد بدون حساب دخول (${no.length})</h3><p class="muted">هؤلاء يظهرون في القضايا والجلسات والإجراءات لكن لا يدخلون التطبيق. اضغط «إنشاء حساب» بجانب الشخص فتُملأ بياناته في النموذج أعلاه، ثم أكمل البريد وكلمة السر.</p>`+subTable(['الاسم','الوظيفة','البريد','الهاتف',''],no.map(x=>`<tr><td>${esc(staffFull(x))}</td><td>${esc(x.role||'')}</td><td dir="ltr" style="text-align:right">${esc(x.email||'')}</td><td dir="ltr" style="text-align:right">${esc(x.phone||'')}</td><td>${isAdmin?`<button class="sec" data-act="mkacct" data-sid="${esc(x.id)}">إنشاء حساب</button>`:''}</td></tr>`).join('')):'';})();
 }
 function genPass(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';const r=crypto.getRandomValues(new Uint8Array(12));return Array.from(r,x=>a[x%a.length]).join('');}
 FORM_H.newuser=async(f,v)=>{if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v.login||'').trim())){flash('اكتب بريداً إلكترونياً صحيحاً',true);return;}try{
@@ -2033,5 +2077,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-try{document.getElementById('appVer').textContent='الإصدار: '+'43c48f6d07';}catch(e){}
+APP_V='0f624e63b2';try{document.getElementById('appVer').textContent='الإصدار: '+APP_V;}catch(e){}
 bootAuth();
