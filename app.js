@@ -979,7 +979,7 @@ function finClientRows(){
 function finClients(){return `<div class="card"><div class="toolbar"><h2>محاسبة الموكلين</h2><input id="finClientQ" value="${esc(finClientFilter)}" placeholder="بحث بالاسم أو الرقم أو الهاتف" style="min-width:260px"></div>${subTable(['# الموكل','نوع الموكل','الاسم','عدد العقود','الجوال','الرصيد (قبض − صرف)',''],'').replace(/<tbody>.*<\/tbody>/s,`<tbody id="finClientBody">${finClientRows()}</tbody>`)}</div>`;}
 document.addEventListener('input',e=>{if(e.target.id!=='finClientQ')return;finClientFilter=e.target.value;const b=$('#finClientBody');if(b)b.innerHTML=finClientRows();});
 let finClientId='', finClientTab='contracts';
-ACT_H.finclient=t=>{finClientId=t.dataset.id;finClientTab=t.dataset.v;showFinClient();};
+ACT_H.finclient=t=>{finClientId=t.dataset.id;finClientTab=t.dataset.v||'contracts';showFinClient();};
 function nextNo(prefix,arr){let m=0;arr.forEach(x=>{const n=Number(String(x.no||'').replace(/\D/g,''));if(n>m)m=n;});return prefix+(m+1);}
 function caseOptsFor(clientId,sel){return data.cases.filter(k=>k.clientId===clientId).map(k=>`<option value="${esc(k.id)}"${(sel||[]).includes(k.id)?' selected':''}>${esc(k.code)} — ${esc(k.subject)}</option>`).join('');}
 function voucherForm(kind,o){
@@ -2198,5 +2198,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='205a7662e3';try{document.getElementById('appVer').textContent='الإصدار: 0.0043';}catch(e){}
+APP_V='0ad9641c37';try{document.getElementById('appVer').textContent='الإصدار: 0.0044';}catch(e){}
 bootAuth();
