@@ -482,14 +482,14 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .rtab tr.rt,.rtab tr.rcur,.rtab tr.rbt{page-break-inside:avoid}.rtab .nw{white-space:nowrap}
  .pdoc .rtab td:empty{padding:.4mm 1.2mm}
  /* نوتة الحضور مضغوطة لتأخذ نصف ورقة A4 تقريباً */
- .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:11pt;line-height:1.3;page-break-inside:avoid}
+ .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:14pt;line-height:1.3;page-break-inside:avoid}
  .nprint .nhdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-bottom:0}
  .nprint .nhdr img{height:21mm;width:auto}.nprint .no1{color:#1f4e8c;font-weight:700;font-size:11.5pt}.nprint .no2{font-size:9.5pt;color:#333}
- .nprint .ntitle{text-align:center;font-size:15pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:1.5mm;margin:0 0 1.5mm}
+ .nprint .ntitle{text-align:center;font-size:17pt;font-weight:700;color:#4d7a12;text-decoration:underline;text-underline-offset:1.5mm;margin:0 0 1.5mm}
  .nprint .nline,.nprint .nsec,.nprint .nsec2{padding-right:3mm}.nprint .nline{display:flex;gap:3mm;align-items:baseline;margin:.8mm 0}
- .nprint .nlaw{font-size:14pt;font-weight:700}.nprint .nval{color:#4d7a12}.nprint .nauto{font-size:13pt;color:#1a6f80;letter-spacing:.3mm}
- .nprint .ntab{width:100%;border-collapse:separate;border-spacing:0 1mm;margin:.5mm 0 1mm;font-size:11pt!important}
- .nprint .ntab th{border:0!important;width:32mm;background:#e8e8e8!important;border-radius:1.5mm;text-align:right;font-weight:400;padding:.9mm 3mm;white-space:nowrap}
+ .nprint .nlaw{font-size:14pt;font-weight:700}.nprint .nval{color:#4d7a12}.nprint .nauto{font-size:15pt;color:#1a6f80;letter-spacing:.3mm}
+ .nprint .ntab{width:100%;border-collapse:separate;border-spacing:0 1mm;margin:.5mm 0 1mm;font-size:14pt!important}
+ .nprint .ntab th{border:0!important;width:36mm;background:#e8e8e8!important;border-radius:1.5mm;text-align:right;font-weight:400;padding:.9mm 3mm;white-space:nowrap}
  .nprint .ntab td{padding:.9mm 4mm;border:0!important}.nprint .ndate{text-align:left;font-size:8.5pt;color:#333;direction:ltr}.nprint .ncourt{display:inline-block;margin-right:10mm;font-weight:700}
  .nprint .nsec{font-weight:400;text-decoration:underline;color:#4d7a12;margin:2mm 0 0}.nprint .nsec2{color:#4d7a12;margin:2mm 0 0}
  .nprint .nml{white-space:pre-wrap;padding:0 4mm;min-height:8mm}

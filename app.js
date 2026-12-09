@@ -2164,5 +2164,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='b6e725ee7c';try{document.getElementById('appVer').textContent='الإصدار: 0.0023';}catch(e){}
+APP_V='048b37e4f1';try{document.getElementById('appVer').textContent='الإصدار: 0.0024';}catch(e){}
 bootAuth();
