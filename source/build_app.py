@@ -412,7 +412,7 @@ html=f'''<!DOCTYPE html>
 # esc يجب أن يكون معرّفاً قبل استخدام شاشة الدخول: supa أولاً ثم التطبيق ثم بدء المصادقة
 appjs=supa+"\n"+js+"\nbootAuth();\n"
 import hashlib as _h
-_v=_h.sha256(appjs.encode()).hexdigest()[:10]
+_v=_h.sha256((appjs+open(os.path.join(HERE,'VERSION'),encoding='utf-8').read()).encode()).hexdigest()[:10]
 # رقم الإصدار الظاهر للمستخدم (يُرفع يدوياً في source/VERSION مع كل تحديث: 0.0001 ثم 0.0002 ...)
 APP_NUM=open(os.path.join(HERE,'VERSION'),encoding='utf-8').read().strip()
 # البصمة الداخلية _v تبقى لاكتشاف التحديث تلقائياً حتى لو نُسي رفع الرقم
