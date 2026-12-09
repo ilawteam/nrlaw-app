@@ -243,3 +243,17 @@ begin
 end $$;
 drop trigger if exists audit_notify on public.audit;
 create trigger audit_notify after insert on public.audit for each row execute function public.notify_audit();
+
+-- =====================================================================
+-- 11) ملفات المستندات (التوكيلات...): حاوية خاصة غير عامة
+--     القراءة لأعضاء المكتب، الرفع لمن يملك صلاحية الإدخال، الحذف للمدير والمالك
+-- =====================================================================
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('docs', 'docs', false, 20971520, array['application/pdf','image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists docs_read on storage.objects;
+drop policy if exists docs_ins on storage.objects;
+drop policy if exists docs_del on storage.objects;
+create policy docs_read on storage.objects for select to authenticated using (bucket_id = 'docs' and public.is_member());
+create policy docs_ins on storage.objects for insert to authenticated with check (bucket_id = 'docs' and public.can_write());
+create policy docs_del on storage.objects for delete to authenticated using (bucket_id = 'docs' and public.is_admin());

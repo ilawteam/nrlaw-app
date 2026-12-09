@@ -613,11 +613,11 @@ function showClientKind(k){clientKind=k;document.querySelectorAll('#panel .kp').
   document.querySelectorAll('#panel [data-req]').forEach(i=>{i.required=(i.dataset.req===k);});}
 function showPoa(id){
   const c=clientMap[id]; if(!c) return; const ro=!(canWrite&&db); const t0=today();
-  const rows=(c.poa||[]).map((p,i)=>{const exp=p.expiry&&p.expiry<t0; return `<tr><td>${esc(p.no)}</td><td>${esc(p.doc)}</td><td>${esc(p.date)}</td><td class="${exp?'overdue':''}">${esc(p.expiry)}</td><td>${esc(p.type)}</td><td>${esc(p.cancel)}</td><td><span class="tag">${esc(p.status||(exp?'منتهي':'ساري'))}</span></td><td>${esc(p.notes)}</td><td>${ro||!isAdmin?'':`<button class="del" data-act="poadel" data-id="${esc(id)}" data-i="${i}">حذف</button>`}</td></tr>`;}).join('')||'<tr><td colspan="9" class="empty">لا توجد بيانات</td></tr>';
+  const rows=(c.poa||[]).map((p,i)=>{const exp=p.expiry&&p.expiry<t0; return `<tr><td>${esc(p.no)}</td><td>${esc(p.doc)}</td><td>${esc(p.date)}</td><td class="${exp?'overdue':''}">${esc(p.expiry)}</td><td>${esc(p.type)}</td><td>${esc(p.cancel)}</td><td><span class="tag">${esc(p.status||(exp?'منتهي':'ساري'))}</span></td><td>${esc(p.notes)}</td><td>${poaFileBtns(id,i,p,ro)} ${ro||!isAdmin?'':`<button class="del" data-act="poadel" data-id="${esc(id)}" data-i="${i}">حذف</button>`}</td></tr>`;}).join('')||'<tr><td colspan="9" class="empty">لا توجد بيانات</td></tr>';
   $('#panel').innerHTML=`<div class="toolbar"><h2>التوكيل — ${esc(c.name)}</h2><button class="sec" data-act="close">إغلاق</button></div>
   <div class="tablewrap"><table><thead><tr><th>رقم التوكيل</th><th>اسم المستند</th><th>تاريخ التوكيل</th><th>تاريخ الانتهاء</th><th>نوع التوكيل</th><th>تاريخ الإلغاء</th><th>الحالة</th><th>الملاحظات</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
   <div class="muted" style="margin:6px 0 12px">[ عدد التوكيلات - ${(c.poa||[]).length} ]</div>
-  ${ro?'':`<form class="grid" data-form="poa" data-id="${esc(id)}"><label>رقم التوكيل<input name="no" required></label><label>اسم المستند<input name="doc"></label><label>تاريخ التوكيل<input name="date" type="date"></label><label>تاريخ الانتهاء<input name="expiry" type="date"></label><label>نوع التوكيل<select name="type"><option value="">اختر</option>${POA_TYPES.map(o=>`<option>${o}</option>`).join('')}</select></label><label>تاريخ الإلغاء<input name="cancel" type="date"></label><label>الحالة<select name="status"><option>ساري</option><option>منتهي</option><option>ملغي</option></select></label><label class="wide">الملاحظات<input name="notes"></label><button class="primary" type="submit">إضافة توكيل</button></form>`}`;
+  ${ro?'':`<form class="grid" data-form="poa" data-id="${esc(id)}"><label>رقم التوكيل<input name="no" required></label><label>اسم المستند<input name="doc"></label><label>تاريخ التوكيل<input name="date" type="date"></label><label>تاريخ الانتهاء<input name="expiry" type="date"></label><label>نوع التوكيل<select name="type"><option value="">اختر</option>${POA_TYPES.map(o=>`<option>${o}</option>`).join('')}</select></label><label>تاريخ الإلغاء<input name="cancel" type="date"></label><label>الحالة<select name="status"><option>ساري</option><option>منتهي</option><option>ملغي</option></select></label><label class="wide">الملاحظات<input name="notes"></label><label class="wide">ملف التوكيل (PDF أو صورة — اختياري)<input type="file" class="poafile" accept="application/pdf,image/jpeg,image/png,image/webp"><input type="hidden" name="filePath"><input type="hidden" name="fileName"><input type="hidden" name="fileType"><small class="muted poastat"></small></label><button class="primary" type="submit">إضافة توكيل</button></form>`}`;
   $('#overlay').classList.add('show');
 }
 async function saveClient(id,obj){return write('clients',id,obj);}
@@ -2020,6 +2020,36 @@ new MutationObserver(()=>{const p=document.getElementById('panel');if(!p||!p.fir
   const tb=p.querySelector('.toolbar');if(tb){const d=tb.querySelector(':scope > div:last-child');(d&&d!==tb.firstElementChild?d:tb).appendChild(b);}else{const w=document.createElement('div');w.className='toolbar';w.style.justifyContent='flex-end';w.appendChild(b);p.prepend(w);}
 }).observe(document.getElementById('panel')||document.body,{childList:true});
 
+// ===== ملفات المستندات (التوكيل): رفع إلى حاوية خاصة في Supabase، عرض داخل التطبيق، وطباعة =====
+const DOC_BUCKET='docs', DOC_MAX=20*1024*1024, POA_FTYPES=['application/pdf','image/jpeg','image/png','image/webp'];
+async function storageUp(path,file){const r=await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token()),'Content-Type':file.type,'x-upsert':'false'},body:file});if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(m||('خطأ '+r.status));}return path;}
+async function storageGet(path){const r=await fetch(SB_URL+'/storage/v1/object/authenticated/'+DOC_BUCKET+'/'+path,{headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});if(!r.ok)throw new Error('تعذر تحميل الملف ('+r.status+')');return r.blob();}
+async function storageDel(path){try{await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});}catch(e){}}
+const docExt=t=>t==='application/pdf'?'pdf':t==='image/png'?'png':t==='image/webp'?'webp':'jpg';
+async function uploadDoc(file,prefix){if(!file)return null;if(!POA_FTYPES.includes(file.type))throw new Error('الملف يجب أن يكون PDF أو صورة (JPG / PNG)');if(file.size>DOC_MAX)throw new Error('حجم الملف أكبر من 20 ميجابايت');
+  const path=prefix+'/'+Date.now()+'-'+uid()+'.'+docExt(file.type);await storageUp(path,file);return {path,name:file.name,type:file.type};}
+function poaFileBtns(cid,i,p,ro){if(p.file)return `<button class="sec" data-act="poaview" data-id="${esc(cid)}" data-i="${i}" title="عرض ملف التوكيل">📄 عرض</button>`;return ro?'':`<button class="sec" data-act="poaattach" data-id="${esc(cid)}" data-i="${i}" title="إرفاق ملف التوكيل">📎 إرفاق</button>`;}
+// الرفع فور اختيار الملف في نموذج التوكيل الجديد
+document.addEventListener('change',async e=>{const inp=e.target;if(!inp.classList||!inp.classList.contains('poafile')||!inp.files||!inp.files[0])return;const f=inp.closest('form');const st=f.querySelector('.poastat');const btn=f.querySelector('button[type=submit]');
+  btn.disabled=true;st.textContent='جارٍ رفع الملف...';try{const r=await uploadDoc(inp.files[0],'poa/'+f.dataset.id);f.filePath.value=r.path;f.fileName.value=r.name;f.fileType.value=r.type;st.textContent='✔ تم رفع الملف: '+r.name;logAudit('رفع ملف توكيل','clients',f.dataset.id,{name:r.name});}catch(err){st.textContent='';inp.value='';flash('تعذر رفع الملف: '+err.message,true);}btn.disabled=false;});
+// إرفاق ملف لتوكيل موجود
+ACT_H.poaattach=t=>{const inp=document.createElement('input');inp.type='file';inp.accept=POA_FTYPES.join(',');inp.onchange=async()=>{const file=inp.files&&inp.files[0];if(!file)return;const cid=t.dataset.id,i=Number(t.dataset.i);const c=clientMap[cid];const item=(c.poa||[])[i];
+  flash('جارٍ رفع الملف...');try{const r=await uploadDoc(file,'poa/'+cid);const ok=await withLock('clients',async()=>{const cur=await getFresh('clients',cid,live.clients[cid]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return false;cur.poa[ix]=Object.assign({},cur.poa[ix],{file:r.path,fileName:r.name,fileType:r.type});return saveClient(cid,Object.assign(cur,{by:myId||'',at:kwNow()}));});
+    if(ok){flash('تم إرفاق ملف التوكيل');logAudit('رفع ملف توكيل','clients',cid,{name:r.name});setTimeout(()=>showPoa(cid),400);}else{storageDel(r.path);flash('تغيّرت البيانات، أعد المحاولة',true);}}catch(err){flash('تعذر رفع الملف: '+err.message,true);}};inp.click();};
+// عرض الملف مع زر طباعة في الأعلى
+let DOC_URL='';
+ACT_H.poaview=async t=>{const cid=t.dataset.id,i=Number(t.dataset.i);const c=clientMap[cid];const p=(c.poa||[])[i];if(!p||!p.file)return;
+  $('#panel').innerHTML=`<div class="toolbar"><h2>ملف التوكيل — ${esc(c.name)}${p.no?' — رقم '+esc(p.no):''}</h2><div><button class="primary" data-act="docprint">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(p.fileName||'توكيل')}">⬇ تنزيل</button> <button class="sec" data-act="poa" data-id="${esc(cid)}">رجوع للتوكيلات</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
+  try{const blob=await storageGet(p.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||p.fileType||'';
+    box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف التوكيل"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف التوكيل">`;logAudit('عرض ملف توكيل','clients',cid,{name:p.fileName||''});}
+  catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
+ACT_H.docprint=()=>{const box=document.getElementById('docBox');if(!box||!DOC_URL){flash('الملف لم يُحمّل بعد',true);return;}
+  if(/pdf/.test(box.dataset.type)){const fr=document.getElementById('docFrame');try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){window.open(DOC_URL,'_blank');flash('افتح الملف واطبعه من النافذة الجديدة');}}
+  else savePrint('ملف التوكيل',`<div style="text-align:center"><img src="${DOC_URL}" style="max-width:100%;max-height:255mm"></div>`,{bare:true,noFtr:true,orient:'portrait',margin:'8mm'});
+  try{logAudit('طباعة ملف توكيل','meta','print',{name:'ملف التوكيل'});}catch(e){}};
+ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
+ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2075,7 +2105,7 @@ document.addEventListener('click',async e=>{
   if(a==='newclient'){editClient('');return;}
   if(a==='ckind'){showClientKind(t.dataset.v);return;}
   if(a==='poa'){showPoa(t.dataset.id);return;}
-  if(a==='poadel'){if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const c=clientMap[t.dataset.id];const item=(c.poa||[])[Number(t.dataset.i)];const res=await withLock('clients',async()=>{const cur=await getFresh('clients',c.id,live.clients[c.id]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return 'gone';cur.poa.splice(ix,1);return saveClient(c.id,Object.assign(cur,{by:myId||'',at:kwNow()}));});if(res==='gone'){flash('تغيّرت البيانات، أعد المحاولة',true);showPoa(c.id);return;}if(res){setTimeout(()=>showPoa(c.id),400);}return;}
+  if(a==='poadel'){if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const c=clientMap[t.dataset.id];const item=(c.poa||[])[Number(t.dataset.i)];const res=await withLock('clients',async()=>{const cur=await getFresh('clients',c.id,live.clients[c.id]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return 'gone';if(cur.poa[ix]&&cur.poa[ix].file)storageDel(cur.poa[ix].file);cur.poa.splice(ix,1);return saveClient(c.id,Object.assign(cur,{by:myId||'',at:kwNow()}));});if(res==='gone'){flash('تغيّرت البيانات، أعد المحاولة',true);showPoa(c.id);return;}if(res){setTimeout(()=>showPoa(c.id),400);}return;}
   if(a==='addcasefor'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();window.scrollTo(0,0);return;}
   if(a==='editstaff'){editStaff(t.dataset.id);return;}
   if(a==='stab'){showStaffTab(t.dataset.v);return;}
@@ -2135,7 +2165,7 @@ document.addEventListener('submit',async e=>{
   if(kind==='poa'){
     const id=f.dataset.id; const c=clientMap[id];
     ok=await withLock('clients',async()=>{const cur=await getFresh('clients',id,live.clients[id]||c);
-    cur.poa=(cur.poa||[]).concat([{no:v.no.trim(),doc:v.doc,date:v.date,expiry:v.expiry,type:v.type,cancel:v.cancel,status:v.status,notes:v.notes}]);
+    cur.poa=(cur.poa||[]).concat([{no:v.no.trim(),doc:v.doc,date:v.date,expiry:v.expiry,type:v.type,cancel:v.cancel,status:v.status,notes:v.notes,file:v.filePath||'',fileName:v.fileName||'',fileType:v.fileType||''}]);
     return saveClient(id,Object.assign(cur,meta));});
     if(btn) btn.disabled=false; if(ok){flash('تمت إضافة التوكيل');setTimeout(()=>showPoa(id),400);} return;
   }
@@ -2198,5 +2228,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='0ad9641c37';try{document.getElementById('appVer').textContent='الإصدار: 0.0044';}catch(e){}
+APP_V='83c040e67a';try{document.getElementById('appVer').textContent='الإصدار: 0.0046';}catch(e){}
 bootAuth();

@@ -105,9 +105,45 @@ rep("<td>${esc(k.opponent)}${k.role?` <span class=\"muted\">(${esc(k.role)})</sp
 rep("(!f.opp||low(k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))","(!f.opp||low(clientName(k.clientId)+' '+k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))")
 rep("<th>الخصوم</th>","<th>الموكل / الخصم</th>")
 rep("ACT_H.finclient=t=>{finClientId=t.dataset.id;finClientTab=t.dataset.v;","ACT_H.finclient=t=>{finClientId=t.dataset.id;finClientTab=t.dataset.v||'contracts';")
+rep("<label class=\"wide\">الملاحظات<input name=\"notes\"></label><button class=\"primary\" type=\"submit\">إضافة توكيل</button></form>",
+    "<label class=\"wide\">الملاحظات<input name=\"notes\"></label><label class=\"wide\">ملف التوكيل (PDF أو صورة — اختياري)<input type=\"file\" class=\"poafile\" accept=\"application/pdf,image/jpeg,image/png,image/webp\"><input type=\"hidden\" name=\"filePath\"><input type=\"hidden\" name=\"fileName\"><input type=\"hidden\" name=\"fileType\"><small class=\"muted poastat\"></small></label><button class=\"primary\" type=\"submit\">إضافة توكيل</button></form>")
+rep("notes:v.notes}]);\n    return saveClient(id,Object.assign(cur,meta));});","notes:v.notes,file:v.filePath||'',fileName:v.fileName||'',fileType:v.fileType||''}]);\n    return saveClient(id,Object.assign(cur,meta));});")
+rep("<td>${esc(p.notes)}</td><td>${ro||!isAdmin?'':`<button class=\"del\" data-act=\"poadel\"","<td>${esc(p.notes)}</td><td>${poaFileBtns(id,i,p,ro)} ${ro||!isAdmin?'':`<button class=\"del\" data-act=\"poadel\"")
+rep("cur.poa.splice(ix,1);return saveClient(","if(cur.poa[ix]&&cur.poa[ix].file)storageDel(cur.poa[ix].file);cur.poa.splice(ix,1);return saveClient(")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 
+DOCS_JS=r'''
+// ===== ملفات المستندات (التوكيل): رفع إلى حاوية خاصة في Supabase، عرض داخل التطبيق، وطباعة =====
+const DOC_BUCKET='docs', DOC_MAX=20*1024*1024, POA_FTYPES=['application/pdf','image/jpeg','image/png','image/webp'];
+async function storageUp(path,file){const r=await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token()),'Content-Type':file.type,'x-upsert':'false'},body:file});if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(m||('خطأ '+r.status));}return path;}
+async function storageGet(path){const r=await fetch(SB_URL+'/storage/v1/object/authenticated/'+DOC_BUCKET+'/'+path,{headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});if(!r.ok)throw new Error('تعذر تحميل الملف ('+r.status+')');return r.blob();}
+async function storageDel(path){try{await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});}catch(e){}}
+const docExt=t=>t==='application/pdf'?'pdf':t==='image/png'?'png':t==='image/webp'?'webp':'jpg';
+async function uploadDoc(file,prefix){if(!file)return null;if(!POA_FTYPES.includes(file.type))throw new Error('الملف يجب أن يكون PDF أو صورة (JPG / PNG)');if(file.size>DOC_MAX)throw new Error('حجم الملف أكبر من 20 ميجابايت');
+  const path=prefix+'/'+Date.now()+'-'+uid()+'.'+docExt(file.type);await storageUp(path,file);return {path,name:file.name,type:file.type};}
+function poaFileBtns(cid,i,p,ro){if(p.file)return `<button class="sec" data-act="poaview" data-id="${esc(cid)}" data-i="${i}" title="عرض ملف التوكيل">📄 عرض</button>`;return ro?'':`<button class="sec" data-act="poaattach" data-id="${esc(cid)}" data-i="${i}" title="إرفاق ملف التوكيل">📎 إرفاق</button>`;}
+// الرفع فور اختيار الملف في نموذج التوكيل الجديد
+document.addEventListener('change',async e=>{const inp=e.target;if(!inp.classList||!inp.classList.contains('poafile')||!inp.files||!inp.files[0])return;const f=inp.closest('form');const st=f.querySelector('.poastat');const btn=f.querySelector('button[type=submit]');
+  btn.disabled=true;st.textContent='جارٍ رفع الملف...';try{const r=await uploadDoc(inp.files[0],'poa/'+f.dataset.id);f.filePath.value=r.path;f.fileName.value=r.name;f.fileType.value=r.type;st.textContent='✔ تم رفع الملف: '+r.name;logAudit('رفع ملف توكيل','clients',f.dataset.id,{name:r.name});}catch(err){st.textContent='';inp.value='';flash('تعذر رفع الملف: '+err.message,true);}btn.disabled=false;});
+// إرفاق ملف لتوكيل موجود
+ACT_H.poaattach=t=>{const inp=document.createElement('input');inp.type='file';inp.accept=POA_FTYPES.join(',');inp.onchange=async()=>{const file=inp.files&&inp.files[0];if(!file)return;const cid=t.dataset.id,i=Number(t.dataset.i);const c=clientMap[cid];const item=(c.poa||[])[i];
+  flash('جارٍ رفع الملف...');try{const r=await uploadDoc(file,'poa/'+cid);const ok=await withLock('clients',async()=>{const cur=await getFresh('clients',cid,live.clients[cid]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return false;cur.poa[ix]=Object.assign({},cur.poa[ix],{file:r.path,fileName:r.name,fileType:r.type});return saveClient(cid,Object.assign(cur,{by:myId||'',at:kwNow()}));});
+    if(ok){flash('تم إرفاق ملف التوكيل');logAudit('رفع ملف توكيل','clients',cid,{name:r.name});setTimeout(()=>showPoa(cid),400);}else{storageDel(r.path);flash('تغيّرت البيانات، أعد المحاولة',true);}}catch(err){flash('تعذر رفع الملف: '+err.message,true);}};inp.click();};
+// عرض الملف مع زر طباعة في الأعلى
+let DOC_URL='';
+ACT_H.poaview=async t=>{const cid=t.dataset.id,i=Number(t.dataset.i);const c=clientMap[cid];const p=(c.poa||[])[i];if(!p||!p.file)return;
+  $('#panel').innerHTML=`<div class="toolbar"><h2>ملف التوكيل — ${esc(c.name)}${p.no?' — رقم '+esc(p.no):''}</h2><div><button class="primary" data-act="docprint">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(p.fileName||'توكيل')}">⬇ تنزيل</button> <button class="sec" data-act="poa" data-id="${esc(cid)}">رجوع للتوكيلات</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
+  try{const blob=await storageGet(p.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||p.fileType||'';
+    box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف التوكيل"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف التوكيل">`;logAudit('عرض ملف توكيل','clients',cid,{name:p.fileName||''});}
+  catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
+ACT_H.docprint=()=>{const box=document.getElementById('docBox');if(!box||!DOC_URL){flash('الملف لم يُحمّل بعد',true);return;}
+  if(/pdf/.test(box.dataset.type)){const fr=document.getElementById('docFrame');try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){window.open(DOC_URL,'_blank');flash('افتح الملف واطبعه من النافذة الجديدة');}}
+  else savePrint('ملف التوكيل',`<div style="text-align:center"><img src="${DOC_URL}" style="max-width:100%;max-height:255mm"></div>`,{bare:true,noFtr:true,orient:'portrait',margin:'8mm'});
+  try{logAudit('طباعة ملف توكيل','meta','print',{name:'ملف التوكيل'});}catch(e){}};
+ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
+ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
+'''
 BACK_JS=r'''
 // ===== زر «إغلاق» للرجوع إلى الصفحة السابقة كما كانت (مع النافذة المفتوحة إن وُجدت) =====
 let BACK=null;
@@ -426,7 +462,7 @@ ACT_H.chpass=()=>{$('#panel').innerHTML=`<div class="toolbar"><h2>تغيير ك�
 FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير متطابقتين',true);return;}try{await authFetch('user',{password:v.p1},'PUT');flash('تم تغيير كلمة السر');$('#overlay').classList.remove('show');}catch(e){flash('تعذر التغيير: '+e.message,true);}};
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 '''
-rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+BACK_JS+"\nconst views={mine:mineView,")
+rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+BACK_JS+DOCS_JS+"\nconst views={mine:mineView,")
 # قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
 supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
 supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")
@@ -477,6 +513,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+.docbox{background:#f3f3f3;border:1px solid #ddd;border-radius:10px;min-height:60vh;display:flex;align-items:center;justify-content:center;overflow:auto}.docbox iframe{width:100%;height:75vh;border:0;background:#fff}.docbox img{max-width:100%;height:auto;display:block;margin:auto}
 .nbtn{padding:2px 7px;font-size:15px;line-height:1.2}.nbtn.has{background:#fff4d6;border-color:#c9a24a}
 #orientWrap{position:fixed;inset:0;z-index:1000;background:rgba(20,25,35,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #orientWrap .obox{background:#fff;border-radius:16px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -592,7 +629,7 @@ html:has(#welcome),html:has(#overlay.show),html:has(body.locked),html:has(#ackWr
 '''
 csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
      "connect-src 'self' https://bgzqendvisvuynbtgyuc.supabase.co wss://bgzqendvisvuynbtgyuc.supabase.co; "
-     "font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'self'")
+     "font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src blob:; worker-src 'self'")
 html=f'''<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
