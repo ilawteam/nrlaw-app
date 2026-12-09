@@ -560,7 +560,7 @@ function editClient(id){
      </div>
      <h3>بيانات الاتصال</h3><div class="grid2">${inp('phone','الهاتف','tel','ind')}${inp('email','البريد الإلكتروني','email')}</div>
      <details style="margin-top:12px"${c.gov||c.area||c.block?' open':''}><summary style="cursor:pointer;color:var(--navy)">للاطلاع على معلومات أخرى</summary>
-      <div class="grid2" style="margin-top:10px">${sel('gov','المحافظة',GOVS)}${inp('area','المنطقة')}${inp('block','القطعة')}${inp('street','الشارع')}${inp('bldName','اسم المبنى')}${inp('bldNo','رقم المبنى')}${inp('zip','الرمز البريدي')}${inp('homePhone','تلفون المنزل','tel')}${inp('web','صفحة الويب','url')}</div>
+      <div class="grid2" style="margin-top:10px">${sel('gov','المحافظة',GOVS)}${inp('area','المنطقة')}${inp('block','القطعة')}${inp('street','الشارع')}${inp('bldName','اسم المبنى')}${inp('bldNo','رقم المبنى')}${inp('zip','الرمز البريدي')}${inp('homePhone','هاتف المنزل','tel')}${inp('web','صفحة الويب','url')}</div>
       <label style="margin-top:10px">ملاحظات<textarea name="notes" rows="2">${esc(c.notes||'')}</textarea></label>
      </details>
     </div>
@@ -734,7 +734,7 @@ ACT_H.newcase=()=>{
 };
 ACT_H.addcasefor=t=>{caseClient=t.dataset.id;ACT_H.newcase();};
 function degFields(i){
-  const lv=['المحكمة الكلية','محكمة الاستئناف','محكمة التمييز','النيابة العامة','الشئون','إدارة الخبراء','إدارة التنفيذ'];
+  const lv=['المحكمة الكلية','محكمة الاستئناف','محكمة التمييز','النيابة العامة','الشؤون','إدارة الخبراء','إدارة التنفيذ'];
   const levels=[...new Set([...lv,...hearOpts('level')])];
   const courts=hearOpts('court'), types=hearOpts('type').map(x=>x.split(' / ')[0]);
   return `<div class="grid2">
@@ -1178,10 +1178,13 @@ function cleanForPrint(el){
   return c.innerHTML;
 }
 async function savePrint(title,inner){
-  const html=printDoc(title,inner);
-  const name=(title.replace(/[\\/:*?"<>|]/g,'-').slice(0,80)||'طباعة')+'.html';
-  try{const d=await window.claude.use('downloads');if(!d){flash('الطباعة غير متاحة هنا',true);return;}await d.save({filename:name,data:html});flash('افتح الملف الذي نزل وستظهر نافذة الطباعة');}catch(e){flash('لم يتم تنزيل ملف الطباعة',true);}
+  let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
+  const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
+  a.innerHTML=`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
+  document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title});}catch(e){}
+  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},150);
 }
+
 ACT_H.print=t=>{
   const scope=t.closest('#panel')?$('#panel'):(t.closest('.card')||$('#view'));
   const h=scope.querySelector('h2'); const title=t.dataset.title||(h?h.textContent.trim():'طباعة');
@@ -2030,5 +2033,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-try{document.getElementById('appVer').textContent='الإصدار: '+'0dd1cbc889';}catch(e){}
+try{document.getElementById('appVer').textContent='الإصدار: '+'43c48f6d07';}catch(e){}
 bootAuth();

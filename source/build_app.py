@@ -31,6 +31,17 @@ rep("body=`<div class=\"toolbar\"><input id=\"auditQ\" value=\"${esc(auditFilter
 rep("let adminTab='audit', auditRows=null, trashRows=null, auditFilter='';","let adminTab='audit', auditRows=null, trashRows=null, auditFilter='', auditUser='', auditDay='';")
 rep("const noDeg=data.cases.filter(k=>!HEAR[k.code]||","const noDeg=data.cases.filter(k=>k.status==='متداولة').filter(k=>!HEAR[k.code]||")
 rep("<div><small>${esc(k.code)} — ${esc(k.start)}</small></div></div>`).join('');","<div style=\"text-align:left\"><button class=\"sec\" data-act=\"opencase\" data-id=\"${esc(k.id)}\">${esc(k.code)}</button><br><small>${esc(k.start)}</small></div></div>`).join('');")
+# الطباعة داخل الصفحة (الطباعة عبر ملف منفصل كانت تُمنع بسياسة الأمان)
+i=js.index("async function savePrint(title,inner){"); j=js.index("\n}",i)+2
+js=js[:i]+"""async function savePrint(title,inner){
+  let a=document.getElementById('printArea');if(!a){a=document.createElement('div');a.id='printArea';document.body.appendChild(a);}
+  const stamp=fmtAt(kwNow())+' (توقيت الكويت)';
+  a.innerHTML=`<div class="pdoc"><div class="hdr"><div class="hl"><img src="icons/logo.png?v=2" alt=""><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div><div class="d">تاريخ الطباعة: ${esc(stamp)}</div></div>${inner}<div class="ftr">مكتب المحامية نادية الرويعي</div></div>`;
+  document.body.classList.add('printing');try{logAudit('طباعة','meta','print',{name:title});}catch(e){}
+  setTimeout(()=>{window.print();setTimeout(()=>document.body.classList.remove('printing'),500);},150);
+}
+"""+js[j:]
+js=js.replace("تلفون المنزل","هاتف المنزل").replace("'الشئون'","'الشؤون'")
 # 2) نصوص مرتبطة بـ Claude
 rep("القاعدة المشتركة غير متاحة في هذا العرض. افتح النظام من claude.ai وأنت مسجل الدخول. العرض فقط.","تعذر الاتصال بخادم المكتب. تأكد من الإنترنت ثم أعد فتح التطبيق.")
 rep("يمكنك العرض فقط. لطلب صلاحية الإدخال اطلب من صاحب النظام منحك صلاحية «مساهم» (Contributor).","حسابك للعرض فقط. لطلب صلاحية الإدخال تواصل مع مدير النظام.")
@@ -317,6 +328,23 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+@media print{body.printing #printArea .pdoc{font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#111;font-size:11.5pt}
+ .pdoc .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #b8963e;padding-bottom:6px;margin-bottom:10px}
+ .pdoc .hl{display:flex;align-items:center;gap:10px}.pdoc .hl img{height:16mm;width:auto}
+ .pdoc .hdr h1{font-size:15pt;margin:0;color:#111}.pdoc .hdr .o{font-size:11pt;font-weight:700}.pdoc .hdr .d{color:#555;font-size:9pt}
+ .pdoc h2{font-size:13pt;color:#111;margin:10px 0 6px}.pdoc h3{font-size:12pt;margin:8px 0 4px}
+ .pdoc table{width:100%;border-collapse:collapse;margin-bottom:8px}.pdoc tr{page-break-inside:avoid}
+ .pdoc th,.pdoc td{border:1px solid #999;padding:4px 5px;text-align:right;vertical-align:top}.pdoc th{background:#f1ede2}
+ .pdoc .kv,.pdoc .grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:3px 12px;margin-bottom:8px}.pdoc .kv span,.pdoc .muted{color:#555}
+ .pdoc .tag{border:1px solid #999;border-radius:8px;padding:0 5px}.pdoc .verdict{border:1px solid #bbb;padding:5px;margin:5px 0}
+ .pdoc .deg{border:1px solid #bbb;border-radius:6px;padding:6px;margin-bottom:8px;page-break-inside:avoid}
+ .pdoc .kpis{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.pdoc .kpi{border:1px solid #bbb;border-radius:6px;padding:4px 8px;display:flex;gap:8px}
+ .pdoc .bar{display:grid;grid-template-columns:120px 1fr 50px;gap:5px;align-items:center;margin:2px 0}.pdoc .bar i{display:block;height:8px;background:#b8963e;border-radius:4px}
+ .pdoc .item{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:4px 0}
+ .pdoc .sign{display:flex;justify-content:space-between;margin-top:30px}.pdoc .sign div{width:30%;border-top:1px solid #777;text-align:center;padding-top:3px}
+ .pdoc .ftr{margin-top:12px;border-top:1px solid #ccc;padding-top:4px;color:#777;font-size:9pt;text-align:center}
+ .pdoc button,.pdoc .noprint{display:none!important}}
+
 @media print{body.printing>*{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff;margin:0}
  .ackprint{font-size:10.5pt;line-height:1.36;color:#000}
  .ackprint .ackdoc{font-size:10.5pt;line-height:1.36}
