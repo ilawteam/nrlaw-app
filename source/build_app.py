@@ -372,6 +372,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 html{direction:ltr}body{direction:rtl}
 #welcome,#overlay,#ackWrap,#gateWrap{direction:ltr}
 #welcome>*,#overlay>*,#ackWrap>*,#gateWrap>*{direction:rtl}
+.scroll{direction:ltr;text-align:right}.scroll>*{direction:rtl}   /* القوائم الداخلية في الرئيسية وأعمالي والمحاسبة */
 #welcome{position:fixed;inset:0;z-index:900;background:linear-gradient(180deg,#eef5fc 0%,#fff 60%);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 28px}
 .wbox{width:min(520px,100%);display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center}
 .wlogo{width:min(220px,60vw);height:auto;align-self:center}
