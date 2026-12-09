@@ -142,7 +142,9 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc .item{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:4px 0}
  .pdoc .sign{display:flex;justify-content:space-between;margin-top:30px}.pdoc .sign div{width:30%;border-top:1px solid #777;text-align:center;padding-top:3px}
  .pdoc .ftr{margin-top:12px;border-top:1px solid #ccc;padding-top:4px;color:#777;font-size:9pt;text-align:center}
- .pdoc button,.pdoc .noprint{display:none!important}}
+ .pdoc button,.pdoc .noprint,.pdoc a.walink,.pdoc select,.pdoc input{display:none!important}
+ .pdoc a{color:#111;text-decoration:none;border:0}.pdoc table{table-layout:auto;font-size:9.5pt;word-break:break-word}
+ .pdoc th:empty,.pdoc td:empty{padding:0;border-left:0;border-right:0}}
 
 @media print{body.printing>*{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff;margin:0}
  .ackprint{font-size:10.5pt;line-height:1.36;color:#000}
