@@ -416,7 +416,7 @@ html=f'''<!DOCTYPE html>
 appjs=supa+"\n"+js+"\nbootAuth();\n"
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
-_ch=_h.sha256(appjs.encode()).hexdigest()[:16]
+_ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
 _vf=os.path.join(HERE,'VERSION');_hf=os.path.join(HERE,'VERSION_HASH')
 _num=open(_vf,encoding='utf-8').read().strip() if os.path.exists(_vf) else '0.0000'
 _last=open(_hf,encoding='utf-8').read().strip() if os.path.exists(_hf) else None
@@ -424,7 +424,7 @@ if _last is not None and _last!=_ch:
     _num='%.4f'%(round(float(_num)+0.0001,4))
     open(_vf,'w',encoding='utf-8').write(_num+'\n')
 if _last!=_ch: open(_hf,'w',encoding='utf-8').write(_ch+'\n')
-_v=_h.sha256((appjs+_num).encode()).hexdigest()[:10]
+_v=_h.sha256((appjs+html+_num).encode()).hexdigest()[:10]
 # رقم الإصدار الظاهر للمستخدم (يُرفع يدوياً في source/VERSION مع كل تحديث: 0.0001 ثم 0.0002 ...)
 APP_NUM=_num
 # البصمة الداخلية _v تبقى لاكتشاف التحديث تلقائياً حتى لو نُسي رفع الرقم
