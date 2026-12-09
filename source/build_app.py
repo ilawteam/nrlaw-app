@@ -197,9 +197,10 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   const html=`<div class="nprint"><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div><div class="nleft"><div class="ndate">${esc(fmtAt(kwNow()))}</div><img src="icons/logo.png?v=2" alt=""></div></div>
   <div class="ntitle">نوتة إنابة</div>
   <div class="nline nlaw"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
-  <div class="nline"><span>للحضور في الدعوى الآتي بيانها : </span><span class="nval nauto">${esc(n.i.auto||'')}</span></div>
+  <div class="nline"><span>للحضور في الدعوى الآتي بيانها :</span></div>
   <table class="ntab">
    <tr><th>القضية رقم :</th><td class="nval">${esc(n.i.no||'')}${n.i.type?' - '+esc(n.i.type):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
+   <tr><th>الرقم الآلي :</th><td class="nval nauto">${esc(n.i.auto||'')}</td></tr>
    <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
    <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
    <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span>&nbsp;&nbsp; ${esc(s.type||'')}&nbsp;&nbsp; الدور : ${esc(n.floor)}&nbsp;&nbsp; القاعة : ${esc(n.hallNo)}</td></tr>
