@@ -152,7 +152,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc .sign{display:flex;justify-content:space-between;margin-top:30px}.pdoc .sign div{width:30%;border-top:1px solid #777;text-align:center;padding-top:3px}
  .pdoc .ftr{margin-top:12px;border-top:1px solid #ccc;padding-top:4px;color:#777;font-size:9pt;text-align:center}
  .pdoc button,.pdoc .noprint,.pdoc a.walink,.pdoc select,.pdoc input{display:none!important}
- .pdoc a{color:#111;text-decoration:none;border:0}.pdoc table{table-layout:auto;font-size:9.5pt;word-break:break-word}
+ .pdoc a{color:#111;text-decoration:none;border:0}.pdoc table{table-layout:auto;font-size:9.5pt;word-break:normal;overflow-wrap:break-word}.pdoc td .muted{white-space:nowrap}
  .pdoc th:empty,.pdoc td:empty{padding:0;border-left:0;border-right:0}}
 
 @media print{html>*:not(body),body.printing>*{display:none!important}body.printing ~ *{display:none!important}body.printing #printArea{display:block!important}body.printing{background:#fff;margin:0}
@@ -242,6 +242,6 @@ html{direction:ltr}body{direction:rtl}
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=3f8b4d07dd"></script>
+<script src="app.js?v=6744340f72"></script>
 </body>
 </html>
