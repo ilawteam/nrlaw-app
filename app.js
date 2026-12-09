@@ -2008,6 +2008,10 @@ function saveBack(){const ov=document.getElementById('overlay'),p=document.getEl
 ACT_H.goback=()=>{const b=BACK;BACK=null;if(!b){caseClient='';renderQueued='force';render();return;}
   tab=b.tab;caseClient=b.caseClient;renderQueued='force';render();setTimeout(()=>window.scrollTo(0,b.scroll||0),30);
   if(b.frag){const ov=$('#overlay'),p=$('#panel');p.innerHTML='';p.appendChild(b.frag);ov.classList.add('show');setTimeout(()=>{ov.scrollTop=b.pscroll||0;},30);}};
+// التواريخ والأوقات والأرقام في الجداول (والأزرار التي تحملها) تبقى في سطر واحد في كل الصفحات
+const NUM_RE=/^[\d\s:\/\-().APMapm]+$/;
+function keepNumsOneLine(root){if(!root)return;root.querySelectorAll('td,th,td button').forEach(x=>{const t=x.textContent.trim();if(t&&t.length<=24&&NUM_RE.test(t))x.style.whiteSpace='nowrap';});}
+['view','panel'].forEach(id=>{const el=document.getElementById(id);if(el)new MutationObserver(()=>keepNumsOneLine(el)).observe(el,{childList:true});});
 // كل نافذة منبثقة لها زر إغلاق: إن لم يكن فيها زر، يُضاف تلقائياً في أعلاها
 new MutationObserver(()=>{const p=document.getElementById('panel');if(!p||!p.firstElementChild||p.querySelector('[data-act=close]'))return;
   const b=document.createElement('button');b.className='sec';b.dataset.act='close';b.textContent='✕ إغلاق';
@@ -2192,5 +2196,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='b0d3480980';try{document.getElementById('appVer').textContent='الإصدار: 0.0039';}catch(e){}
+APP_V='e991c967e5';try{document.getElementById('appVer').textContent='الإصدار: 0.0040';}catch(e){}
 bootAuth();
