@@ -581,6 +581,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+.subj{display:block}.subj+small{display:block}
 .oppn{display:block;font-weight:400;color:#555;font-size:.92em}
 .item>div:last-child small,.item>div:last-child button{white-space:nowrap}.oppn .muted{font-weight:400}
 .anbtn{background:linear-gradient(135deg,#fff8e6,#f3e2b3)!important;border:1px solid #c9a24a!important;color:#5a4410!important;font-weight:700}
@@ -742,6 +743,10 @@ appjs=_re.sub(r'\$\{esc\(clientName\((k|x\.k|t|r\.k)\.clientId\)\)\}',_cr,appjs)
 appjs=appjs.replace("${esc(k?clientName(k.clientId):'—')}","${esc(k?clientName(k.clientId):'—')}${k?crTag(k):''}")
 appjs=appjs.replace("${esc(k?clientName(k.clientId):'')}","${esc(k?clientName(k.clientId):'')}${k?crTag(k):''}")
 appjs=appjs.replace("<h2>القضية ${esc(k.code)} — ${esc(clientName(k.clientId))}${crTag(k)}</h2>","<h2>القضية ${esc(k.code)} — ${esc(clientName(k.clientId))}${crTag(k).replace(/ <span class=\"oppn\">.*$/,'')}</h2>")
+for _v in ['k','x.k']:
+    appjs=appjs.replace("${crTag("+_v+")}</b> — ${esc("+_v+".subject)}<br><small","${crTag("+_v+")}</b><span class=\"subj\">${esc("+_v+".subject)}</span><small")
+    appjs=appjs.replace("${crTag("+_v+")}</b> — ${esc("+_v+".subject)} <span c","${crTag("+_v+")}</b><span class=\"subj\">${esc("+_v+".subject)}</span> <span c")
+appjs=appjs.replace("${k?crTag(k):''}</b><br><small>","${k?crTag(k):''}</b><small style=\"display:block\">")
 appjs=appjs.replace(",clientName(k.clientId),",",clientName(k.clientId)+crTxt(k),")
 appjs=appjs.replace("`الموكل: ${clientName(k.clientId)}`","`الموكل: ${clientName(k.clientId)+crTxt(k)}`")
 appjs=appjs.replace("${esc(r.k?clientName(r.k.clientId):'')}","${esc(r.k?clientName(r.k.clientId):'')}${r.k?crTag(r.k):''}")
