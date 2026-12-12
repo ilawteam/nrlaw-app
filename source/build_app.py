@@ -581,7 +581,8 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
-.oppn{font-weight:400;color:#555}.oppn .muted{font-weight:400}
+.oppn{font-weight:400;color:#555}
+.item>div:last-child small,.item>div:last-child button{white-space:nowrap}.oppn .muted{font-weight:400}
 .anbtn{background:linear-gradient(135deg,#fff8e6,#f3e2b3)!important;border:1px solid #c9a24a!important;color:#5a4410!important;font-weight:700}
 #panel:has(.docbox) .pbtn{display:none!important}
 .kvbig{font-size:16px;line-height:1.7}
