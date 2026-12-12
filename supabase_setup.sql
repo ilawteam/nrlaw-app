@@ -271,3 +271,16 @@ begin
 end $$;
 drop trigger if exists audit_force_by on public.audit;
 create trigger audit_force_by before insert on public.audit for each row execute function public.audit_force_by();
+
+-- =====================================================================
+-- 13) ربط الحساب بالفرد: الموظف يربط نفسه مرة واحدة فقط وبشخص غير مربوط بحساب آخر
+--     التعديل والتغيير بعد ذلك للمالك والمدير فقط
+-- =====================================================================
+drop policy if exists i on public.links;
+drop policy if exists u on public.links;
+create policy i on public.links for insert with check (
+  public.is_admin()
+  or (public.is_member() and id = auth.uid()::text
+      and not exists (select 1 from public.links l where l.data->>'staffId' = data->>'staffId'))
+);
+create policy u on public.links for update using (public.is_admin()) with check (public.is_admin());
