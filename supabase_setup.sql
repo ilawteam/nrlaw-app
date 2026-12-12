@@ -281,6 +281,6 @@ drop policy if exists u on public.links;
 create policy i on public.links for insert with check (
   public.is_admin()
   or (public.is_member() and id = auth.uid()::text
-      and not exists (select 1 from public.links l where l.data->>'staffId' = data->>'staffId'))
+      and not exists (select 1 from public.links l where l.data->>'staffId' = links.data->>'staffId'))
 );
 create policy u on public.links for update using (public.is_admin()) with check (public.is_admin());
