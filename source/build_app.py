@@ -728,6 +728,19 @@ html=f'''<!DOCTYPE html>
 '''
 # esc يجب أن يكون معرّفاً قبل استخدام شاشة الدخول: supa أولاً ثم التطبيق ثم بدء المصادقة
 appjs=supa+"\n"+js+"\nbootAuth();\n"
+# صفة الموكل تظهر دائماً بجانب اسمه أينما ذُكر مع قضية (القوائم، النوافذ، التقارير)
+import re as _re
+def _cr(m):
+    v=m.group(1); rest=appjs_ref[0][m.end():m.end()+40]
+    if rest.startswith('</b>${k.role') or rest.startswith('</b>${role') or rest.startswith('${'): return m.group(0)
+    return m.group(0)+'${crTag('+v+')}'
+appjs_ref=[appjs]
+appjs=_re.sub(r'\$\{esc\(clientName\((k|x\.k|t|r\.k)\.clientId\)\)\}',_cr,appjs)
+appjs=appjs.replace("${esc(k?clientName(k.clientId):'—')}","${esc(k?clientName(k.clientId):'—')}${k?crTag(k):''}")
+appjs=appjs.replace("${esc(k?clientName(k.clientId):'')}","${esc(k?clientName(k.clientId):'')}${k?crTag(k):''}")
+appjs=appjs.replace("${esc(r.k?clientName(r.k.clientId):'')}","${esc(r.k?clientName(r.k.clientId):'')}${r.k?crTag(r.k):''}")
+appjs=appjs.replace("\nbootAuth();\n","\nfunction crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' <span class=\"muted crole\">('+esc(r)+')</span>':'';}catch(e){return '';}}\nbootAuth();\n",1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
