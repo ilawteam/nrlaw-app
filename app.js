@@ -752,7 +752,7 @@ const curCase=()=>data.cases.find(x=>x.id===openCaseId);
 ACT_H.opencase=t=>{caseTab='details';openCase(t.dataset.id);};
 ACT_H.ctab=t=>{caseTab=t.dataset.v;const k=curCase();if(k)openCase(k.id);};
 ACT_H.clistdel=async t=>{if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const k=curCase();const key=t.dataset.key;const item=(k[key]||[])[Number(t.dataset.i)];if(await saveCase(k,cur=>{const arr=cur[key]||[];const ix=arr.findIndex(x=>sameItem(x,item));if(ix<0)return false;arr.splice(ix,1);cur[key]=arr;return cur;}))setTimeout(()=>openCase(k.id),350);};
-ACT_H.copycase=()=>{const k=curCase();if(!k)return;const degs=HEAR[k.code]||[];const txt=[`القضية ${k.code} — ${k.fileNo||''}`,`الموكل: ${clientName(k.clientId)}`,`الخصم: ${k.opponent||''} (${k.role||''})`,`الموضوع: ${k.subject||''}`,`الحالة: ${k.status||''} — البدء: ${k.start||''}`,...degs.map(d=>{const i=d.info||{};const last=(d.sessions||[]).slice().sort((a,b)=>b.date.localeCompare(a.date))[0];return `- ${i.level||''}: ${i.court||''} — رقم ${i.no||''} — آلي ${i.auto||''} — ${i.status||''}${last?` — آخر جلسة ${last.date}: ${last.decision}`:''}${d.verdict?` — الحكم: ${d.verdict.result} ${d.verdict.text||''}`:''}`;})].join('\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>flash('تم نسخ بيانات القضية'),()=>flash('تعذر النسخ',true));};
+ACT_H.copycase=()=>{const k=curCase();if(!k)return;const degs=HEAR[k.code]||[];const txt=[`القضية ${k.code} — ${k.fileNo||''}`,`الموكل: ${clientName(k.clientId)+crTxt(k)}`,`الخصم: ${k.opponent||''} (${k.role||''})`,`الموضوع: ${k.subject||''}`,`الحالة: ${k.status||''} — البدء: ${k.start||''}`,...degs.map(d=>{const i=d.info||{};const last=(d.sessions||[]).slice().sort((a,b)=>b.date.localeCompare(a.date))[0];return `- ${i.level||''}: ${i.court||''} — رقم ${i.no||''} — آلي ${i.auto||''} — ${i.status||''}${last?` — آخر جلسة ${last.date}: ${last.decision}`:''}${d.verdict?` — الحكم: ${d.verdict.result} ${d.verdict.text||''}`:''}`;})].join('\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>flash('تم نسخ بيانات القضية'),()=>flash('تعذر النسخ',true));};
 ACT_H.newcase=()=>{
   const cid=caseClient||'';
   $('#panel').innerHTML=`<div class="toolbar"><h2>بيانات القضية — قضية جديدة</h2><button class="sec" data-act="close">إغلاق</button></div>
@@ -1148,24 +1148,24 @@ ACT_H.reptab=t=>{repTab=t.dataset.v;renderQueued='force';render();};
 function repBody(){
   const from=repFrom||today(), to=repTo||dayStr(7);
   const ses=allSessions();
-  if(repTab==='roll'){const r=ses.filter(x=>x.s.date>=from&&x.s.date<=to&&(!repCourt||(x.d.info||{}).court===repCourt)).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s))).map(x=>{const k=caseOfCode(x.code)||{};const i=x.d.info||{};return [x.s.date,x.s.time,i.court||'',i.hall||'',i.level||'',i.no||'',i.auto||'',clientName(k.clientId),k.opponent||'',x.s.type,x.s.who,x.s.decision];});
+  if(repTab==='roll'){const r=ses.filter(x=>x.s.date>=from&&x.s.date<=to&&(!repCourt||(x.d.info||{}).court===repCourt)).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s))).map(x=>{const k=caseOfCode(x.code)||{};const i=x.d.info||{};return [x.s.date,x.s.time,i.court||'',i.hall||'',i.level||'',i.no||'',i.auto||'',clientName(k.clientId)+crTxt(k),k.opponent||'',x.s.type,x.s.who,x.s.decision];});
     return repFilters(['date','court'])+repTable('رول_الجلسات_'+from+'_'+to,['التاريخ','الوقت','المحكمة','الدور/القاعة','الدرجة','رقم القضية','الرقم الآلي','الموكل','الخصم','النوع','الحضور','القرار السابق'],r);}
   if(repTab==='tasksr'){const r=data.tasks.filter(t=>(!repStaff||t.staffId===repStaff)&&(!repStatus||true)).sort((a,b)=>(a.due||'').localeCompare(b.due||'')).map(t=>{const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;return [t.title,staffName(t.staffId),k?k.code:'',clientName(t.clientId),t.start||'',t.due||'',t.priority||'',taskStatus(t),fmt(t.cost||0)];});
     return repFilters(['staff'])+repTable('تقرير_الإجراءات',['الإجراء','أوكل إلى','القضية','الموكل','البدء','الانتهاء','الأهمية','الحالة','التكلفة'],r);}
-  if(repTab==='casesr'){const r=data.cases.filter(k=>!repStatus||k.status===repStatus).map(k=>{const d=(HEAR[k.code]||[]);const last=d[d.length-1]||{};return [k.code,k.fileNo||'',clientName(k.clientId),k.opponent||'',k.subject||'',k.status||'',k.start||'',(last.info||{}).level||'',(last.info||{}).court||'',(last.info||{}).type||''];});
+  if(repTab==='casesr'){const r=data.cases.filter(k=>!repStatus||k.status===repStatus).map(k=>{const d=(HEAR[k.code]||[]);const last=d[d.length-1]||{};return [k.code,k.fileNo||'',clientName(k.clientId)+crTxt(k),k.opponent||'',k.subject||'',k.status||'',k.start||'',(last.info||{}).level||'',(last.info||{}).court||'',(last.info||{}).type||''];});
     const by={};data.cases.forEach(k=>{by[k.status||'—']=(by[k.status||'—']||0)+1;});
     return repFilters(['status'])+`<div class="kpis">${Object.entries(by).map(([k,v])=>`<div class="kpi"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>`+repTable('تقرير_القضايا',['كود القضية','رقم الملف','الموكل','الخصم','الموضوع','الحالة','البدء','آخر درجة','المحكمة','النوع'],r);}
-  if(repTab==='verdicts'){const r=[];for(const code in HEAR)for(const d of HEAR[code]){if(!d.verdict)continue;if(d.verdict.date<from||d.verdict.date>to)continue;const k=caseOfCode(code)||{};r.push([d.verdict.date,code,clientName(k.clientId),(d.info||{}).level||'',(d.info||{}).court||'',(d.info||{}).no||'',d.verdict.result||'',d.verdict.text||'']);}r.sort((a,b)=>b[0].localeCompare(a[0]));
+  if(repTab==='verdicts'){const r=[];for(const code in HEAR)for(const d of HEAR[code]){if(!d.verdict)continue;if(d.verdict.date<from||d.verdict.date>to)continue;const k=caseOfCode(code)||{};r.push([d.verdict.date,code,clientName(k.clientId)+crTxt(k),(d.info||{}).level||'',(d.info||{}).court||'',(d.info||{}).no||'',d.verdict.result||'',d.verdict.text||'']);}r.sort((a,b)=>b[0].localeCompare(a[0]));
     return repFilters(['date'])+repTable('تقرير_الأحكام_'+from+'_'+to,['تاريخ الحكم','القضية','الموكل','الدرجة','المحكمة','رقم القضية','النتيجة','المنطوق'],r);}
   if(repTab==='clientr'){if(!repClient)return repFilters(['client'])+'<div class="empty">اختر موكلاً</div>';const cs=data.cases.filter(k=>k.clientId===repClient);const r=[];cs.forEach(k=>{(HEAR[k.code]||[]).forEach(d=>{(d.sessions||[]).forEach(s=>r.push([k.code,k.subject||'',(d.info||{}).level||'',(d.info||{}).court||'',s.date,s.type,s.who,s.decision]));});});r.sort((a,b)=>b[4].localeCompare(a[4]));const tk=data.tasks.filter(t=>t.clientId===repClient);
     return repFilters(['client'])+`<div class="kv"><div><span>عدد القضايا: </span><b>${cs.length}</b></div><div><span>المتداولة: </span><b>${cs.filter(k=>k.status==='متداولة').length}</b></div><div><span>الإجراءات: </span><b>${tk.length}</b></div></div>`+repTable('تقرير_الموكل_'+clientName(repClient),['القضية','الموضوع','الدرجة','المحكمة','تاريخ الجلسة','النوع','الحضور','القرار'],r);}
   if(repTab==='courts'){const m={};ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const c=(x.d.info||{}).court||'—';m[c]=(m[c]||0)+1;});const r=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v]);
     return repFilters(['date'])+repTable('الجلسات_حسب_المحكمة',['المحكمة','عدد الجلسات'],r);}
-  if(repTab==='moves'){const r=[];data.cases.forEach(k=>(k.moves||[]).forEach(m=>r.push([k.code,clientName(k.clientId),staffName(m.staffId),m.start||'',m.end||'',m.end?'سُلِّم':'لديه الآن',m.notes||''])));r.sort((a,b)=>b[3].localeCompare(a[3]));
+  if(repTab==='moves'){const r=[];data.cases.forEach(k=>(k.moves||[]).forEach(m=>r.push([k.code,clientName(k.clientId)+crTxt(k),staffName(m.staffId),m.start||'',m.end||'',m.end?'سُلِّم':'لديه الآن',m.notes||''])));r.sort((a,b)=>b[3].localeCompare(a[3]));
     return repTable('حركة_الملفات',['القضية','الموكل','الموظف','الاستلام','التسليم','الحالة','ملاحظات'],r);}
   if(repTab==='attend'){const m={};ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const w=x.s.who||'—';m[w]=(m[w]||0)+1;});const r=Object.entries(m).sort((a,b)=>b[1]-a[1]);
     return repFilters(['date'])+repTable('الإنابات_والحضور',['الحاضر','عدد الجلسات'],r);}
-  if(repTab==='exec'){const r=[];data.cases.forEach(k=>(k.exec||[]).forEach(x=>r.push([k.code,clientName(k.clientId),x.type||'',x.req||'',x.end||'',x.place||'',x.belongs||'',x.notes||''])));
+  if(repTab==='exec'){const r=[];data.cases.forEach(k=>(k.exec||[]).forEach(x=>r.push([k.code,clientName(k.clientId)+crTxt(k),x.type||'',x.req||'',x.end||'',x.place||'',x.belongs||'',x.notes||''])));
     return repTable('إجراءات_التنفيذ',['القضية','الموكل','نوع التنفيذ','تاريخ الطلب','الانتهاء','المكان','يعود إلى','ملاحظات'],r);}
   if(repTab==='dist'){const m={};data.cases.forEach(k=>{const ids=new Set([k.lawyerId,...(k.parties||[]).map(p=>p.staffId)].filter(Boolean));if(!ids.size)ids.add('');ids.forEach(id=>{m[id]=m[id]||{all:0,open:0};m[id].all++;if(k.status==='متداولة')m[id].open++;});});const r=Object.entries(m).map(([id,v])=>[id?staffName(id):'غير موزعة',v.all,v.open]).sort((a,b)=>b[1]-a[1]);
     return repTable('توزيع_القضايا',['المحامي','كل القضايا','المتداولة'],r);}
@@ -1418,7 +1418,7 @@ function globalSearch(term){
   const t=normAr(term); if(t.length<2) return null;
   const out={clients:[],cases:[],staff:[]};
   for(const c of data.clients){if(normAr([c.name,clientCode(c),c.phone,c.civilId,c.enName].join(' ')).includes(t)){out.clients.push(c);if(out.clients.length>=8)break;}}
-  for(const k of data.cases){const degs=HEAR[k.code]||[];const extra=degs.map(d=>{const i=d.info||{};return [i.no,i.auto].join(' ');}).join(' ');if(normAr([k.code,k.fileNo,k.subject,k.opponent,clientName(k.clientId),extra].join(' ')).includes(t)){out.cases.push(k);if(out.cases.length>=10)break;}}
+  for(const k of data.cases){const degs=HEAR[k.code]||[];const extra=degs.map(d=>{const i=d.info||{};return [i.no,i.auto].join(' ');}).join(' ');if(normAr([k.code,k.fileNo,k.subject,k.opponent,clientName(k.clientId)+crTxt(k),extra].join(' ')).includes(t)){out.cases.push(k);if(out.cases.length>=10)break;}}
   for(const s of data.staff){if(normAr([staffFull(s),s.code,s.phone].join(' ')).includes(t)){out.staff.push(s);if(out.staff.length>=5)break;}}
   return out;
 }
@@ -2272,6 +2272,7 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
+function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' <span class="muted crole">('+esc(r)+')</span>':'';}catch(e){return '';}}
-APP_V='341e027668';try{document.getElementById('appVer').textContent='الإصدار: 0.0069';}catch(e){}
+APP_V='1e38ab8b43';try{document.getElementById('appVer').textContent='الإصدار: 0.0071';}catch(e){}
 bootAuth();
