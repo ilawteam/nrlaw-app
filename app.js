@@ -256,7 +256,7 @@ async function takeHandoff(){
   try{sessionStorage.removeItem(HANDOFF);}catch(e){}
   if(!h||!h.r||Date.now()-h.t>120000)return false;
   try{if(h.k)PRF_KEY=await aesKeyFrom(b64u.dec(h.k)),PRF_RAW=h.k;await refreshSession(h.r);const p=await loadProfile();if(!p||!p.active)return false;
-    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}auditRaw('تحديث تلقائي للتطبيق','إلى الإصدار '+((document.getElementById('appVer')||{}).textContent||'').replace('الإصدار: ','')||APP_V);finishLogin();return true;}catch(e){return false;}
+    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}finishLogin();return true;}catch(e){return false;}
 }
 setInterval(()=>{checkUpdate();},3*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
@@ -788,13 +788,13 @@ function degFields(i){
    <label>صفة الخصم<input name="d_oppRole" value="${esc(i.oppRole||((caseOfCode(window.__degCode)||{}).role)||'')}"></label>
    <label>رقم القضية<input name="d_no" value="${esc(i.no||'')}"></label>
    <label>الرقم الآلي<input name="d_auto" value="${esc(i.auto||'')}"></label>
-   <label>الدور<input name="d_floor" value="${esc((i.hall||'').split(' / ')[0]||'')}"></label>
-   <label>القاعة<input name="d_hall" value="${esc((i.hall||'').split(' / ')[1]||'')}"></label>
+   <label>الدور<input name="d_floor" value="${esc((i.hall||'').split(' / ')[1]||'')}"></label>
+   <label>القاعة<input name="d_hall" value="${esc((i.hall||'').split(' / ')[0]||'')}"></label>
    <label>تاريخ الانتهاء<input name="d_end" type="date" value="${esc(i.end||'')}"></label>
   </div><datalist id="dl_courts">${courts.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dl_types">${[...new Set(types)].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
 }
 function degFromForm(v){
-  const hall=[v.d_floor,v.d_hall].filter(Boolean).join(' / ');
+  const hall=[v.d_hall,v.d_floor].filter(Boolean).join(' / ');
   return {level:v.d_level||'',date:v.d_date||'',type:v.d_type||'',circuit:v.d_circuit||'',status:v.d_status||'',court:v.d_court||'',clientRole:v.d_clientRole||'',oppRole:v.d_oppRole||'',no:v.d_no||'',auto:v.d_auto||'',hall,end:v.d_end||''};
 }
 function degDocId(code,n){return 'deg-'+code+'-'+n;}
@@ -1938,7 +1938,7 @@ ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent=
 
 // ===== طباعة رول الجلسات بشكل الورقة المعتمدة في المكتب =====
 // كل قضية في ثلاثة أسطر: الجلسة التالية / جلسة الرول (عريضة) / الجلسة السابقة، والجلسات مجمّعة حسب اليوم
-const OPP_ROLE={'مدعي':'مدعى عليه','مدعية':'مدعى عليه','مدعي عليه':'مدعي','مدعى عليه':'مدعي','مدعى عليها':'مدعي','مدعي عليهم':'مدعي','مستأنف':'مستأنف ضده','مستأنفة':'مستأنف ضده','مستانفة':'مستأنف ضده','مستأنف ضده':'مستأنف','مستأنف ضدها':'مستأنف','متظلم':'متظلم ضده','متظلم ضده':'متظلم','متظلم ضدها':'متظلم','معارض':'معارض ضده','معارض ضده':'معارض','مستشكل':'مستشكل ضده','مستشكل ضده':'مستشكل','ملتمس':'ملتمس ضده','ملتمس ضده':'ملتمس','طاعن':'مطعون ضده','مطعون ضده':'طاعن','متهم':'سلطة الاتهام','متهمة':'سلطة الاتهام','سلطة إتهام':'متهم','مجني عليه':'متهم','مجني عليها':'متهم'};
+const OPP_ROLE=new Proxy({'جاني':'مجني عليه','شاكي':'مشكو ضده','مشكو ضده':'شاكي','مشكو في حقه':'شاكي','متظلمه':'متظلم ضده','متظلمة':'متظلم ضده','مقدم ضده':'مقدم الطلب','مقدم الطلب':'مقدم ضده','طالبة':'مطلوب ضده','طالب':'مطلوب ضده','ملتمس / ملتمسة':'ملتمس ضده','ملتمسة':'ملتمس ضده','مدعي':'مدعى عليه','مدعية':'مدعى عليه','مدعي عليه':'مدعي','مدعى عليه':'مدعي','مدعى عليها':'مدعي','مدعي عليهم':'مدعي','مستأنف':'مستأنف ضده','مستأنفة':'مستأنف ضده','مستانفة':'مستأنف ضده','مستأنف ضده':'مستأنف','مستأنف ضدها':'مستأنف','متظلم':'متظلم ضده','متظلم ضده':'متظلم','متظلم ضدها':'متظلم','معارض':'معارض ضده','معارض ضده':'معارض','مستشكل':'مستشكل ضده','مستشكل ضده':'مستشكل','ملتمس':'ملتمس ضده','ملتمس ضده':'ملتمس','طاعن':'مطعون ضده','مطعون ضده':'طاعن','متهم':'سلطة الاتهام','متهمة':'سلطة الاتهام','سلطة إتهام':'متهم','مجني عليه':'متهم','مجني عليها':'متهم'},{get:(o,k)=>typeof k==='string'?o[k.trim()]:o[k]});
 function rollPrintHtml(list,from,to,extra){
   list=list.slice().sort((a,b)=>sesKey(a.x.s).localeCompare(sesKey(b.x.s))||((a.i.court||'')+(a.i.hall||'')).localeCompare((b.i.court||'')+(b.i.hall||'')));
   const sl=s=>s?`<td class="nw">${esc(s.who||'')}</td><td class="nw">${esc(s.type||'')}</td><td class="nw">${esc(String(s.date||'').split('-').reverse().join('-'))}</td><td class="nw">${esc(s.time||'')}</td><td>${esc(s.decision||'')}</td>`:'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
@@ -2149,7 +2149,7 @@ document.addEventListener('click',async e=>{
   if(a==='newclient'){editClient('');return;}
   if(a==='ckind'){showClientKind(t.dataset.v);return;}
   if(a==='poa'){showPoa(t.dataset.id);return;}
-  if(a==='poadel'){if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const c=clientMap[t.dataset.id];const item=(c.poa||[])[Number(t.dataset.i)];const res=await withLock('clients',async()=>{const cur=await getFresh('clients',c.id,live.clients[c.id]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return 'gone';if(cur.poa[ix]&&cur.poa[ix].file)storageDel(cur.poa[ix].file);cur.poa.splice(ix,1);return saveClient(c.id,Object.assign(cur,{by:myId||'',at:kwNow()}));});if(res==='gone'){flash('تغيّرت البيانات، أعد المحاولة',true);showPoa(c.id);return;}if(res){setTimeout(()=>showPoa(c.id),400);}return;}
+  if(a==='poadel'){if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const c=clientMap[t.dataset.id];const item=(c.poa||[])[Number(t.dataset.i)];const res=await withLock('clients',async()=>{const cur=await getFresh('clients',c.id,live.clients[c.id]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return 'gone';window.__poaDelFile=cur.poa[ix]&&cur.poa[ix].file;cur.poa.splice(ix,1);return saveClient(c.id,Object.assign(cur,{by:myId||'',at:kwNow()}));});if(res==='gone'){flash('تغيّرت البيانات، أعد المحاولة',true);showPoa(c.id);return;}if(res){if(window.__poaDelFile)storageDel(window.__poaDelFile);window.__poaDelFile=null;setTimeout(()=>showPoa(c.id),400);}else window.__poaDelFile=null;return;}
   if(a==='addcasefor'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();window.scrollTo(0,0);return;}
   if(a==='editstaff'){editStaff(t.dataset.id);return;}
   if(a==='stab'){showStaffTab(t.dataset.v);return;}
@@ -2274,5 +2274,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='0511909c18';try{document.getElementById('appVer').textContent='الإصدار: 0.0077';}catch(e){}
+APP_V='5c193db25f';try{document.getElementById('appVer').textContent='الإصدار: 0.0078';}catch(e){}
 bootAuth();

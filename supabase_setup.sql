@@ -257,3 +257,17 @@ drop policy if exists docs_del on storage.objects;
 create policy docs_read on storage.objects for select to authenticated using (bucket_id = 'docs' and public.is_member());
 create policy docs_ins on storage.objects for insert to authenticated with check (bucket_id = 'docs' and public.can_write());
 create policy docs_del on storage.objects for delete to authenticated using (bucket_id = 'docs' and public.is_admin());
+
+-- =====================================================================
+-- 12) سجل الحركات لا يقبل انتحال مستخدم آخر: الحقل by يُفرض من الخادم = المستخدم الحالي
+-- =====================================================================
+create or replace function public.audit_force_by() returns trigger
+language plpgsql as $$
+begin
+  if auth.uid() is not null then
+    new.data := jsonb_set(coalesce(new.data,'{}'::jsonb), '{by}', to_jsonb(auth.uid()::text), true);
+  end if;
+  return new;
+end $$;
+drop trigger if exists audit_force_by on public.audit;
+create trigger audit_force_by before insert on public.audit for each row execute function public.audit_force_by();
