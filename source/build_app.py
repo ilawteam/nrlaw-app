@@ -174,6 +174,39 @@ ACT_H.docprint=()=>{const box=document.getElementById('docBox');if(!box||!DOC_UR
 ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
 '''
+MC_JS=r"""
+function mcTables(root){if(!root)return;root.querySelectorAll('table').forEach(t=>{if(t.closest('.nprint,.rtab,.phdr,#printArea'))return;const thead=t.tHead;if(!thead)return;const rows=[...thead.rows];const lab=rows.find(r=>!r.querySelector('input,select'))||rows[0];if(!lab)return;const heads=[...lab.cells].map(c=>c.textContent.trim());if(heads.length<3)return;t.classList.add('mc');rows.forEach(r=>{const f=!!r.querySelector('input,select');r.classList.toggle('mfilter',f);r.classList.toggle('mhead',!f);if(f)[...r.cells].forEach((c,i)=>{c.dataset.label=heads[i]||'';if(!c.querySelector('input,select'))c.classList.add('mempty');});});[...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{let i=0;[...r.cells].forEach(c=>{const sp=c.colSpan||1;if(!c.hasAttribute('data-label'))c.dataset.label=sp>1?'':(heads[i]||'');if(!c.textContent.trim()&&!c.querySelector('button,a,img,input'))c.classList.add('mempty');i+=sp;});}));});}
+['view','panel'].forEach(id=>{const el=document.getElementById(id);if(el){mcTables(el);let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;mcTables(el);});}).observe(el,{childList:true,subtree:true});}});
+"""
+MC_CSS=r"""
+@media (max-width:700px){
+ table.mc,table.mc tbody,table.mc tfoot{display:block;width:100%!important;min-width:0!important}
+ table.mc thead{display:block}
+ table.mc thead tr.mhead{display:none}
+ table.mc thead tr.mfilter{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+ table.mc thead tr.mfilter th{display:block;padding:0!important;border:0!important;background:none!important}
+ table.mc thead tr.mfilter th.mempty{display:none}
+ table.mc thead tr.mfilter th::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+ table.mc thead tr.mfilter input,table.mc thead tr.mfilter select{width:100%!important;min-width:0!important}
+ table.mc tr{display:block;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 12px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+ table.mc tbody tr:nth-child(even){background:var(--card)}
+ table.mc td{display:block;position:relative;padding-inline-start:32%!important;min-height:26px;direction:rtl;width:auto!important;min-width:0!important;border:0!important;border-bottom:1px dashed var(--line)!important;padding-top:6px!important;padding-bottom:6px!important;padding-inline-end:0!important;text-align:start!important;white-space:normal!important;word-break:break-word}
+ table.mc td:last-child{border-bottom:0!important}
+ table.mc td::before{content:attr(data-label);position:absolute;inset-inline-start:0;top:6px;width:30%;font-size:12px;font-weight:600;color:var(--muted)}
+ table.mc td[data-label=""]::before{display:none}
+ table.mc td[data-label=""]{padding-inline-start:0!important}
+ table.mc td.mempty{display:none}
+ table.mc td>*{max-width:100%}
+ .scroll,.tablewrap{overflow-x:visible!important}
+ .card,.grid2>*,.cols>*,.grid>*{min-width:0!important}
+ #view,main{overflow-x:hidden}
+ header>div:last-of-type{flex-wrap:wrap;width:100%}
+ header>div:last-of-type>div:last-child{flex:1 1 100%;order:9}
+ header #q{width:100%!important;box-sizing:border-box}
+ .anbtn{white-space:nowrap;padding:8px 12px!important;font-size:14px!important}
+ #qaWrap>button{white-space:nowrap}
+}
+"""
 AN_JS=r'''
 // ===== تحليل المكتب: نافذة بإحصاءات المحاكم وحالة القضايا وأهم الموكلين، لكل بطاقة زر طباعة =====
 ACT_H.analytics=()=>{if(!window.__ANALYTICS){try{views.home();}catch(e){}}
@@ -539,7 +572,7 @@ rep("if(b.dataset.tab==='acc'||b.dataset.tab==='admin')b.style.display","if(b.da
 rep("if(!isAdmin&&(tab==='acc'||tab==='admin'))tab='home';","if(!isAdmin&&(tab==='acc'||tab==='admin'||tab==='staff'))tab='home';")
 rep("+sec('الأفراد',r.staff.map(","+sec('الأفراد',(isAdmin?r.staff:[]).map(")
 rep("ACT_H.gsstaff=()=>{","ACT_H.gsstaff=()=>{if(!isAdmin)return;")
-rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+UPD_JS+BACK_JS+DOCS_JS+AN_JS+"\nconst views={mine:mineView,")
+rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+UPD_JS+BACK_JS+DOCS_JS+AN_JS+MC_JS+"\nconst views={mine:mineView,")
 # قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
 supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
 supa=supa.replace("ACT_H_LATE=window.ACT_H_LATE||[];\n","")
@@ -731,7 +764,7 @@ html=f'''<!DOCTYPE html>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
 <link rel="icon" href="icons/icon-192.png?v=4">
 <title>مكتب المحامية نادية الرويعي</title>
-<style>{css}{gate_css}</style>
+<style>{css}{gate_css}{MC_CSS}</style>
 </head>
 <body class="locked">
 {body}<script src="app.js?v=__V__"></script>

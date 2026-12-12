@@ -247,6 +247,34 @@ html:has(#welcome),html:has(#overlay.show),html:has(body.locked),html:has(#ackWr
 #welcome .big{font-size:17px;padding:14px;border-radius:12px;margin-top:4px}
 
 .brandrow{display:flex;align-items:center;gap:10px}.hlogo{height:46px;width:auto}.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0;color:#1d1d1f}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
+
+@media (max-width:700px){
+ table.mc,table.mc tbody,table.mc tfoot{display:block;width:100%!important;min-width:0!important}
+ table.mc thead{display:block}
+ table.mc thead tr.mhead{display:none}
+ table.mc thead tr.mfilter{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+ table.mc thead tr.mfilter th{display:block;padding:0!important;border:0!important;background:none!important}
+ table.mc thead tr.mfilter th.mempty{display:none}
+ table.mc thead tr.mfilter th::before{content:attr(data-label);display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+ table.mc thead tr.mfilter input,table.mc thead tr.mfilter select{width:100%!important;min-width:0!important}
+ table.mc tr{display:block;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 12px;background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+ table.mc tbody tr:nth-child(even){background:var(--card)}
+ table.mc td{display:block;position:relative;padding-inline-start:32%!important;min-height:26px;direction:rtl;width:auto!important;min-width:0!important;border:0!important;border-bottom:1px dashed var(--line)!important;padding-top:6px!important;padding-bottom:6px!important;padding-inline-end:0!important;text-align:start!important;white-space:normal!important;word-break:break-word}
+ table.mc td:last-child{border-bottom:0!important}
+ table.mc td::before{content:attr(data-label);position:absolute;inset-inline-start:0;top:6px;width:30%;font-size:12px;font-weight:600;color:var(--muted)}
+ table.mc td[data-label=""]::before{display:none}
+ table.mc td[data-label=""]{padding-inline-start:0!important}
+ table.mc td.mempty{display:none}
+ table.mc td>*{max-width:100%}
+ .scroll,.tablewrap{overflow-x:visible!important}
+ .card,.grid2>*,.cols>*,.grid>*{min-width:0!important}
+ #view,main{overflow-x:hidden}
+ header>div:last-of-type{flex-wrap:wrap;width:100%}
+ header>div:last-of-type>div:last-child{flex:1 1 100%;order:9}
+ header #q{width:100%!important;box-sizing:border-box}
+ .anbtn{white-space:nowrap;padding:8px 12px!important;font-size:14px!important}
+ #qaWrap>button{white-space:nowrap}
+}
 </style>
 </head>
 <body class="locked">
@@ -274,6 +302,6 @@ html:has(#welcome),html:has(#overlay.show),html:has(body.locked),html:has(#ackWr
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=be9f67e670"></script>
+<script src="app.js?v=fe67da771d"></script>
 </body>
 </html>
