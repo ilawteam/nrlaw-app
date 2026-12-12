@@ -366,7 +366,7 @@ function homeData(){
   }
   unrolled.sort((a,b)=>b.s.date.localeCompare(a.s.date));
   appeal.sort((a,b)=>(b.v.date||'').localeCompare(a.v.date||''));
-  experts.sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||''));
+  experts.sort((a,b)=>(b.s.date||'').localeCompare(a.s.date||''));
   const noDeg=data.cases.filter(k=>k.status==='متداولة').filter(k=>!HEAR[k.code]||!(HEAR[k.code]||[]).some(d=>d.info));
   const openT=data.tasks.filter(t=>t.status!=='منجز');
   return {unrolled,appeal,noDeg,openT,experts};
@@ -2272,5 +2272,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='466252293e';try{document.getElementById('appVer').textContent='الإصدار: 0.0063';}catch(e){}
+APP_V='950a2b8ced';try{document.getElementById('appVer').textContent='الإصدار: 0.0064';}catch(e){}
 bootAuth();
