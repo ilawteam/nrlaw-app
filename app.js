@@ -1428,7 +1428,7 @@ function renderSearch(term){
   if(!r){box.style.display='none';return;}
   const sec=(title,items)=>items.length?`<div class="gs-h">${title}</div>${items.join('')}`:'';
   const html=sec('الموكلون',r.clients.map(c=>`<button class="gs-i" data-act="gsclient" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(clientCode(c))} — ${esc(c.phone||'')}</small></button>`))
-    +sec('القضايا',r.cases.map(k=>{const d=(HEAR[k.code]||[]).slice(-1)[0];const i=(d&&d.info)||{};return `<button class="gs-i" data-act="opencase" data-id="${esc(k.id)}"><b>${esc(k.code)} — ${esc(k.subject||'')}</b><small>${esc(clientName(k.clientId))}${crTag(k)} ضد ${esc(k.opponent||'')}${i.no?` — رقم ${esc(i.no)}`:''}${i.auto?` — آلي ${esc(i.auto)}`:''}</small></button>`;}))
+    +sec('القضايا',r.cases.map(k=>{const d=(HEAR[k.code]||[]).slice(-1)[0];const i=(d&&d.info)||{};return `<button class="gs-i" data-act="opencase" data-id="${esc(k.id)}"><b>${esc(k.code)} — ${esc(k.subject||'')}</b><small>${esc(clientName(k.clientId))}${crTag(k).replace(/ <span class="oppn">.*$/,'')} ضد ${esc(k.opponent||'')}${i.no?` — رقم ${esc(i.no)}`:''}${i.auto?` — آلي ${esc(i.auto)}`:''}</small></button>`;}))
     +sec('الأفراد',r.staff.map(s=>`<button class="gs-i" data-act="${isAdmin?'editstaff':'gsstaff'}" data-id="${esc(s.id)}"><b>${esc(staffFull(s))}</b><small>${esc(s.role||'')} — ${esc(s.phone||'')}</small></button>`));
   box.innerHTML=html||'<div class="gs-h">لا توجد نتائج</div>'; box.style.display='block';
 }
@@ -2273,6 +2273,6 @@ hearLoaded=true;
 })();
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
-function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' <span class="muted crole">('+esc(r)+')</span>':'';}catch(e){return '';}}
-APP_V='1e38ab8b43';try{document.getElementById('appVer').textContent='الإصدار: 0.0071';}catch(e){}
+function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">— الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
+APP_V='ca8497c57a';try{document.getElementById('appVer').textContent='الإصدار: 0.0073';}catch(e){}
 bootAuth();

@@ -581,6 +581,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .ackform input[name=fullname]{font-size:17px;padding:12px;border:1px solid #cfd8e3;border-radius:10px}.ackchk{flex-direction:row!important;align-items:flex-start;gap:8px!important;font-weight:600}
 .ackchk input{width:22px;height:22px;margin-top:3px}.ackbox .big{font-size:17px;padding:14px;border-radius:12px}.ackbox .link{background:none;border:0;color:#b42318;padding:8px;cursor:pointer}
 #printArea{display:none}
+.oppn{font-weight:400;color:#555}.oppn .muted{font-weight:400}
 .anbtn{background:linear-gradient(135deg,#fff8e6,#f3e2b3)!important;border:1px solid #c9a24a!important;color:#5a4410!important;font-weight:700}
 #panel:has(.docbox) .pbtn{display:none!important}
 .kvbig{font-size:16px;line-height:1.7}
@@ -733,6 +734,7 @@ import re as _re
 def _cr(m):
     v=m.group(1); rest=appjs_ref[0][m.end():m.end()+40]
     if rest.startswith('</b>${k.role') or rest.startswith('</b>${role') or rest.startswith('${'): return m.group(0)
+    if rest.startswith(' ضد'): return m.group(0)+'${crTag('+v+').replace(/ <span class="oppn">.*$/,\'\')}'
     return m.group(0)+'${crTag('+v+')}'
 appjs_ref=[appjs]
 appjs=_re.sub(r'\$\{esc\(clientName\((k|x\.k|t|r\.k)\.clientId\)\)\}',_cr,appjs)
@@ -741,7 +743,7 @@ appjs=appjs.replace("${esc(k?clientName(k.clientId):'')}","${esc(k?clientName(k.
 appjs=appjs.replace(",clientName(k.clientId),",",clientName(k.clientId)+crTxt(k),")
 appjs=appjs.replace("`الموكل: ${clientName(k.clientId)}`","`الموكل: ${clientName(k.clientId)+crTxt(k)}`")
 appjs=appjs.replace("${esc(r.k?clientName(r.k.clientId):'')}","${esc(r.k?clientName(r.k.clientId):'')}${r.k?crTag(r.k):''}")
-appjs=appjs.replace("\nbootAuth();\n","\nfunction crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}\nfunction crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' <span class=\"muted crole\">('+esc(r)+')</span>':'';}catch(e){return '';}}\nbootAuth();\n",1)
+appjs=appjs.replace("\nbootAuth();\n","\nfunction crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}\nfunction crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class=\"muted crole\">('+esc(r)+')</span>':'')+(k.opponent?' <span class=\"oppn\">— الخصم: '+esc(k.opponent)+(k.role?' <span class=\"muted\">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}\nbootAuth();\n",1)
 
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
