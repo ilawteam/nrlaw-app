@@ -1429,11 +1429,11 @@ function renderSearch(term){
   const sec=(title,items)=>items.length?`<div class="gs-h">${title}</div>${items.join('')}`:'';
   const html=sec('الموكلون',r.clients.map(c=>`<button class="gs-i" data-act="gsclient" data-id="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc(clientCode(c))} — ${esc(c.phone||'')}</small></button>`))
     +sec('القضايا',r.cases.map(k=>{const d=(HEAR[k.code]||[]).slice(-1)[0];const i=(d&&d.info)||{};return `<button class="gs-i" data-act="opencase" data-id="${esc(k.id)}"><b>${esc(k.code)} — ${esc(k.subject||'')}</b><small>${esc(clientName(k.clientId))}${crTag(k).replace(/ <span class="oppn">.*$/,'')} ضد ${esc(k.opponent||'')}${i.no?` — رقم ${esc(i.no)}`:''}${i.auto?` — آلي ${esc(i.auto)}`:''}</small></button>`;}))
-    +sec('الأفراد',r.staff.map(s=>`<button class="gs-i" data-act="${isAdmin?'editstaff':'gsstaff'}" data-id="${esc(s.id)}"><b>${esc(staffFull(s))}</b><small>${esc(s.role||'')} — ${esc(s.phone||'')}</small></button>`));
+    +sec('الأفراد',(isAdmin?r.staff:[]).map(s=>`<button class="gs-i" data-act="${isAdmin?'editstaff':'gsstaff'}" data-id="${esc(s.id)}"><b>${esc(staffFull(s))}</b><small>${esc(s.role||'')} — ${esc(s.phone||'')}</small></button>`));
   box.innerHTML=html||'<div class="gs-h">لا توجد نتائج</div>'; box.style.display='block';
 }
 ACT_H.gsclient=t=>{$('#gsr').style.display='none';editClient(t.dataset.id);};
-ACT_H.gsstaff=()=>{$('#gsr').style.display='none';tab='staff';renderQueued='force';render();};
+ACT_H.gsstaff=()=>{if(!isAdmin)return;$('#gsr').style.display='none';tab='staff';renderQueued='force';render();};
 document.addEventListener('click',e=>{const b=$('#gsr');if(b&&!e.target.closest('#gsr')&&e.target.id!=='q')b.style.display='none';if(e.target.closest('.gs-i'))b.style.display='none';},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=$('#gsr');if(b)b.style.display='none';}if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes((document.activeElement||{}).tagName)){e.preventDefault();const q=$('#q');if(q)q.focus();}});
 
@@ -2106,8 +2106,8 @@ function scheduleRender(){if(rTimer)return;rTimer=setTimeout(()=>{rTimer=null;re
 function render(){
   rebuild();
   caseByCode={}; data.cases.forEach(k=>{if(k.code)caseByCode[k.code]=k;});
-  document.querySelectorAll('nav [data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab==='acc'||b.dataset.tab==='admin')b.style.display=isAdmin?'':'none';});
-  if(!isAdmin&&(tab==='acc'||tab==='admin'))tab='home';
+  document.querySelectorAll('nav [data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab==='acc'||b.dataset.tab==='admin'||b.dataset.tab==='staff')b.style.display=isAdmin?'':'none';});
+  if(!isAdmin&&(tab==='acc'||tab==='admin'||tab==='staff'))tab='home';
   const active=document.activeElement; const inForm=active&&active.closest&&active.closest('#view form');
   if(inForm&&renderQueued!=='force'){renderQueued=true;return;}
   renderQueued=false;
@@ -2276,5 +2276,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='985a4142a5';try{document.getElementById('appVer').textContent='الإصدار: 0.0079';}catch(e){}
+APP_V='188633657a';try{document.getElementById('appVer').textContent='الإصدار: 0.0080';}catch(e){}
 bootAuth();

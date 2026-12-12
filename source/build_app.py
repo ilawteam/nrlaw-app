@@ -535,6 +535,10 @@ FORM_H.chpass=async(f,v)=>{if(v.p1!==v.p2){flash('كلمتا السر غير م�
 ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}try{bioForget();await bioRegister();flash('تم تفعيل البصمة على هذا الجهاز');}catch(e){flash('تعذر تفعيل البصمة: '+(e.message||e),true);}};
 '''
 rep("  <h3>قضايا متداولة بلا محامٍ (${noLaw.length})","  <h3>هواتف ناقصة أو وهمية (${fake.length})</h3>${subTable(['رقم الموكل','الموكل','الهاتف المسجل','عدد القضايا',''],fake.map(c=>`<tr><td>${esc(clientCode(c))}</td><td>${esc(c.name)}</td><td>${esc(c.phone||'—')}</td><td>${data.cases.filter(k=>k.clientId===c.id).length}</td><td><button class=\"sec\" data-act=\"editclient\" data-id=\"${esc(c.id)}\">تعديل</button></td></tr>`).join(''))}\n  ${(()=>{const n=[];data.cases.forEach(k=>(HEAR[k.code]||[]).forEach(d=>{if(!String((d.info||{}).auto||'').trim())n.push([k,d]);}));return `<h3>درجات تقاضٍ بلا رقم آلي (${n.length})</h3>`+subTable(['القضية','الموكل','الدرجة',''],n.map(([k,d])=>`<tr><td>${esc(k.code)}</td><td>${esc(clientName(k.clientId))}</td><td>${esc((d.info||{}).level||('درجة '+d.deg))}</td><td><button class=\"sec\" data-act=\"opencase\" data-id=\"${esc(k.id)}\">فتح</button></td></tr>`).join(''));})()}\n  <h3>قضايا متداولة بلا محامٍ (${noLaw.length})")
+rep("if(b.dataset.tab==='acc'||b.dataset.tab==='admin')b.style.display","if(b.dataset.tab==='acc'||b.dataset.tab==='admin'||b.dataset.tab==='staff')b.style.display")
+rep("if(!isAdmin&&(tab==='acc'||tab==='admin'))tab='home';","if(!isAdmin&&(tab==='acc'||tab==='admin'||tab==='staff'))tab='home';")
+rep("+sec('الأفراد',r.staff.map(","+sec('الأفراد',(isAdmin?r.staff:[]).map(")
+rep("ACT_H.gsstaff=()=>{","ACT_H.gsstaff=()=>{if(!isAdmin)return;")
 rep("\nconst views={mine:mineView,", "\n"+ACK_JS+app_extra+ROLL_JS+NOTE_JS+UPD_JS+BACK_JS+DOCS_JS+AN_JS+"\nconst views={mine:mineView,")
 # قفل: إفراغ الشاشة عند القفل وإعادة الرسم عند الفتح
 supa=open(os.path.join(HERE,'supa.js'),encoding='utf-8').read()
