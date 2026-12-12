@@ -682,7 +682,7 @@ function openCase(id,tabName){
   const k=data.cases.find(x=>x.id===id); if(!k){flash('القضية غير موجودة',true);return;}
   openCaseId=id; if(tabName) caseTab=tabName;
   const tabs=[['details','تفاصيل القضية'],['info','بيانات القضية والخصوم'],['parties','أطراف القضية'],['docs','المستندات'],['tasks','الإجراءات والمهام'],['exec','ملف التنفيذ'],['moves','حركة الملف']];
-  $('#panel').innerHTML=`<div class="toolbar"><h2>القضية ${esc(k.code)} — ${esc(clientName(k.clientId))}${crTag(k)}</h2><div><button class="sec" data-act="copycase">نسخ بيانات القضية</button> <button class="sec" data-act="showcases" data-id="${esc(k.clientId)}">إلى قضايا الموكل</button> <button class="sec" data-act="close">إغلاق</button></div></div>
+  $('#panel').innerHTML=`<div class="toolbar"><h2>القضية ${esc(k.code)} — ${esc(clientName(k.clientId))}${crTag(k).replace(/ <span class="oppn">.*$/,'')}</h2><div><button class="sec" data-act="copycase">نسخ بيانات القضية</button> <button class="sec" data-act="showcases" data-id="${esc(k.clientId)}">إلى قضايا الموكل</button> <button class="sec" data-act="close">إغلاق</button></div></div>
   ${caseHeader(k)}
   <div class="seg">${tabs.map(([v,l])=>`<button type="button" class="${caseTab===v?'on':''}" data-act="ctab" data-v="${v}">${l}</button>`).join('')}</div>
   <div id="casePane">${casePane(k)}</div>`;
@@ -2274,5 +2274,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">— الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='38c3a69aac';try{document.getElementById('appVer').textContent='الإصدار: 0.0074';}catch(e){}
+APP_V='ebdfd490f5';try{document.getElementById('appVer').textContent='الإصدار: 0.0075';}catch(e){}
 bootAuth();

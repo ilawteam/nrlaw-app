@@ -741,6 +741,7 @@ appjs_ref=[appjs]
 appjs=_re.sub(r'\$\{esc\(clientName\((k|x\.k|t|r\.k)\.clientId\)\)\}',_cr,appjs)
 appjs=appjs.replace("${esc(k?clientName(k.clientId):'—')}","${esc(k?clientName(k.clientId):'—')}${k?crTag(k):''}")
 appjs=appjs.replace("${esc(k?clientName(k.clientId):'')}","${esc(k?clientName(k.clientId):'')}${k?crTag(k):''}")
+appjs=appjs.replace("<h2>القضية ${esc(k.code)} — ${esc(clientName(k.clientId))}${crTag(k)}</h2>","<h2>القضية ${esc(k.code)} — ${esc(clientName(k.clientId))}${crTag(k).replace(/ <span class=\"oppn\">.*$/,'')}</h2>")
 appjs=appjs.replace(",clientName(k.clientId),",",clientName(k.clientId)+crTxt(k),")
 appjs=appjs.replace("`الموكل: ${clientName(k.clientId)}`","`الموكل: ${clientName(k.clientId)+crTxt(k)}`")
 appjs=appjs.replace("${esc(r.k?clientName(r.k.clientId):'')}","${esc(r.k?clientName(r.k.clientId):'')}${r.k?crTag(r.k):''}")
