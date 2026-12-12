@@ -361,8 +361,8 @@ function homeData(){
     const st=last.info.status||'';
     if(k.status==='متداولة'&&st!=='منتهية'&&ses.length&&ses[0].date<t0) unrolled.push({k,d:last,s:ses[0]});
     if(last.verdict&&k.status==='متداولة'&&(last.verdict.date||'')>=dayStr(-30)) appeal.push({k,d:last,v:last.verdict});
-    // متابعة خبراء - وقف - شطب (تلقائياً): قضايا غير منتهية آخر جلسة فيها وقف أو شطب، أو فيها مرحلة خبراء لم تنتهِ (جلسات خبراء/قرار خبير أو تقرير/دعوى ندب خبير) ولم تُحجز للحكم أو للتقرير
-    if(k.status!=='منتهية'&&st!=='منتهية'&&!last.verdict&&!last.info.end){const s0=ses[0]||{};const txt=(s0.decision||'')+' '+(s0.type||'');const expert=ses.some(z=>/خبراء/.test(z.type||'')||/خبير|خبراء|تقرير/.test(z.decision||''))||/خبراء/.test(last.info.level||'')||/خبير/.test(k.subject||'');const judging=/للحكم|حجز(ت)?\s*(لل|ل)?(حكم|تقرير)|حجز/.test(s0.decision||'');const m=/شطب/.test(txt)?'شطب':/وقف|موقوف/.test(txt)?'وقف':(expert&&!judging)?'خبراء':'';if(m)experts.push({k,d:last,s:s0,m});}
+    // متابعة خبراء - وقف - شطب (تلقائياً): قضايا غير منتهية آخر جلسة فيها وقف أو شطب، أو فيها مرحلة خبراء لم تنتهِ (جلسات خبراء/قرار خبير أو تقرير/إدارة الخبراء) ولم تُحجز للحكم أو للتقرير
+    if(k.status!=='منتهية'&&st!=='منتهية'&&!last.verdict&&!last.info.end){const s0=ses[0]||{};const txt=(s0.decision||'')+' '+(s0.type||'');const expert=ses.some(z=>/خبراء/.test(z.type||'')||/خبير|خبراء|تقرير/.test(z.decision||''))||/خبراء/.test(last.info.level||'');const judging=/للحكم|حجز(ت)?\s*(لل|ل)?(حكم|تقرير)|حجز/.test(s0.decision||'');const m=/شطب/.test(txt)?'شطب':/وقف|موقوف/.test(txt)?'وقف':(expert&&!judging)?'خبراء':'';if(m)experts.push({k,d:last,s:s0,m});}
   }
   unrolled.sort((a,b)=>b.s.date.localeCompare(a.s.date));
   appeal.sort((a,b)=>(b.v.date||'').localeCompare(a.v.date||''));
@@ -2272,5 +2272,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='950a2b8ced';try{document.getElementById('appVer').textContent='الإصدار: 0.0064';}catch(e){}
+APP_V='634cffbafe';try{document.getElementById('appVer').textContent='الإصدار: 0.0065';}catch(e){}
 bootAuth();
