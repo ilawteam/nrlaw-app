@@ -129,6 +129,13 @@ rep("""  <div class="cols">
     <div class="card"><div class="toolbar"><h2>حالة القضايا</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(ss,smax,x=>x,'r')}<h3 style="margin-top:18px">أهم الموكلين (بعدد القضايا)</h3>${bars(ts,tmax,id=>clientName(id))}</div>
   </div>`,'')}
 """)
+rep("  const unrolled=[], appeal=[];","  const unrolled=[], appeal=[], experts=[];")
+rep("    if(last.verdict&&k.status==='متداولة'&&(last.verdict.date||'')>=dayStr(-30)) appeal.push({k,d:last,v:last.verdict});",
+    "    if(last.verdict&&k.status==='متداولة'&&(last.verdict.date||'')>=dayStr(-30)) appeal.push({k,d:last,v:last.verdict});\n    // متابعة خبراء - وقف - شطب: قضايا غير منتهية آخر جلسة فيها خبراء أو وقف أو شطب، أو درجتها لدى إدارة الخبراء\n    if(k.status!=='منتهية'&&st!=='منتهية'&&!last.verdict){const s0=ses[0]||{};const txt=(s0.decision||'')+' '+(s0.type||'')+' '+(last.info.level||'');const m=/شطب/.test(txt)?'شطب':/وقف|موقوف/.test(txt)?'وقف':/خبير|خبراء/.test(txt)?'خبراء':'';if(m)experts.push({k,d:last,s:s0,m});}")
+rep("  appeal.sort((a,b)=>(b.v.date||'').localeCompare(a.v.date||''));","  appeal.sort((a,b)=>(b.v.date||'').localeCompare(a.v.date||''));\n  experts.sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||''));")
+rep("  return {unrolled,appeal,noDeg,openT};","  return {unrolled,appeal,noDeg,openT,experts};")
+rep("  if(homeFollow==='nodeg') follow=","  if(homeFollow==='experts') follow=H.experts.map(x=>`<div class=\"item\"><div><b>${esc(clientName(x.k.clientId))}</b> — ${esc(x.k.subject)} <span class=\"tag\">${esc(x.m)}</span><br><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small><br><small class=\"muted\">آخر قرار: ${esc(x.s.decision||'—')}</small></div><div style=\"text-align:left\"><button class=\"sec\" data-act=\"hear\" data-code=\"${esc(x.k.code)}\">${esc(x.k.code)}</button><br><small>${x.s.date?'آخر جلسة '+esc(x.s.date):''}</small></div></div>`).join('');\n  if(homeFollow==='nodeg') follow=")
+rep("['nodeg','بدون درجات تقاضٍ']])}<div class=\"scroll\">${follow}</div></div>","['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class=\"scroll\">${follow}</div></div>")
 rep("const tabs=[['audit','سجل الحركات'],","const tabs=[['users','المستخدمون'],['acks','الإقرارات'],['audit','سجل الحركات'],")
 rep("  if(adminTab==='dq') body=dqView();","  if(adminTab==='dq') body=dqView();\n  if(adminTab==='users') body=usersView();\n  if(adminTab==='acks') body=acksView();")
 

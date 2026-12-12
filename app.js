@@ -353,7 +353,7 @@ let homeDay='today', homeFollow='unrolled', homeTasks='open';
 function dayStr(off){return new Date(Date.now()+KW_OFF+off*86400000).toISOString().slice(0,10);}
 function homeData(){
   const t0=today();
-  const unrolled=[], appeal=[];
+  const unrolled=[], appeal=[], experts=[];
   for(const code in HEAR){
     const degs=HEAR[code]; const k=caseOfCode(code); if(!k) continue;
     const last=degs[degs.length-1]; if(!last||!last.info) continue;
@@ -361,12 +361,15 @@ function homeData(){
     const st=last.info.status||'';
     if(k.status==='متداولة'&&st!=='منتهية'&&ses.length&&ses[0].date<t0) unrolled.push({k,d:last,s:ses[0]});
     if(last.verdict&&k.status==='متداولة'&&(last.verdict.date||'')>=dayStr(-30)) appeal.push({k,d:last,v:last.verdict});
+    // متابعة خبراء - وقف - شطب: قضايا غير منتهية آخر جلسة فيها خبراء أو وقف أو شطب، أو درجتها لدى إدارة الخبراء
+    if(k.status!=='منتهية'&&st!=='منتهية'&&!last.verdict){const s0=ses[0]||{};const txt=(s0.decision||'')+' '+(s0.type||'')+' '+(last.info.level||'');const m=/شطب/.test(txt)?'شطب':/وقف|موقوف/.test(txt)?'وقف':/خبير|خبراء/.test(txt)?'خبراء':'';if(m)experts.push({k,d:last,s:s0,m});}
   }
   unrolled.sort((a,b)=>b.s.date.localeCompare(a.s.date));
   appeal.sort((a,b)=>(b.v.date||'').localeCompare(a.v.date||''));
+  experts.sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||''));
   const noDeg=data.cases.filter(k=>k.status==='متداولة').filter(k=>!HEAR[k.code]||!(HEAR[k.code]||[]).some(d=>d.info));
   const openT=data.tasks.filter(t=>t.status!=='منجز');
-  return {unrolled,appeal,noDeg,openT};
+  return {unrolled,appeal,noDeg,openT,experts};
 }
 function homeView(){
   if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ التحميل...</div></div>`;
@@ -386,6 +389,7 @@ function homeView(){
   let follow='';
   if(homeFollow==='unrolled') follow=H.unrolled.map(x=>`<div class="item"><div><b>${esc(clientName(x.k.clientId))}</b> — ${esc(x.k.subject)}<br><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small></div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>آخر جلسة ${esc(x.s.date)}</small>${ro()?'':`<br><button class="primary" style="padding:3px 10px;font-size:12px;margin-top:3px" data-act="roll" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}" data-sid="${esc(x.s.sid||'')}" data-date="${esc(x.s.date)}" data-time="${esc(x.s.time||'')}">ترحيل</button>`}</div></div>`).join('');
   if(homeFollow==='appeal') follow=H.appeal.map(x=>`<div class="item"><div><b>${esc(clientName(x.k.clientId))}</b> — ${esc(x.k.subject)}<br><small>${esc(x.d.info.level||'')} — الحكم: ${esc(x.v.result)} — ${esc((x.v.text||'').slice(0,90))}</small>${(()=>{const a=appealInfo(x.d);return a&&a.left>=0?'<br>'+dlBadge(a):'';})()}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>${esc(x.v.date)}</small></div></div>`).join('');
+  if(homeFollow==='experts') follow=H.experts.map(x=>`<div class="item"><div><b>${esc(clientName(x.k.clientId))}</b> — ${esc(x.k.subject)} <span class="tag">${esc(x.m)}</span><br><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small><br><small class="muted">آخر قرار: ${esc(x.s.decision||'—')}</small></div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>${x.s.date?'آخر جلسة '+esc(x.s.date):''}</small></div></div>`).join('');
   if(homeFollow==='nodeg') follow=H.noDeg.map(k=>`<div class="item"><div><b>${esc(clientName(k.clientId))}</b> — ${esc(k.subject)}<br><small>${esc(k.fileNo)}</small></div><div style="text-align:left"><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${esc(k.code)}</button><br><small>${esc(k.start)}</small></div></div>`).join('');
   follow=follow||'<div class="empty">لا توجد سجلات</div>';
   const doneToday=data.tasks.filter(t=>t.status==='منجز'&&kwDateOf(t.doneAt)===t0);
@@ -402,7 +406,7 @@ function homeView(){
   </div>
   <div class="cols">
     <div class="card"><h2>ملخص الجلسات</h2>${seg('day',homeDay,[['yesterday','الأمس'],['today','اليوم'],['tomorrow','غداً']])}<div class="muted" style="margin-bottom:6px">${esc(days[homeDay])} — ${daySes.length} جلسة</div><div class="scroll">${sesList}</div></div>
-    <div class="card"><h2>متابعة الأعمال غير المنجزة</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ']])}<div class="scroll">${follow}</div></div>
+    <div class="card"><h2>متابعة الأعمال غير المنجزة</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class="scroll">${follow}</div></div>
   </div>
   ${(window.__ANALYTICS=`<div class="cols">
     <div class="card"><div class="toolbar"><h2>عدد القضايا لكل محكمة</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(cs,cmax,x=>x)}</div>
@@ -2268,5 +2272,5 @@ hearLoaded=true;
   }catch(e){dbState='none';render();}
 })();
 
-APP_V='f4406d352b';try{document.getElementById('appVer').textContent='الإصدار: 0.0059';}catch(e){}
+APP_V='e538e2d357';try{document.getElementById('appVer').textContent='الإصدار: 0.0060';}catch(e){}
 bootAuth();
