@@ -628,6 +628,15 @@ supa=supa.replace("function lockNow(reason){if(LOCK.locked||!appStarted)return;t
                   "function lockNow(reason){if(LOCK.locked||!appStarted)return;try{stashDraft();document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}")
 _a="else{resyncAll();ensureRealtime();}"
 assert _a in supa
+def _srep(a,b):
+    global supa
+    assert a in supa,'MISSING supa: '+a[:80]
+    supa=supa.replace(a,b,1)
+# التحديث التلقائي: لا يُطبَّق والتطبيق مقفل (كان يُخرج المستخدم)، بل بعد فتحه حتى تنتقل الجلسة معه
+_srep("  if(!NEW_V)return;\n  const ov=document.getElementById('overlay');const busy","  if(!NEW_V)return;\n  if(LOCK.locked)return;   // التطبيق مقفل: ينتظر التحديث حتى يُفتح ثم ينتقل بالجلسة\n  const ov=document.getElementById('overlay');const busy")
+_srep("if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}","if(!appStarted){appStarted=true;authResolve();setTimeout(checkUpdate,4000);try{initPush();}catch(e){}")
+_srep("finishLogin();return true;}catch(e){return false;}\n}","finishLogin();return true;}catch(e){HANDOFF_ERR=(e&&e.message)||'خطأ';return false;}\n}\nvar HANDOFF_ERR='';")
+_srep("  takeHandoff().then(ok=>{if(ok)return;if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');","  takeHandoff().then(ok=>{if(ok)return;const hm=HANDOFF_ERR?'تعذّر الإبقاء على الدخول بعد التحديث ('+HANDOFF_ERR+')':'';if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock',hm);else showGate('login',hm);")
 supa=supa.replace(_a,"else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}",1)
 supa=supa.replace("const {data}=await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;if(data&&data[0]&&data[0].updated_at&&(!syncedAt[col]||data[0].updated_at>syncedAt[col]))syncedAt[col]=data[0].updated_at;fire(col);},",
                   "if(col==='audit'){await rest('audit',{method:'POST',headers:{'Prefer':'return=minimal'},body});return;}\n      await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;fire(col);},")

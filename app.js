@@ -218,7 +218,7 @@ async function doUnlock(){
 let appStarted=false;
 function finishLogin(){
   LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');if(g){g.style.display='none';g.innerHTML='';}document.body.classList.remove('locked');
-  if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}
+  if(!appStarted){appStarted=true;authResolve();setTimeout(checkUpdate,4000);try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}
 }
 function lockNow(reason){if(LOCK.locked||!appStarted)return;try{stashDraft();document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
   if(lsGet(LS_CRED)){AUTH.access='';AUTH.exp=0;showGate('unlock',reason||'');}else{showGate('login',reason||'انتهت مدة الجلسة، سجّل الدخول من جديد');AUTH.access='';AUTH.refresh='';}}
@@ -242,6 +242,7 @@ async function checkUpdate(){
   if(!APP_V)return;
   try{if(!NEW_V){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APP_V)NEW_V=j.v;}}catch(e){return;}
   if(!NEW_V)return;
+  if(LOCK.locked)return;   // التطبيق مقفل: ينتظر التحديث حتى يُفتح ثم ينتقل بالجلسة
   const ov=document.getElementById('overlay');const busy=(ov&&ov.classList.contains('show'))||DRAFT||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form'));
   if(busy){showUpdBar();return;}   // ينتظر حتى ينتهي المستخدم من النموذج المفتوح
   applyUpdate();
@@ -256,8 +257,9 @@ async function takeHandoff(){
   try{sessionStorage.removeItem(HANDOFF);}catch(e){}
   if(!h||!h.r||Date.now()-h.t>120000)return false;
   try{if(h.k)PRF_KEY=await aesKeyFrom(b64u.dec(h.k)),PRF_RAW=h.k;await refreshSession(h.r);const p=await loadProfile();if(!p||!p.active)return false;
-    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}finishLogin();return true;}catch(e){return false;}
+    if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}finishLogin();return true;}catch(e){HANDOFF_ERR=(e&&e.message)||'خطأ';return false;}
 }
+var HANDOFF_ERR='';
 setInterval(()=>{checkUpdate();},3*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
 document.addEventListener('click',e=>{if(NEW_V&&!LOCK.locked)setTimeout(checkUpdate,400);},true);
@@ -270,7 +272,7 @@ function bootAuth(){
     let g=document.createElement('div');g.id='gateWrap';document.body.appendChild(g);document.body.classList.add('locked');
     g.innerHTML=`<div class="gate"><h1>${h.get('type')==='invite'?'أهلاً بك — اختر كلمة السر لحسابك':'كلمة سر جديدة'}</h1><form id="gNew"><label>كلمة السر الجديدة (10 أحرف على الأقل)<input name="p" type="password" minlength="10" required autocomplete="new-password" dir="ltr"></label><button class="primary big">حفظ</button></form></div>`;g.style.display='flex';
     document.getElementById('gNew').onsubmit=async ev=>{ev.preventDefault();try{await authFetch('user',{password:ev.target.p.value},'PUT');await signOut();showGate('login','تم تغيير كلمة السر، سجّل الدخول');}catch(e){alert(e.message);}};return;}
-  takeHandoff().then(ok=>{if(ok)return;if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');setTimeout(checkUpdate,1500);});
+  takeHandoff().then(ok=>{if(ok)return;const hm=HANDOFF_ERR?'تعذّر الإبقاء على الدخول بعد التحديث ('+HANDOFF_ERR+')':'';if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock',hm);else showGate('login',hm);setTimeout(checkUpdate,1500);});
 }
 
 
@@ -2364,5 +2366,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='82699c0e54';try{document.getElementById('appVer').textContent='الإصدار: 0.0088';}catch(e){}
+APP_V='588b2824a1';try{document.getElementById('appVer').textContent='الإصدار: 0.0089';}catch(e){}
 bootAuth();
