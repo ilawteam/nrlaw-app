@@ -317,7 +317,7 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   <div class="nsec">للتفضل بإبداء الطلبات الآتية</div>${lines(v.note,4)}
   <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,2)}
   <div class="nthanks">وتفضلوا بقبول فائق الاحترام والتقدير</div>
-  <div class="nsign">مكتب نادية الرويعي للمحاماة</div></div>`;
+  <div class="nsign">المحامية نادية الرويعي</div></div>`;
   savePrint('نوتة إنابة — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',margin:'8mm 14mm 10mm',noFtr:true});}
 '''
 UPD_JS=r'''
