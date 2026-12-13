@@ -2186,6 +2186,19 @@ ACT_H.reqmenu=t=>{const w=t.parentElement.querySelector('.reqmenu');document.que
 ACT_H.reqdoc=t=>{document.querySelectorAll('.reqmenu').forEach(m=>m.remove());reqMake(t.dataset.kind,t.dataset.code,t.dataset.deg);};
 document.addEventListener('click',e=>{if(!e.target.closest||e.target.closest('.reqwrap'))return;document.querySelectorAll('.reqmenu').forEach(m=>m.remove());},true);
 
+// ===== عرض النوتة/المستجدات التي تم الإجراء عليها داخل النافذة (بنفس شكل الطباعة) =====
+function npvCss(){if(npvCss.c!=null)return npvCss.c;let out='';try{for(const sh of document.styleSheets){let rs;try{rs=sh.cssRules;}catch(e){continue;}for(const r of rs){if(r.media&&/print/.test(r.media.mediaText||'')&&r.cssRules){for(const x of r.cssRules){if(x.selectorText&&/\.nprint|\.uprint/.test(x.selectorText))out+=x.cssText+'\n';}}}}}catch(e){}return npvCss.c=out;}
+function npvCapture(fn){const o=savePrint;let html='';savePrint=function(t,h){html=h;return Promise.resolve();};try{fn();}catch(e){}finally{savePrint=o;}return html;}
+function npvShow(t,kind){try{const code=t.dataset.code,deg=Number(t.dataset.deg);const {s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s)return;
+  const done=kind==='note'?(s.noteAt||s.note||s.noteNews||s.noteLawyer):(s.updAt||s.upd||s.updNext||s.updPrintAt);if(!done)return;
+  const html=npvCapture(()=>kind==='note'?printNote(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time,{note:s.note||'',noteNews:s.noteNews||''}):printUpd(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time,s.upd||'',s.updNext||''));if(!html)return;
+  const p=$('#panel');const at=kind==='note'?s.noteAt:(s.updPrintAt&&(!s.updAt||s.updPrintAt>s.updAt)?s.updPrintAt:s.updAt);const by=kind==='note'?s.noteBy:(s.updPrintBy||s.updBy);
+  const w=document.createElement('div');w.className='npvwrap';w.innerHTML=`<h3 style="margin:14px 0 6px">${kind==='note'?'النوتة التي تم الإجراء عليها':'المستجدات التي تم الإجراء عليها'}</h3><div class="muted" style="font-size:12px;margin-bottom:6px">${at?'بتاريخ '+esc(fmtAt(at)):''}${by?' — '+esc(byName(by)||''):''}</div><div class="npvbox"></div>`;
+  p.appendChild(w);const box=w.querySelector('.npvbox');const sr=box.attachShadow({mode:'open'});sr.innerHTML=`<style>:host{display:block}.pg{background:#fff;width:182mm;max-width:100%;margin:0 auto;padding:8mm 10mm;box-sizing:border-box}img{max-width:100%}${npvCss()}</style><div class="pg">${html}</div>`;
+}catch(e){}}
+{const _n=ACT_H.sesnote;ACT_H.sesnote=function(t){const r=_n.apply(this,arguments);npvShow(t,'note');return r;};}
+{const _u=ACT_H.sesupd;ACT_H.sesupd=function(t){const r=_u.apply(this,arguments);npvShow(t,'upd');return r;};}
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2366,5 +2379,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='805a52b4b6';try{document.getElementById('appVer').textContent='الإصدار: 0.0095';}catch(e){}
+APP_V='c29e695735';try{document.getElementById('appVer').textContent='الإصدار: 0.0096';}catch(e){}
 bootAuth();
