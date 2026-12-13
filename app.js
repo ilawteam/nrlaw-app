@@ -580,7 +580,7 @@ function splitName(c){
 let clientKind='ind';
 function editClient(id){
   const base0=id?(clientMap[id]||{}):{ctype:'فرد'};
-  const c=splitName(base0); const ro=!(canWrite&&db)||(!!id&&isLim()&&!ownRec(live.clients[id]));
+  const c=splitName(base0); const ro=!(canWrite&&db);
   clientKind=isCo(c)?'co':'ind';
   const code=id?clientCode(c):nextClientCode();
   const inp=(n,l,t='text',req)=>`<label>${l}${req?' *':''}<input name="${n}" type="${t}" value="${esc(c[n]||'')}"${req?` data-req="${req}"`:''}${t==='tel'?' dir="ltr"':''}></label>`;
@@ -2102,7 +2102,7 @@ function mcTables(root){if(!root)return;root.querySelectorAll('table').forEach(t
 function limIds(){return ((live.meta||{}).limited||{}).ids||[];}
 function isLim(){return !isAdmin&&!!myId&&limIds().includes(myId);}
 function ownRec(o){return !!o&&!!myId&&(o.cby===myId);}
-function limBlock(){if(!isAdmin)return '';const st=(usersRows||[]).filter(u=>u.role==='staff');if(!st.length)return '';const ids=limIds();return `<h3 style="margin-top:16px">تعديل ما أدخله فقط</h3><p class="muted">الحساب المقيّد يُدخل البيانات الجديدة ويرحّل الجلسات، لكنه لا يعدّل إلا ما أدخله هو بنفسه (الموكلين والقضايا والدرجات والجلسات والإجراءات).</p>`+subTable(['الحساب','الحالة',''],st.map(u=>{const on=ids.includes(u.id);return `<tr><td>${esc(u.name||u.email||'')}</td><td>${on?'<span class="chip">مقيّد</span>':'—'}</td><td><button class="${on?'sec':'primary'}" data-act="limtoggle" data-uid="${esc(u.id)}">${on?'إلغاء التقييد':'تقييد'}</button></td></tr>`;}).join(''));}
+function limBlock(){if(!isAdmin)return '';const st=(usersRows||[]).filter(u=>u.role==='staff');if(!st.length)return '';const ids=limIds();return `<h3 style="margin-top:16px">تعديل ما أدخله فقط</h3><p class="muted">الحساب المقيّد يُدخل البيانات ويرحّل الجلسات ويعدّل أي جلسة وأي موكل، أما القضايا ودرجات التقاضي والإجراءات فلا يعدّل منها إلا ما أدخله هو. الحذف للمدير فقط.</p>`+subTable(['الحساب','الحالة',''],st.map(u=>{const on=ids.includes(u.id);return `<tr><td>${esc(u.name||u.email||'')}</td><td>${on?'<span class="chip">مقيّد</span>':'—'}</td><td><button class="${on?'sec':'primary'}" data-act="limtoggle" data-uid="${esc(u.id)}">${on?'إلغاء التقييد':'تقييد'}</button></td></tr>`;}).join(''));}
 ACT_H.limtoggle=async t=>{if(!isAdmin)return;const id=t.dataset.uid;let ids=limIds().slice();ids=ids.includes(id)?ids.filter(x=>x!==id):ids.concat([id]);if(await write('meta','limited',{id:'limited',ids})){logAudit(ids.includes(id)?'تقييد حساب: تعديل ما يدخله فقط':'إلغاء تقييد حساب','meta','limited',{uid:id});flash('تم');renderQueued='force';setTimeout(render,300);}};
 function limBlock_msg(){flash('مسموح لك بتعديل ما أدخلته أنت فقط — اطلب من المدير تعديل هذا السجل',true);}
 (function(){
@@ -2118,9 +2118,9 @@ function limBlock_msg(){flash('مسموح لك بتعديل ما أدخلته أ
  wrapF('verdict',fm=>degOf(fm.dataset.code,fm.dataset.deg)||null);
  wrapF('task',fm=>fm.dataset.id&&live.tasks[fm.dataset.id]?live.tasks[fm.dataset.id]:null);
 })();
-function sesEditBtn(code,d,s){if(ro())return '';const ok=isAdmin||!isLim()||s.cby===myId||s.decBy===myId;if(!ok)return '';return `<button class="sec" data-act="sesedit" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-ix="${s.ix}">تعديل</button>`;}
+function sesEditBtn(code,d,s){if(ro())return '';return `<button class="sec" data-act="sesedit" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-ix="${s.ix}">تعديل</button>`;}
 function findSesIx(arr,sid,ix){if(sid){const i=arr.findIndex(x=>x.sid===sid);if(i>=0)return i;}return Number(ix);}
-ACT_H.sesedit=t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n);if(!d)return;const arr=d.sessions||[];const i=findSesIx(arr,t.dataset.sid,t.dataset.ix);const s=arr[i];if(!s)return;if(isLim()&&s.cby!==myId&&s.decBy!==myId){limBlock_msg();return;}
+ACT_H.sesedit=t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n);if(!d)return;const arr=d.sessions||[];const i=findSesIx(arr,t.dataset.sid,t.dataset.ix);const s=arr[i];if(!s)return;
  const k=caseOfCode(code);
  $('#panel').innerHTML=`<div class="toolbar"><h2>تعديل جلسة — ${esc(code)} — ${esc(k?clientName(k.clientId):'')}${k?crTag(k):''}</h2><button class="sec" data-act="hear" data-code="${esc(code)}" data-deg="${n}">رجوع</button></div><form class="grid" data-form="sesedit" data-code="${esc(code)}" data-deg="${n}" data-sid="${esc(s.sid||'')}" data-ix="${i}">
  <label>التاريخ<input type="date" name="date" value="${esc(s.date||'')}" required></label>
@@ -2132,7 +2132,7 @@ ACT_H.sesedit=t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEA
  <div style="grid-column:1/-1"><button class="primary">حفظ التعديل</button></div></form>`;
  $('#overlay').classList.add('show');};
 FORM_H.sesedit=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);let old=null,blocked=false;
- const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const i=findSesIx(arr,f.dataset.sid,f.dataset.ix);if(!arr[i])return false;if(isLim()&&arr[i].cby!==myId&&arr[i].decBy!==myId){blocked=true;return false;}old=Object.assign({},arr[i]);arr[i]=Object.assign(arr[i],{date:v.date,time:v.time,who:v.who,type:v.type,decision:v.decision,notes:v.notes,editBy:myId||'',editAt:kwNow()});return {sessions:arr};});
+ const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const i=findSesIx(arr,f.dataset.sid,f.dataset.ix);if(!arr[i])return false;old=Object.assign({},arr[i]);arr[i]=Object.assign(arr[i],{date:v.date,time:v.time,who:v.who,type:v.type,decision:v.decision,notes:v.notes,editBy:myId||'',editAt:kwNow()});return {sessions:arr};});
  if(blocked){limBlock_msg();return;}
  if(ok){logAudit('تعديل جلسة '+(old?old.date:''),'degrees',degDocId(code,n),{old:old&&{date:old.date,time:old.time,type:old.type,decision:old.decision},new:{date:v.date,time:v.time,type:v.type,decision:v.decision}});flash('تم حفظ التعديل');setTimeout(()=>showHear(code,n),400);}};
 
@@ -2316,5 +2316,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='d521b62827';try{document.getElementById('appVer').textContent='الإصدار: 0.0084';}catch(e){}
+APP_V='049b1bacf0';try{document.getElementById('appVer').textContent='الإصدار: 0.0085';}catch(e){}
 bootAuth();
