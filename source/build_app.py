@@ -288,14 +288,14 @@ ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s
   <form class="grid" data-form="sesnote" data-code="${esc(code)}" data-deg="${deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(s.time||'')}">
    <label style="grid-column:1/-1">الطلبات المطلوب إبداؤها في الجلسة<textarea name="note" rows="5"${rd?' disabled':''}>${esc(s.note||'')}</textarea></label>
    <label style="grid-column:1/-1">مستجدات جلسة اليوم (اختياري — تُترك أسطر فارغة في الطباعة إن لم تُكتب)<textarea name="noteNews" rows="2"${rd?' disabled':''}>${esc(s.noteNews||'')}</textarea></label>
-   <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">${rd?'':'<button class="primary" type="submit" name="act" value="save">حفظ</button><button class="primary" type="submit" name="act" value="print">🖨 حفظ وطباعة</button>'}<button class="sec" type="button" data-act="noteprint">🖨 طباعة فقط</button></div>
+   <div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap">${rd?'<button class="primary" type="button" data-act="noteprint">🖨 طباعة</button>':'<button class="primary" type="submit" name="act" value="print">🖨 طباعة</button>'}</div>
   </form>${s.noteAt?`<div class="muted" style="font-size:12px;margin-top:6px">آخر تعديل للنوتة: ${esc(fmtAt(s.noteAt))} — ${esc(byName(s.noteBy)||'')}</div>`:''}`;
   $('#overlay').classList.add('show');};
 async function saveNote(f,v){const code=f.dataset.code,deg=Number(f.dataset.deg),sid=f.dataset.sid,date=f.dataset.date,time=f.dataset.time;
   const patch={note:String(v.note||'').trim(),noteNews:String(v.noteNews||'').trim(),noteAt:kwNow(),noteBy:myId||''};
   return saveDeg(code,deg,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));if(ix<0)return false;Object.assign(arr[ix],patch);return {sessions:arr};});}
-let NOTE_ACT='save';document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-form=sesnote] button[type=submit]');if(b)NOTE_ACT=b.value;},true);
-FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='save';
+let NOTE_ACT='print';document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-form=sesnote] button[type=submit]');if(b)NOTE_ACT=b.value;},true);
+FORM_H.sesnote=async(f,v)=>{const act=NOTE_ACT;NOTE_ACT='print';
   const vals={note:f.note.value,noteNews:f.noteNews.value};
   if(!(await saveNote(f,vals)))return;flash('تم حفظ نوتة الحضور');
   if(act==='print')printNote(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,vals);
