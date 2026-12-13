@@ -98,6 +98,7 @@ begin
       -- السجل: الكل يضيف، لا أحد يعدّل، المدير يقرأ، المالك فقط يحذف القديم
       execute format('create policy r on public.%1$I for select using (public.is_admin())', t);
       execute format('create policy i on public.%1$I for insert with check (public.is_member())', t);
+      execute format('create policy u on public.%1$I for update using (public.is_owner()) with check (public.is_owner())', t);
       execute format('create policy d on public.%1$I for delete using (public.is_owner())', t);
     elsif t in ('trash') then
       execute format('create policy r on public.%1$I for select using (public.is_admin())', t);
@@ -284,3 +285,7 @@ create policy i on public.links for insert with check (
       and not exists (select 1 from public.links l where l.data->>'staffId' = links.data->>'staffId'))
 );
 create policy u on public.links for update using (public.is_admin()) with check (public.is_admin());
+
+-- ===== 14) سجل الحركات: المالك فقط يستطيع تعديل قيوده (إضافة إلى الحذف) =====
+drop policy if exists u on public.audit;
+create policy u on public.audit for update using (public.is_owner()) with check (public.is_owner());
