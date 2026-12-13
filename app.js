@@ -833,7 +833,7 @@ function showHear(code,onlyDeg){
   const degs=(HEAR[code]||[]).filter(d=>onlyDeg==null||d.deg===onlyDeg);
   const body=degs.map(d=>{const i=d.info||{};
     const ses=(d.sessions||[]).map((s,ix)=>Object.assign({ix},s)).sort((a,b)=>sesKey(b).localeCompare(sesKey(a))).map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.time)}</td><td>${esc(s.who)}</td><td>${esc(s.type)}</td><td>${esc(s.decision)}</td><td>${esc(s.notes||'')}</td><td>${noteBtn(code,d,(d.sessions||[])[s.ix]||s)} ${waBtn(code,s,d)} ${ro()||s.date>today()||(d.info||{}).status==='منتهية'?'':`<button class="sec" data-act="roll" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(s.time||'')}">ترحيل</button>`} ${sesEditBtn(code,d,s)} ${ro()||!isAdmin?'':`<button class="del" data-act="sesdel" data-code="${esc(code)}" data-deg="${d.deg}" data-ix="${s.ix}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}">حذف</button>`}</td></tr>`).join('')||empty(7);
-    return `<div class="deg"><div class="toolbar"><h3 style="margin:0">${esc(i.level||('درجة '+d.deg))}</h3>${ro()?'':`<div><button class="sec" data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button> <button class="sec" data-act="verdict" data-code="${esc(code)}" data-deg="${d.deg}">${d.verdict?'تعديل الحكم':'تسجيل الحكم'}</button></div>`}</div>
+    return `<div class="deg"><div class="toolbar"><h3 style="margin:0">${esc(i.level||('درجة '+d.deg))}</h3>${ro()?'':`<div><button class="sec" data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button> <span class="reqwrap"><button class="sec" data-act="reqmenu" data-code="${esc(code)}" data-deg="${d.deg}">طلب جديد ▾</button></span> <button class="sec" data-act="verdict" data-code="${esc(code)}" data-deg="${d.deg}">${d.verdict?'تعديل الحكم':'تسجيل الحكم'}</button></div>`}</div>
     <div class="kv"><div><span>المحكمة: </span>${esc(i.court||'')}</div><div><span>صفة الموكل: </span>${esc(i.clientRole||OPP_ROLE[i.oppRole||(k||{}).role]||'')}</div><div><span>صفة الخصم: </span>${esc(i.oppRole||(k||{}).role||'')}</div><div><span>نوع القضية: </span>${esc(i.type||'')}</div><div><span>رقم القضية: </span>${esc(i.no||'')}</div><div><span>الرقم الآلي: </span>${autoLink(i.auto)}</div><div><span>الدور / القاعة: </span>${esc(i.hall||'')}</div><div><span>الحالة: </span>${esc(i.status||'')}</div><div><span>تاريخ الدرجة: </span>${esc(i.date||'')}</div><div><span>الانتهاء: </span>${esc(i.end||'')}</div></div>
     ${d.verdict?`<div class="verdict"><b>الحكم (${esc(d.verdict.date)}) — ${esc(d.verdict.result)}:</b> ${esc(d.verdict.text)}</div>`:''}
     <div class="tablewrap"><table><thead><tr><th>تاريخ الجلسة</th><th>الوقت</th><th>الحضور</th><th>نوع الجلسة</th><th>القرار</th><th>ملاحظات</th><th></th></tr></thead><tbody>${ses}</tbody></table></div>
@@ -2136,6 +2136,54 @@ FORM_H.sesedit=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);le
  if(blocked){limBlock_msg();return;}
  if(ok){logAudit('تعديل جلسة '+(old?old.date:''),'degrees',degDocId(code,n),{old:old&&{date:old.date,time:old.time,type:old.type,decision:old.decision},new:{date:v.date,time:v.time,type:v.type,decision:v.decision}});flash('تم حفظ التعديل');setTimeout(()=>showHear(code,n),400);}};
 
+// ===== طلب جديد: طلب تجديد من الوقف / من الشطب (ملف وورد يُملأ من بيانات الدرجة) =====
+const REQ_DEF={"CIRCUIT": "(الدائرة وفقا لدرجة القضية المتداولة)", "NO": "(رقم القضية)", "AUTO": "( الرقم الالي للقضية)", "PLAINTIFF": "(الصفة / اسم المدعي – المستأنف)", "DEFENDANT": "(الصفة / اسم المدعي عليه – المستأنف ضده)", "DATE": "(تاريخ الحكم بالوقف)", "CROLE": "(صفة الموكل)", "OPP": "( صفة الخصم / اسم الخصم )", "CLIENT": "(صفة الموكل / اسم الموكل)"};
+const REQ_KIND={waqf:{file:'templates/renew_waqf.docx',title:'طلب تجديد من الوقف',rx:/وقف|موقوف/},shatb:{file:'templates/renew_shatb.docx',title:'طلب تجديد من الشطب',rx:/شطب/}};
+const PLAINT_RX=/^(مدع(ي|ية|ٍ)?|المدعي(ة)?|مستأنف(ة)?|مستانف(ة)?|طاعن(ة)?|متظلم(ة|ه)?|شاكي(ة)?|مستشكل(ة)?|ملتمس(ة)?|معارض(ة)?|طالب(ة)?|مقدم الطلب)$/;
+function reqCrc(u8){let c,t=reqCrc.t;if(!t){t=reqCrc.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=t[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function reqZip(buf,docXml){// يعيد بناء ملف الوورد مع استبدال word/document.xml فقط، وتُنسخ باقي الأجزاء كما هي
+  const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('قالب تالف');
+  const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const td=new TextDecoder(),ents=[];
+  for(let i=0;i<cnt;i++){const m=dv.getUint16(p+10,true),crc=dv.getUint32(p+16,true),cs=dv.getUint32(p+20,true),us=dv.getUint32(p+24,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);const nb=u.slice(p+46,p+46+nl),name=td.decode(nb);const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true);ents.push({m,crc,cs,us,nb,name,data:u.slice(ds,ds+cs)});p+=46+nl+xl+cl;}
+  const doc=new TextEncoder().encode(docXml),out=[],cen=[];let off=0;
+  for(const x of ents){if(x.name==='word/document.xml'){x.m=0;x.data=doc;x.cs=x.us=doc.length;x.crc=reqCrc(doc);}
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,x.m,true);h.setUint16(12,0x5C21,true);h.setUint32(14,x.crc,true);h.setUint32(18,x.cs,true);h.setUint32(22,x.us,true);h.setUint16(26,x.nb.length,true);
+    out.push(new Uint8Array(h.buffer),x.nb,x.data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,x.m,true);c.setUint16(14,0x5C21,true);c.setUint32(16,x.crc,true);c.setUint32(20,x.cs,true);c.setUint32(24,x.us,true);c.setUint16(28,x.nb.length,true);c.setUint32(42,off,true);cen.push(new Uint8Array(c.buffer),x.nb);
+    off+=30+x.nb.length+x.data.length;}
+  const cl=cen.reduce((a,b)=>a+b.length,0),z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUint16(8,ents.length,true);z.setUint16(10,ents.length,true);z.setUint32(12,cl,true);z.setUint32(16,off,true);
+  return new Blob([...out,...cen,new Uint8Array(z.buffer)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});}
+function reqDmy(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:String(s||'');}
+function reqValues(kind,code,n){
+  const k=caseOfCode(code)||{},deg=(HEAR[code]||[]).find(x=>String(x.deg)===String(n))||{},i=deg.info||{};
+  const oppRole=String(i.oppRole||k.role||'').trim(),cliRole=String(i.clientRole||OPP_ROLE[oppRole]||'').trim();
+  const cli=clientName(k.clientId)||'',opp=String(k.opponent||'').trim();
+  const side=(r,nm)=>r&&nm?r+' / '+nm:(nm||'');
+  const cliPl=PLAINT_RX.test(cliRole),oppPl=PLAINT_RX.test(oppRole);
+  const pl=cliPl||!oppPl?side(cliRole,cli):side(oppRole,opp),df=cliPl||!oppPl?side(oppRole,opp):side(cliRole,cli);
+  const ses=(deg.sessions||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const hit=ses.find(s=>REQ_KIND[kind].rx.test(String(s.decision||'')));
+  return {CIRCUIT:i.type||'',NO:i.no||'',AUTO:i.auto||'',PLAINTIFF:pl,DEFENDANT:df,DATE:hit?reqDmy(hit.date):'',CROLE:cliRole,OPP:side(oppRole,opp),CLIENT:side(cliRole,cli)};
+}
+async function reqMake(kind,code,n){
+  const K=REQ_KIND[kind];if(!K)return;
+  try{const buf=await fetch(K.file+'?v='+(typeof APP_V!=='undefined'?APP_V:'')).then(r=>{if(!r.ok)throw new Error('تعذّر تحميل القالب');return r.arrayBuffer();});
+    const u=new Uint8Array(buf),dv=new DataView(buf);let p=0,xml=null;
+    while(p<u.length-30&&dv.getUint32(p,true)===0x04034b50){const cs=dv.getUint32(p+18,true),nl=dv.getUint16(p+26,true),xl=dv.getUint16(p+28,true),nm=new TextDecoder().decode(u.slice(p+30,p+30+nl));const ds=p+30+nl+xl;if(nm==='word/document.xml'){xml=new TextDecoder().decode(u.slice(ds,ds+cs));break;}p=ds+cs;}
+    if(!xml)throw new Error('قالب تالف');
+    const v=reqValues(kind,code,n),xesc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    xml=xml.replace(/\{\{(\w+)\}\}/g,(m,t)=>xesc(v[t]?v[t]:(t==='DATE'?REQ_DEF[t].replace(/الوقف/,kind==='shatb'?'الشطب':'الوقف'):(REQ_DEF[t]||''))));
+    const blob=reqZip(buf,xml),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=K.title+' - '+code+'.docx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);
+    const miss=Object.keys(v).filter(t=>xml.includes(REQ_DEF[t]||'@@')||(!v[t]&&t!=='CROLE'&&t!=='OPP'));
+    flash(miss.length?'تم تنزيل '+K.title+' — أكمل في الملف الخانات الفارغة بين القوسين':'تم تنزيل '+K.title);
+    try{logAudit('إنشاء '+K.title,'cases',(caseOfCode(code)||{}).id||code,caseOfCode(code)||{});}catch(e){}
+  }catch(e){flash(e.message||'تعذّر إنشاء الطلب',true);}
+}
+ACT_H.reqmenu=t=>{const w=t.parentElement.querySelector('.reqmenu');document.querySelectorAll('.reqmenu').forEach(m=>{if(m!==w)m.remove();});if(w){w.remove();return;}
+  const m=document.createElement('div');m.className='reqmenu';m.innerHTML=`<button data-act="reqdoc" data-kind="waqf" data-code="${esc(t.dataset.code)}" data-deg="${esc(t.dataset.deg)}">وقف — طلب تجديد من الوقف</button><button data-act="reqdoc" data-kind="shatb" data-code="${esc(t.dataset.code)}" data-deg="${esc(t.dataset.deg)}">شطب — طلب تجديد من الشطب</button>`;t.parentElement.appendChild(m);};
+ACT_H.reqdoc=t=>{document.querySelectorAll('.reqmenu').forEach(m=>m.remove());reqMake(t.dataset.kind,t.dataset.code,t.dataset.deg);};
+document.addEventListener('click',e=>{if(!e.target.closest||e.target.closest('.reqwrap'))return;document.querySelectorAll('.reqmenu').forEach(m=>m.remove());},true);
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2316,5 +2364,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='0fcf2df19a';try{document.getElementById('appVer').textContent='الإصدار: 0.0087';}catch(e){}
+APP_V='82699c0e54';try{document.getElementById('appVer').textContent='الإصدار: 0.0088';}catch(e){}
 bootAuth();
