@@ -380,7 +380,7 @@ function homeView(){
   const kpi=(cls,n,label,act)=>`<button class="kpi ${cls}" data-act="${act}" title="${KTIP[act]||''}"><span>${label}</span><b>${n}</b></button>`;
   const days={yesterday:dayStr(-1),today:t0,tomorrow:dayStr(1)};
   const daySes=allSessions().filter(x=>x.s.date===days[homeDay]).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
-  const sesList=daySes.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?clientName(k.clientId):'—')}${k?crTag(k):''}</b><small style="display:block">${esc(i.court||'')} — ${esc(x.s.type)} — ${esc(x.s.who)}</small></div><div style="text-align:left">${noteBtn(x.code,x.d,x.s)} <button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button><br><small>${esc(x.s.time)}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>';
+  const sesList=daySes.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?clientName(k.clientId):'—')}${k?crTag(k):''}</b><small style="display:block">${esc(i.court||'')} — ${esc(x.s.type)} — ${esc(x.s.who)}</small></div><div style="text-align:left;flex-shrink:0"><div style="display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap">${noteBtn(x.code,x.d,x.s)}<button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button></div><small>${esc(x.s.time)}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>';
   const courts={}; for(const code in HEAR){const d=HEAR[code][HEAR[code].length-1];const c=d&&d.info&&d.info.court;if(c)courts[c]=(courts[c]||0)+1;}
   const cs=Object.entries(courts).sort((a,b)=>b[1]-a[1]).slice(0,10); const cmax=cs.length?cs[0][1]:1;
   const stats={}; data.cases.forEach(k=>{const s=k.status||'غير محدد';stats[s]=(stats[s]||0)+1;});
@@ -2366,7 +2366,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='7c364d6f50';try{document.getElementById('appVer').textContent='الإصدار: 0.0091';}catch(e){}
+APP_V='4514d40359';try{document.getElementById('appVer').textContent='الإصدار: 0.0092';}catch(e){}
 bootAuth();
-
-// اختبار نقل الجلسة مع التحديث التلقائي (2: بعد القفل)
