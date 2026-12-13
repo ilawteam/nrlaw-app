@@ -276,8 +276,8 @@ NOTE_JS=r'''
 // ===== نوتة الحضور (الإنابة) لكل جلسة: تُحفظ مع الجلسة وتُطبع في صفحة A4 واحدة =====
 function findSes(code,deg,sid,date,time){const d=(HEAR[code]||[]).find(x=>x.deg===deg);if(!d)return {};const s=(d.sessions||[]).find(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));return {d,s};}
 function noteBtn(code,d,s){return noteBtn1(code,d,s)+' '+updBtn(code,d,s);}
-function updBtn(code,d,s){const has=!!(s&&(s.upd||s.updNext));return `<button class="sec nbtn${has?' has':''}" data-act="sesupd" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'مستجدات (مكتوبة)':'مستجدات'}">📋</button>`;}
-function noteBtn1(code,d,s){const has=!!(s&&(s.note||s.noteLawyer));return `<button class="sec nbtn${has?' has':''}" data-act="sesnote" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'نوتة الحضور (مكتوبة)':'نوتة الحضور'}">📝</button>`;}
+function updBtn(code,d,s){const has=!!(s&&(s.upd||s.updNext||s.updAt||s.updPrintAt));return `<button class="sec nbtn${has?' has':''}" data-act="sesupd" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'المستجدات (تم فيها إجراء)':'المستجدات'}">📋</button>`;}
+function noteBtn1(code,d,s){const has=!!(s&&(s.note||s.noteLawyer||s.noteNews||s.noteAt));return `<button class="sec nbtn${has?' has':''}" data-act="sesnote" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'نوتة الحضور (تم فيها إجراء)':'نوتة الحضور'}">📝</button>`;}
 function noteData(code,d,s){const k=caseOfCode(code)||{};const i=d.info||{};const ss=(d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.indexOf(s);const pv=ix>0?ss[ix-1]:null;
   const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=i.oppRole||k.role||'';const crole=i.clientRole||OPP_ROLE[orole]||'';
   return {k,i,client:clientName(k.clientId),crole,opp:k.opponent||'',orole,hallNo:hp[0]||'',floor:hp[1]||'',prevDec:(pv&&pv.decision)||s.decision||''};}
@@ -336,7 +336,7 @@ let UPD_ACT='save';document.addEventListener('click',e=>{const b=e.target.closes
 FORM_H.sesupd=async(f,v)=>{const act=UPD_ACT;UPD_ACT='save';const code=f.dataset.code,deg=Number(f.dataset.deg),sid=f.dataset.sid,date=f.dataset.date,time=f.dataset.time;const txt=String(f.upd.value||'').trim(),nxt=String(f.updNext.value||'').trim();
   const ok=await saveDeg(code,deg,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));if(ix<0)return false;Object.assign(arr[ix],{upd:txt,updNext:nxt,updAt:kwNow(),updBy:myId||''});return {sessions:arr};});
   if(!ok)return;flash('تم حفظ المستجدات');if(act==='print')printUpd(code,deg,sid,date,time,txt,nxt);else{$('#overlay').classList.remove('show');renderQueued='force';setTimeout(render,300);}};
-ACT_H.updprint=t=>{const f=t.closest('form');printUpd(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,f.upd.value,f.updNext.value);};
+ACT_H.updprint=t=>{const f=t.closest('form');if(!ro()){const sid=f.dataset.sid,date=f.dataset.date,time=f.dataset.time;saveDeg(f.dataset.code,Number(f.dataset.deg),cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(z=>(sid&&z.sid===sid)||(!sid&&z.date===date&&String(z.time||'')===String(time||'')));if(ix<0)return false;Object.assign(arr[ix],{updPrintAt:kwNow(),updPrintBy:myId||''});return {sessions:arr};});}printUpd(f.dataset.code,Number(f.dataset.deg),f.dataset.sid,f.dataset.date,f.dataset.time,f.upd.value,f.updNext.value);};
 function printUpd(code,deg,sid,date,time,txt,nxt){const {d,s}=findSes(code,deg,sid,date,time);if(!s){flash('لم أجد الجلسة',true);return;}const n=noteData(code,d,s);const dmy=String(s.date||'').split('-').reverse().join('-');
   const blk=(t,c)=>t?`<div class="nval nml">${esc(t)}</div>`:`<div class="nlines">${'<div></div>'.repeat(c)}</div>`;
   const html=`<div class="nprint uprint"><div class="nleft"><div class="ndate">${esc(fmtAt(kwNow()))}</div><img src="icons/logo.png?v=2" alt=""></div><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div></div>
@@ -688,7 +688,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 #panel:has(.docbox) .pbtn{display:none!important}
 .kvbig{font-size:16px;line-height:1.7}
 .docbox{background:#f3f3f3;border:1px solid #ddd;border-radius:10px;min-height:60vh;display:flex;align-items:center;justify-content:center;overflow:auto}.docbox iframe{width:100%;height:75vh;border:0;background:#fff}.docbox img{max-width:100%;height:auto;display:block;margin:auto}
-.nbtn{padding:2px 7px;font-size:15px;line-height:1.2}.nbtn.has{background:#fff4d6;border-color:#c9a24a}
+.nbtn{padding:2px 7px;font-size:15px;line-height:1.2}.nbtn.has,.nbtn.has:hover{background:#fff3b0 !important;border-color:#e0b100 !important}
 #orientWrap{position:fixed;inset:0;z-index:1000;background:rgba(20,25,35,.45);display:flex;align-items:center;justify-content:center;padding:16px}
 #orientWrap .obox{background:#fff;border-radius:16px;padding:18px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px;text-align:center}
 #orientWrap h3{margin:0;color:#1d1d1f}#orientWrap .orow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
