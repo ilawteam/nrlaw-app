@@ -2040,7 +2040,7 @@ function printUpd(code,deg,sid,date,time,txt,nxt){const {d,s}=findSes(code,deg,s
   </table>
   <div class="nsec">المستجدات والطلبات المطروحة :</div>${blk(txt,4)}
   <div class="nsec2">مستجدات الجلسة القادمة :</div>${blk(nxt,2)}
-  <div class="nsign" style="margin-top:6mm">مكتب نادية الرويعي للمحاماة</div></div>`;
+  <div class="nsign" style="margin-top:6mm">المحامية نادية الرويعي</div></div>`;
   savePrint('المستجدات — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',margin:'8mm 14mm 10mm',noFtr:true});}
 
 // ===== زر «إغلاق» للرجوع إلى الصفحة السابقة كما كانت (مع النافذة المفتوحة إن وُجدت) =====
@@ -2379,5 +2379,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='9fb57e3988';try{document.getElementById('appVer').textContent='الإصدار: 0.0097';}catch(e){}
+APP_V='8470612788';try{document.getElementById('appVer').textContent='الإصدار: 0.0098';}catch(e){}
 bootAuth();

@@ -350,7 +350,7 @@ function printUpd(code,deg,sid,date,time,txt,nxt){const {d,s}=findSes(code,deg,s
   </table>
   <div class="nsec">المستجدات والطلبات المطروحة :</div>${blk(txt,4)}
   <div class="nsec2">مستجدات الجلسة القادمة :</div>${blk(nxt,2)}
-  <div class="nsign" style="margin-top:6mm">مكتب نادية الرويعي للمحاماة</div></div>`;
+  <div class="nsign" style="margin-top:6mm">المحامية نادية الرويعي</div></div>`;
   savePrint('المستجدات — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',margin:'8mm 14mm 10mm',noFtr:true});}
 '''
 ROLL_JS=r'''
