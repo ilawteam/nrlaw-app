@@ -506,10 +506,10 @@ function seedPending(){
 function seedCard(){
   if(!db||dbState!=='ok'||!canWrite||!base.clients.length) return '';
   const {c,k}=seedPending();
-  if(seeding) return `<div class="card"><h2>نقل بيانات LMS إلى القاعدة المشتركة</h2><div>جارٍ النقل: ${seeding.done} من ${seeding.total}${seeding.note?' — '+esc(seeding.note):''}. لا تغلق الصفحة.</div></div>`;
+  if(seeding) return `<div class="card"><h2>نقل البيانات القديمة إلى القاعدة المشتركة</h2><div>جارٍ النقل: ${seeding.done} من ${seeding.total}${seeding.note?' — '+esc(seeding.note):''}. لا تغلق الصفحة.</div></div>`;
   if(!c.length&&!k.length) return '';
   if(!isOwner) return '';
-  return `<div class="card"><h2>نقل بيانات LMS إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${c.length} موكل و${k.length} قضية من LMS ما زالت تُقرأ من الملف. انقلها لتصبح سجلات في القاعدة المشتركة.</div><button class="primary" data-act="seed">نقل الآن</button></div>`;
+  return `<div class="card"><h2>نقل البيانات القديمة إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${c.length} موكل و${k.length} قضية من النظام القديم ما زالت تُقرأ من الملف. انقلها لتصبح سجلات في القاعدة المشتركة.</div><button class="primary" data-act="seed">نقل الآن</button></div>`;
 }
 async function seed(){
   const {c,k}=seedPending();
@@ -559,7 +559,7 @@ function clientRows(){
   const rows=list.slice(0,400).map(c=>{
     const n=cnt[c.id]||0; const poa=c.poa||[];
     const poaActive=poa.filter(p=>p.status!=='ملغي'&&(!p.expiry||p.expiry>=t0)).length;
-    const who=[c.by?('آخر تعديل: '+(byName(c.by)||'مستخدم')):'',c.at?('بتاريخ '+fmtAt(c.at)):'',c.src==='LMS'?'منقول من LMS':''].filter(Boolean).join(' — ');
+    const who=[c.by?('آخر تعديل: '+(byName(c.by)||'مستخدم')):'',c.at?('بتاريخ '+fmtAt(c.at)):'',c.src==='LMS'?'منقول من النظام القديم':''].filter(Boolean).join(' — ');
     return `<tr><td><button class="sec" data-act="editclient" data-id="${esc(c.id)}" title="${canWrite&&db?'تعديل':'عرض'}">${canWrite&&db?'✎':'عرض'}</button></td><td title="${esc(who)}">${esc(clientCode(c))}</td><td><span class="tag">${isCo(c)?'شركة':'أفراد'}</span></td><td>${c.photo?`<img src="${esc(c.photo)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:6px">`:''}${c.title?esc(c.title)+' ':''}${esc(c.name)} <span class="tag" title="عدد القضايا">${n}</span></td><td dir="ltr" style="text-align:right">${esc(c.phone)}</td><td>${clientNextSes(c.id)}</td><td><button class="sec" data-act="poa" data-id="${esc(c.id)}">التوكيل${poa.length?` (${poaActive}/${poa.length})`:''}</button></td><td>${n?`<button class="sec" data-act="showcases" data-id="${esc(c.id)}">قضايا الموكل</button>`:'<span class="muted">—</span>'}</td><td>${delBtn('clients',c.id)}</td></tr>`;
   }).join('');
   return (rows||empty(9))+(list.length>400?`<tr><td colspan="9" class="muted">يُعرض أول 400 من ${list.length}، استخدم البحث لتضييق القائمة.</td></tr>`:'');
@@ -1347,7 +1347,7 @@ function adminView(){
     const days=m.at?Math.floor((Date.parse(today())-Date.parse(kwDateOf(m.at)))/86400000):null;
     body=`<div class="kv"><div><span>آخر نسخة احتياطية: </span><b>${m.at?esc(fmtAt(m.at)):'لم تُؤخذ بعد'}</b></div><div><span>بواسطة: </span>${esc(byName(m.by)||'—')}</div><div><span>منذ: </span>${days==null?'—':days+' يوم'}</div></div>
     <p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) ومعها سجل الحركات كاملاً وإقرارات السرية، في ملف JSON واحد. السجل والإقرارات للأرشفة فقط ولا يغيّرهما الاسترجاع. احفظه في مجلد آمن خارج الجهاز (مثل OneDrive) مرة كل ثلاثة أيام على الأقل (يظهر تنبيه في أعلى النظام إذا مرّت 3 أيام دون نسخة).</p>
-    <button class="primary" data-act="backup">تنزيل نسخة احتياطية الآن</button>${restoreBlock()}<hr style="margin:16px 0"><h3>تاريخ التوقف عن LMS</h3><form class="grid2" data-form="settings" style="max-width:520px"><label>من هذا التاريخ يصبح هذا النظام هو المرجع الوحيد<input type="date" name="lmsCutoff" value="${esc(lmsCutoff())}"></label><button class="primary" type="submit">حفظ</button></form>
+    <button class="primary" data-act="backup">تنزيل نسخة احتياطية الآن</button>${restoreBlock()}<hr style="margin:16px 0"><h3>تاريخ التوقف عن النظام القديم</h3><form class="grid2" data-form="settings" style="max-width:520px"><label>من هذا التاريخ يصبح هذا النظام هو المرجع الوحيد<input type="date" name="lmsCutoff" value="${esc(lmsCutoff())}"></label><button class="primary" type="submit">حفظ</button></form>
 <hr style="margin:16px 0"><h3>مواعيد الطعن (بالأيام من تاريخ الحكم)</h3><p class="muted">تُستخدم لحساب «آخر موعد للطعن» في الصفحة الرئيسية. القيم الافتراضية: الاستئناف المدني والتجاري والأسرة 30 يوماً (م 141 مرافعات)، والمستعجل 15 يوماً، والتمييز 30 يوماً (م 153 مرافعات)، والاستئناف الجزائي 20 يوماً. راجعها وعدّلها حسب ما تعتمده في المكتب. الحساب تقريبي: لا يراعي بدء الميعاد من الإعلان في الأحكام الغيابية ولا امتداده بسبب العطلات.</p>
 <form class="grid" data-form="settings" style="max-width:720px"><input type="hidden" name="lmsCutoff" value="${esc(lmsCutoff())}">${(()=>{const S=dlSettings();return `<label>استئناف مدني/تجاري/أسرة<input type="number" name="dl_civil" value="${S.civil}"></label><label>استئناف مستعجل<input type="number" name="dl_urgent" value="${S.urgent}"></label><label>استئناف جزائي<input type="number" name="dl_crim" value="${S.crim}"></label><label>تمييز<input type="number" name="dl_cass" value="${S.cass}"></label>`;})()}<button class="primary" type="submit">حفظ المواعيد</button></form>${isOwner?`<hr style="margin:16px 0"><h3>تنظيف سجل الحركات</h3><p class="muted">يحذف حركات السجل الأقدم من 6 أشهر (500 في كل ضغطة) حتى لا تمتلئ القاعدة. خذ نسخة احتياطية قبلها.</p><button class="sec" data-act="pruneaudit">حذف الحركات الأقدم من 6 أشهر</button>`:''}`;
   }
@@ -1499,7 +1499,7 @@ function degSeedCard(){
   if(!db||dbState!=='ok'||!isOwner) return '';
   const p=degSeedPending(); if(!p.length&&!degSeeding) return '';
   if(degSeeding) return `<div class="card"><h2>نقل الجلسات إلى القاعدة المشتركة</h2><div>جارٍ النقل: ${degSeeding.done} من ${degSeeding.total}${degSeeding.note?' — '+esc(degSeeding.note):''}. لا تغلق الصفحة.</div></div>`;
-  return `<div class="card"><h2>نقل الجلسات إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${p.length} درجة تقاضٍ (بجلساتها وأحكامها) من LMS ما زالت تُقرأ من ملف ثابت. بعد نقلها تصبح كلها قابلة للتعديل وتُحفظ في النسخ الاحتياطية.</div><button class="primary" data-act="degseed">نقل الآن</button></div>`;
+  return `<div class="card"><h2>نقل الجلسات إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${p.length} درجة تقاضٍ (بجلساتها وأحكامها) من النظام القديم ما زالت تُقرأ من ملف ثابت. بعد نقلها تصبح كلها قابلة للتعديل وتُحفظ في النسخ الاحتياطية.</div><button class="primary" data-act="degseed">نقل الآن</button></div>`;
 }
 ACT_H.degseed=async()=>{
   const jobs=degSeedPending(); degSeeding={done:0,total:jobs.length,note:''}; renderQueued='force'; render();
@@ -1545,15 +1545,15 @@ ACT_H.undoclose=async t=>{
   flash('أُعيدت '+n+' قضية إلى حالتها السابقة');
 };
 
-// ===== تاريخ التوقف عن LMS =====
+// ===== تاريخ التوقف عن النظام القديم =====
 function lmsCutoff(){return ((live.meta||{}).settings||{}).lmsCutoff||'';}
 FORM_H.settings=async(f,v)=>{if(!isAdmin)return;const cur=Object.assign({},(live.meta||{}).settings||{},{lmsCutoff:v.lmsCutoff||'',by:myId||'',at:kwNow()});if(v.dl_civil){cur.deadlines={civil:Number(v.dl_civil)||30,urgent:Number(v.dl_urgent)||15,crim:Number(v.dl_crim)||20,cass:Number(v.dl_cass)||30};}try{await db.collection('meta').doc('settings').set(cur);flash('تم حفظ الإعداد');}catch(e){flash('تعذر الحفظ',true);}};
 function cutoffNote(){
   const c=lmsCutoff(); if(!c||dbState!=='ok') return '';
   const t=today();
-  if(t<c) return `<div class="note">يعمل المكتب على LMS وعلى هذا النظام معاً حتى <b>${esc(c)}</b>. من ذلك اليوم يصبح هذا النظام هو المرجع الوحيد ويتوقف الإدخال في LMS.</div>`;
+  if(t<c) return `<div class="note">يعمل المكتب على النظام القديم وعلى هذا النظام معاً حتى <b>${esc(c)}</b>. من ذلك اليوم يصبح هذا النظام هو المرجع الوحيد ويتوقف الإدخال في النظام القديم.</div>`;
   const d=Math.floor((Date.parse(t)-Date.parse(c))/86400000);
-  return d<=14?`<div class="note">منذ ${esc(c)} أصبح هذا النظام هو المرجع الوحيد للمكتب. لا تُدخل أي بيانات جديدة في LMS.</div>`:'';
+  return d<=14?`<div class="note">منذ ${esc(c)} أصبح هذا النظام هو المرجع الوحيد للمكتب. لا تُدخل أي بيانات جديدة في النظام القديم.</div>`:'';
 }
 
 // ===== الاسترجاع من نسخة احتياطية =====
@@ -2316,5 +2316,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='049b1bacf0';try{document.getElementById('appVer').textContent='الإصدار: 0.0085';}catch(e){}
+APP_V='49637f26d0';try{document.getElementById('appVer').textContent='الإصدار: 0.0086';}catch(e){}
 bootAuth();
