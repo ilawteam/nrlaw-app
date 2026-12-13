@@ -861,6 +861,7 @@ for _a,_b in [("نقل بيانات LMS إلى القاعدة المشتركة",
   ("بيانات جديدة في LMS.","بيانات جديدة في النظام القديم.")]:
     assert _a in appjs,_a
     appjs=appjs.replace(_a,_b)
+appjs+='\n// اختبار نقل الجلسة مع التحديث التلقائي\n'
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
