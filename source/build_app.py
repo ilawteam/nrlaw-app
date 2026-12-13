@@ -840,11 +840,11 @@ appjs=appjs.replace("${esc(r.k?clientName(r.k.clientId):'')}","${esc(r.k?clientN
 appjs=appjs.replace("\nbootAuth();\n","\nfunction crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}\nfunction crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class=\"muted crole\">('+esc(r)+')</span>':'')+(k.opponent?' <span class=\"oppn\">الخصم: '+esc(k.opponent)+(k.role?' <span class=\"muted\">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}\nbootAuth();\n",1)
 
 # إزالة كلمة LMS من كل نص ظاهر في التطبيق (المعرّفات الداخلية للبيانات تبقى كما هي)
-for _a,_b in [("نقل بيانات LMS إلى القاعدة المشتركة","نقل البيانات القديمة إلى القاعدة المشتركة"),
-  ("قضية من LMS ما زالت","قضية من النظام القديم ما زالت"),
-  ("'منقول من LMS'","'منقول من النظام القديم'"),
+for _a,_b in [("نقل بيانات LMS إلى القاعدة المشتركة","نقل البيانات إلى القاعدة المشتركة"),
+  ("قضية من LMS ما زالت","قضية ما زالت"),
+  ("c.src==='LMS'?'منقول من LMS':''","''"),
   ("تاريخ التوقف عن LMS","تاريخ التوقف عن النظام القديم"),
-  ("(بجلساتها وأحكامها) من LMS","(بجلساتها وأحكامها) من النظام القديم"),
+  ("(بجلساتها وأحكامها) من LMS","(بجلساتها وأحكامها)"),
   ("يعمل المكتب على LMS وعلى","يعمل المكتب على النظام القديم وعلى"),
   ("ويتوقف الإدخال في LMS.","ويتوقف الإدخال في النظام القديم."),
   ("بيانات جديدة في LMS.","بيانات جديدة في النظام القديم.")]:

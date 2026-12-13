@@ -506,10 +506,10 @@ function seedPending(){
 function seedCard(){
   if(!db||dbState!=='ok'||!canWrite||!base.clients.length) return '';
   const {c,k}=seedPending();
-  if(seeding) return `<div class="card"><h2>نقل البيانات القديمة إلى القاعدة المشتركة</h2><div>جارٍ النقل: ${seeding.done} من ${seeding.total}${seeding.note?' — '+esc(seeding.note):''}. لا تغلق الصفحة.</div></div>`;
+  if(seeding) return `<div class="card"><h2>نقل البيانات إلى القاعدة المشتركة</h2><div>جارٍ النقل: ${seeding.done} من ${seeding.total}${seeding.note?' — '+esc(seeding.note):''}. لا تغلق الصفحة.</div></div>`;
   if(!c.length&&!k.length) return '';
   if(!isOwner) return '';
-  return `<div class="card"><h2>نقل البيانات القديمة إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${c.length} موكل و${k.length} قضية من النظام القديم ما زالت تُقرأ من الملف. انقلها لتصبح سجلات في القاعدة المشتركة.</div><button class="primary" data-act="seed">نقل الآن</button></div>`;
+  return `<div class="card"><h2>نقل البيانات إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${c.length} موكل و${k.length} قضية ما زالت تُقرأ من الملف. انقلها لتصبح سجلات في القاعدة المشتركة.</div><button class="primary" data-act="seed">نقل الآن</button></div>`;
 }
 async function seed(){
   const {c,k}=seedPending();
@@ -559,7 +559,7 @@ function clientRows(){
   const rows=list.slice(0,400).map(c=>{
     const n=cnt[c.id]||0; const poa=c.poa||[];
     const poaActive=poa.filter(p=>p.status!=='ملغي'&&(!p.expiry||p.expiry>=t0)).length;
-    const who=[c.by?('آخر تعديل: '+(byName(c.by)||'مستخدم')):'',c.at?('بتاريخ '+fmtAt(c.at)):'',c.src==='LMS'?'منقول من النظام القديم':''].filter(Boolean).join(' — ');
+    const who=[c.by?('آخر تعديل: '+(byName(c.by)||'مستخدم')):'',c.at?('بتاريخ '+fmtAt(c.at)):'',''].filter(Boolean).join(' — ');
     return `<tr><td><button class="sec" data-act="editclient" data-id="${esc(c.id)}" title="${canWrite&&db?'تعديل':'عرض'}">${canWrite&&db?'✎':'عرض'}</button></td><td title="${esc(who)}">${esc(clientCode(c))}</td><td><span class="tag">${isCo(c)?'شركة':'أفراد'}</span></td><td>${c.photo?`<img src="${esc(c.photo)}" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-left:6px">`:''}${c.title?esc(c.title)+' ':''}${esc(c.name)} <span class="tag" title="عدد القضايا">${n}</span></td><td dir="ltr" style="text-align:right">${esc(c.phone)}</td><td>${clientNextSes(c.id)}</td><td><button class="sec" data-act="poa" data-id="${esc(c.id)}">التوكيل${poa.length?` (${poaActive}/${poa.length})`:''}</button></td><td>${n?`<button class="sec" data-act="showcases" data-id="${esc(c.id)}">قضايا الموكل</button>`:'<span class="muted">—</span>'}</td><td>${delBtn('clients',c.id)}</td></tr>`;
   }).join('');
   return (rows||empty(9))+(list.length>400?`<tr><td colspan="9" class="muted">يُعرض أول 400 من ${list.length}، استخدم البحث لتضييق القائمة.</td></tr>`:'');
@@ -1499,7 +1499,7 @@ function degSeedCard(){
   if(!db||dbState!=='ok'||!isOwner) return '';
   const p=degSeedPending(); if(!p.length&&!degSeeding) return '';
   if(degSeeding) return `<div class="card"><h2>نقل الجلسات إلى القاعدة المشتركة</h2><div>جارٍ النقل: ${degSeeding.done} من ${degSeeding.total}${degSeeding.note?' — '+esc(degSeeding.note):''}. لا تغلق الصفحة.</div></div>`;
-  return `<div class="card"><h2>نقل الجلسات إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${p.length} درجة تقاضٍ (بجلساتها وأحكامها) من النظام القديم ما زالت تُقرأ من ملف ثابت. بعد نقلها تصبح كلها قابلة للتعديل وتُحفظ في النسخ الاحتياطية.</div><button class="primary" data-act="degseed">نقل الآن</button></div>`;
+  return `<div class="card"><h2>نقل الجلسات إلى القاعدة المشتركة</h2><div class="muted" style="margin-bottom:10px">${p.length} درجة تقاضٍ (بجلساتها وأحكامها) ما زالت تُقرأ من ملف ثابت. بعد نقلها تصبح كلها قابلة للتعديل وتُحفظ في النسخ الاحتياطية.</div><button class="primary" data-act="degseed">نقل الآن</button></div>`;
 }
 ACT_H.degseed=async()=>{
   const jobs=degSeedPending(); degSeeding={done:0,total:jobs.length,note:''}; renderQueued='force'; render();
@@ -2316,5 +2316,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='49637f26d0';try{document.getElementById('appVer').textContent='الإصدار: 0.0086';}catch(e){}
+APP_V='0fcf2df19a';try{document.getElementById('appVer').textContent='الإصدار: 0.0087';}catch(e){}
 bootAuth();
