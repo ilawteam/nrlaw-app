@@ -2222,7 +2222,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dat
 const REC_LBL={contracts:'العقد',tx:'السند'};
 function recFileBtns(col,o,inForm){const lb=REC_LBL[col]||'الملف';let h='';
   if(o&&o.file)h+=`<button type="button" class="sec" data-act="recview" data-col="${col}" data-id="${esc(o.id)}" title="عرض ملف ${lb}">📄 عرض ${lb}</button> `;
-  if(!ro())h+=`<label class="sec recup" title="تحميل ملف ${lb} (PDF أو صورة)">📎 ${o&&o.file?'استبدال الملف':'تحميل '+lb}<input type="file" class="recfile" accept="application/pdf,image/jpeg,image/png,image/webp" data-col="${col}" data-id="${inForm?'':esc((o&&o.id)||'')}" hidden></label>`;
+  if(!ro())h+=`<label class="primary recup" title="تحميل ملف ${lb} (PDF أو صورة)">📎 ${o&&o.file?'استبدال الملف':'تحميل '+lb}<input type="file" class="recfile" accept="application/pdf,image/jpeg,image/png,image/webp" data-col="${col}" data-id="${inForm?'':esc((o&&o.id)||'')}" hidden></label>`;
   return h;}
 function recFileField(col,o){return `<div class="wide recfield"><span class="recbtns">${recFileBtns(col,o||{},true)}</span> <span class="recstat muted"></span></div>`;}
 document.addEventListener('change',async e=>{const inp=e.target;if(!inp.classList||!inp.classList.contains('recfile')||!inp.files||!inp.files[0])return;
@@ -2421,7 +2421,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='24cba160f8';try{document.getElementById('appVer').textContent='الإصدار: 0.0106';}catch(e){}
+APP_V='c8cdf75a80';try{document.getElementById('appVer').textContent='الإصدار: 0.0107';}catch(e){}
 bootAuth();
 
 // تحديث تقني
