@@ -931,9 +931,13 @@ assert _a in appjs
 appjs=appjs.replace(_a,_b)
 # الطباعة: سطر «مكتب المحامية…» و«عنوان التقرير» أعلى الصفحة يظهر من الصفحة الثانية فقط (الأولى فيها الترويسة الكاملة)
 _a="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}body.printing #printArea{padding:0}}';"
-_b="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}'+(run?'@page :first{@top-right{content:none}@top-left{content:none}}':'')+'body.printing #printArea{padding:0}}';"
+_b="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}'+(run?'@page :first{@top-right{content:""}@top-left{content:""}}':'')+'body.printing #printArea{padding:0}}';"
 assert _a in appjs
 appjs=appjs.replace(_a,_b)
+# رول الجلسات: «للمحاماة والاستشارات القانونية» كما في بقية المطبوعات
+_a='<div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div>'
+assert _a in appjs
+appjs=appjs.replace(_a,'<div class="ro">مكتب المحامية نادية الرويعي</div><div>للمحاماة والاستشارات القانونية</div>')
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
