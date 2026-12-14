@@ -1101,6 +1101,13 @@ for _a,_b in [("return list.map((t,i)=>taskRowHtml(t,false,i+1)).join('')||empty
     assert appjs.count(_a)==1,_a[:70]
     appjs=appjs.replace(_a,_b)
 
+# تغيير حالة الإجراء من القائمة لا يغيّر «أضافه» الأصلي
+for _a,_b in [("Object.assign({},x,{status:st,doneAt:st==='منجز'?kwNow():'',by:myId||x.by||'',at:kwNow()})","Object.assign({},x,{status:st,doneAt:st==='منجز'?kwNow():'',editedBy:myId||'',editedAt:kwNow()})"),
+  ("const who=[t.by?('أضافه: '+(byName(t.by)||'مستخدم')):'',t.at?fmtAt(t.at):''].filter(Boolean).join(' — ');","const who=[(t.cby||t.by)?('أضافه: '+(byName(t.cby||t.by)||'مستخدم')):'',(t.cat||t.at)?fmtAt(t.cat||t.at):''].filter(Boolean).join(' — ');"),
+  ("<td class=\"muted tby\" title=\"${esc(who)}\">${esc(byName(t.by))}</td>","<td class=\"muted tby\" title=\"${esc(who)}\">${esc(byName(t.cby||t.by))}</td>")]:
+    assert appjs.count(_a)==1,_a[:60]
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

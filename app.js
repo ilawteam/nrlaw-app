@@ -874,8 +874,8 @@ function staffRole(id){const s=data.staff.find(x=>x.id===id);return s?s.role:'';
 function taskRowHtml(t,inCase,num){
   const t0=today(); const st=taskStatus(t); const late=st!=='منجز'&&(t.due||t.end)&&(t.due||t.end)<t0;
   const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
-  const who=[t.by?('أضافه: '+(byName(t.by)||'مستخدم')):'',t.at?fmtAt(t.at):''].filter(Boolean).join(' — ');
-  return `<tr><td class="tno"><span class="tnum">${num||''}</span>${ro()?'':` <button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td class="tcl">${(k||t.clientId)?(()=>{const ds=k?(HEAR[k.code]||[]):[];const i=(ds[ds.length-1]||{}).info||{};const orole=k?(i.oppRole||k.role||''):'';const crole=k?(i.clientRole||OPP_ROLE[orole]||''):'';return `<div>${esc(clientName(t.clientId||(k&&k.clientId)))}${crole?` <span class="trole">(${esc(crole)})</span>`:''}</div>${k&&k.opponent?`<div class="muted">ضد / ${esc(k.opponent)}${orole?` <span class="trole">(${esc(orole)})</span>`:''}</div>`:''}`;})():'<span class="muted">—</span>'}</td><td class="ttl">${esc(t.title)}</td><td>${taskCaseNo(k)}</td><td class="tstaff">${esc(staffName(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td class="tst">${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${(()=>{try{const x=tackState(t);return x?' '+x:'';}catch(e){return '';}})()}</td><td class="trep">${taskRepCell(t)}</td><td class="muted tby" title="${esc(who)}">${esc(byName(t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
+  const who=[(t.cby||t.by)?('أضافه: '+(byName(t.cby||t.by)||'مستخدم')):'',(t.cat||t.at)?fmtAt(t.cat||t.at):''].filter(Boolean).join(' — ');
+  return `<tr><td class="tno"><span class="tnum">${num||''}</span>${ro()?'':` <button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td class="tcl">${(k||t.clientId)?(()=>{const ds=k?(HEAR[k.code]||[]):[];const i=(ds[ds.length-1]||{}).info||{};const orole=k?(i.oppRole||k.role||''):'';const crole=k?(i.clientRole||OPP_ROLE[orole]||''):'';return `<div>${esc(clientName(t.clientId||(k&&k.clientId)))}${crole?` <span class="trole">(${esc(crole)})</span>`:''}</div>${k&&k.opponent?`<div class="muted">ضد / ${esc(k.opponent)}${orole?` <span class="trole">(${esc(orole)})</span>`:''}</div>`:''}`;})():'<span class="muted">—</span>'}</td><td class="ttl">${esc(t.title)}</td><td>${taskCaseNo(k)}</td><td class="tstaff">${esc(staffName(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td class="tst">${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${(()=>{try{const x=tackState(t);return x?' '+x:'';}catch(e){return '';}})()}</td><td class="trep">${taskRepCell(t)}</td><td class="muted tby" title="${esc(who)}">${esc(byName(t.cby||t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
 }
 function taskTableHead(inCase,rows){
   const fi=k=>`<input class="tkf" data-k="${k}" value="${esc(taskFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
@@ -896,7 +896,7 @@ function tasksView(){
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('tkf')||e.target.tagName==='SELECT')return;taskFilter[e.target.dataset.k]=e.target.value;const b=$('#taskBody');if(b)b.innerHTML=taskRows();});
 document.addEventListener('change',e=>{
   if(e.target.classList&&e.target.classList.contains('tkf')){taskFilter[e.target.dataset.k]=e.target.value;const b=$('#taskBody');if(b)b.innerHTML=taskRows();return;}
-  if(e.target.dataset&&e.target.dataset.actChange==='taskstatus'){const x=data.tasks.find(t=>t.id===e.target.dataset.id);if(!x)return;const st=e.target.value;write('tasks',x.id,Object.assign({},x,{status:st,doneAt:st==='منجز'?kwNow():'',by:myId||x.by||'',at:kwNow()})).then(ok=>{if(ok)flash('تم تحديث الحالة');});}
+  if(e.target.dataset&&e.target.dataset.actChange==='taskstatus'){const x=data.tasks.find(t=>t.id===e.target.dataset.id);if(!x)return;const st=e.target.value;write('tasks',x.id,Object.assign({},x,{status:st,doneAt:st==='منجز'?kwNow():'',editedBy:myId||'',editedAt:kwNow()})).then(ok=>{if(ok)flash('تم تحديث الحالة');});}
 });
 function taskForm(t,caseId){
   const k=caseId?data.cases.find(x=>x.id===caseId):(t.caseId?data.cases.find(x=>x.id===t.caseId):null);
@@ -2606,7 +2606,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='050fa61a40';try{document.getElementById('appVer').textContent='الإصدار: 0.0157';}catch(e){}
+APP_V='57f6f9a6ed';try{document.getElementById('appVer').textContent='الإصدار: 0.0158';}catch(e){}
 bootAuth();
 
 // تحديث تقني
