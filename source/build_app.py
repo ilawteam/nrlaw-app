@@ -951,8 +951,8 @@ for _a,_b in [("const m=cfg.margin||(o==='landscape'?'10mm 10mm 12mm':'12mm 12mm
 # تأكيد استلام الإجراء: علامة الطلب عند الإيكال أو تغيير الموظف، والشريط في أعلى الشاشة، والحالة تحت عمود الحالة
 for _a,_b in [("  if(!(await write('tasks',id,obj)))return;\n  flash('تم حفظ الإجراء');",
    "  if(obj.staffId&&prev.staffId!==obj.staffId){['seenAt','seenStaff','ackAt','ackBy','ackStaff','ackSelf'].forEach(x=>delete obj[x]);obj.ackReq=1;obj.assignAt=kwNow();obj.assignBy=myId||'';if(obj.staffId===myStaffId()){obj.ackAt=obj.assignAt;obj.ackBy=myId||'';obj.ackStaff=obj.staffId;obj.ackSelf=1;}}\n  if(!(await write('tasks',id,obj)))return;\n  flash('تم حفظ الإجراء');"),
-  ("if(dbState==='ok') return backupReminder()+","if(dbState==='ok') return tackBanner()+backupReminder()+"),
-  ("<select data-act-change=\"taskstatus\" data-id=\"${esc(t.id)}\" style=\"padding:4px 6px;font-size:13px\">${optList(TASK_STATUS,st)}</select>`}</td>","<select data-act-change=\"taskstatus\" data-id=\"${esc(t.id)}\" style=\"padding:4px 6px;font-size:13px\">${optList(TASK_STATUS,st)}</select>`}${tackState(t)?'<br>'+tackState(t):''}</td>")]:
+  ("if(dbState==='ok') return backupReminder()+","if(dbState==='ok') return (()=>{try{return tackBanner();}catch(e){return '';}})()+backupReminder()+"),
+  ("<select data-act-change=\"taskstatus\" data-id=\"${esc(t.id)}\" style=\"padding:4px 6px;font-size:13px\">${optList(TASK_STATUS,st)}</select>`}</td>","<select data-act-change=\"taskstatus\" data-id=\"${esc(t.id)}\" style=\"padding:4px 6px;font-size:13px\">${optList(TASK_STATUS,st)}</select>`}${(()=>{try{const x=tackState(t);return x?'<br>'+x:'';}catch(e){return '';}})()}</td>")]:
     assert appjs.count(_a)==1,_a[:60]
     appjs=appjs.replace(_a,_b)
 

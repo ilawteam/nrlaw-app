@@ -344,7 +344,7 @@ function loadBase(raw){
 }
 
 function banner(){
-  if(dbState==='ok') return tackBanner()+backupReminder()+cutoffNote()+degSeedCard()+(canWrite?'':'<div class="note">حسابك للعرض فقط. لطلب صلاحية الإدخال تواصل مع مدير النظام.</div>');
+  if(dbState==='ok') return (()=>{try{return tackBanner();}catch(e){return '';}})()+backupReminder()+cutoffNote()+degSeedCard()+(canWrite?'':'<div class="note">حسابك للعرض فقط. لطلب صلاحية الإدخال تواصل مع مدير النظام.</div>');
   if(dbState==='loading') return '<div class="note">جارٍ الاتصال بالقاعدة المشتركة...</div>';
   if(dbState==='slow') return '<div class="note">القاعدة المشتركة لا تستجيب بعد؛ قد تكون البيانات المعروضة غير محدثة.</div>';
   return '<div class="note bad">تعذر الاتصال بخادم المكتب. تأكد من الإنترنت ثم أعد فتح التطبيق.</div>';
@@ -875,7 +875,7 @@ function taskRowHtml(t,inCase){
   const t0=today(); const st=taskStatus(t); const late=st!=='منجز'&&(t.due||t.end)&&(t.due||t.end)<t0;
   const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
   const who=[t.by?('أضافه: '+(byName(t.by)||'مستخدم')):'',t.at?fmtAt(t.at):''].filter(Boolean).join(' — ');
-  return `<tr><td>${ro()?'':`<button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td>${esc(t.title)}${!inCase&&(k||t.clientId)?`<br><small class="muted">${k?`القضية ${esc(k.code)} — `:''}${esc(clientName(t.clientId||(k&&k.clientId)))}</small>`:''}</td><td>${esc(staffName(t.staffId))}</td><td>${esc(staffRole(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td>${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${tackState(t)?'<br>'+tackState(t):''}</td><td>${fmt(t.cost||0)}</td><td class="muted" title="${esc(who)}">${esc(byName(t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
+  return `<tr><td>${ro()?'':`<button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td>${esc(t.title)}${!inCase&&(k||t.clientId)?`<br><small class="muted">${k?`القضية ${esc(k.code)} — `:''}${esc(clientName(t.clientId||(k&&k.clientId)))}</small>`:''}</td><td>${esc(staffName(t.staffId))}</td><td>${esc(staffRole(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td>${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${(()=>{try{const x=tackState(t);return x?'<br>'+x:'';}catch(e){return '';}})()}</td><td>${fmt(t.cost||0)}</td><td class="muted" title="${esc(who)}">${esc(byName(t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
 }
 function taskTableHead(inCase,rows){
   const fi=k=>`<input class="tkf" data-k="${k}" value="${esc(taskFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
@@ -2526,7 +2526,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='4ef79e5909';try{document.getElementById('appVer').textContent='الإصدار: 0.0133';}catch(e){}
+APP_V='dc3fc4de54';try{document.getElementById('appVer').textContent='الإصدار: 0.0134';}catch(e){}
 bootAuth();
 
 // تحديث تقني
