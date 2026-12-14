@@ -638,7 +638,7 @@ def _srep(a,b):
 # التحديث التلقائي: لا يُطبَّق والتطبيق مقفل (كان يُخرج المستخدم)، بل بعد فتحه حتى تنتقل الجلسة معه
 _srep("  if(!NEW_V)return;\n  const ov=document.getElementById('overlay');const busy","  if(!NEW_V)return;\n  if(LOCK.locked)return;   // التطبيق مقفل: ينتظر التحديث حتى يُفتح ثم ينتقل بالجلسة\n  const ov=document.getElementById('overlay');const busy")
 _srep("if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}","if(!appStarted){appStarted=true;authResolve();setTimeout(checkUpdate,4000);try{initPush();}catch(e){}")
-# بعد الدخول: تُمسح كلمة السر من خانات شاشة الدخول فلا تبقى في الصفحة
+# بعد الدخول: تُمسح كلمة السر من خانات شاشة الدخول فلا تبقى في الصفحة (v2)
 _srep("if(!appStarted){appStarted=true;","if(!appStarted){try{document.querySelectorAll('input[type=password]').forEach(x=>{x.value='';});}catch(e){}appStarted=true;")
 _srep("finishLogin();return true;}catch(e){return false;}\n}","finishLogin();return true;}catch(e){HANDOFF_ERR=(e&&e.message)||'خطأ';return false;}\n}\nvar HANDOFF_ERR='';")
 _srep("  takeHandoff().then(ok=>{if(ok)return;if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');","  takeHandoff().then(ok=>{if(ok)return;const hm=HANDOFF_ERR?'تعذّر الإبقاء على الدخول بعد التحديث ('+HANDOFF_ERR+')':'';if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock',hm);else showGate('login',hm);")
@@ -866,6 +866,7 @@ for _a,_b in [("نقل بيانات LMS إلى القاعدة المشتركة",
   ("بيانات جديدة في LMS.","بيانات جديدة في النظام القديم.")]:
     assert _a in appjs,_a
     appjs=appjs.replace(_a,_b)
+appjs+='\n// تحديث تقني\n'
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
