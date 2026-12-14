@@ -901,6 +901,12 @@ for _a,_b in [("JSON.stringify(x).toLowerCase().includes(q)","srchNorm(JSON.stri
     appjs=appjs.replace(_a,_b)
 appjs=_SN+appjs
 assert _n0>=5,_n0
+# سجل الحركات: «صفة الخصم» بدل «الوظيفة» في القضايا ودرجات التقاضي
+_i=appjs.index('function auditDiff(col,a,b){');_j=appjs.index('\n}',_i)
+_seg=appjs[_i:_j]
+_seg=_seg.replace("function auditDiff(col,a,b){","function auditDiff(col,a,b){const F_AR2=Object.assign({},F_AR,(col==='cases'||col==='degrees')?{role:'صفة الخصم',oppRole:'صفة الخصم',clientRole:'صفة الموكل'}:{});",1).replace('F_AR[','F_AR2[')
+assert _seg.count('F_AR2[')==3,_seg.count('F_AR2[')
+appjs=appjs[:_i]+_seg+appjs[_j:]
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

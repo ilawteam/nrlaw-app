@@ -1821,17 +1821,17 @@ const F_AR={name:'الاسم',fn1:'الاسم الأول',fn2:'الاسم الث
 const SKIP_F=new Set(['by','at','id','updated_at','src','autoClosed','prevStatus','autoEnd','doneAt']);
 function fv(k,v){if(v==null||v==='')return '—';if(k==='lawyerId'||k==='staffId')return staffName(v);if(k==='clientId')return clientName(v);if(k==='photo')return 'صورة';if(typeof v==='object')return Array.isArray(v)?(v.length+' عنصر'):'…';const t=String(v);return t.length>40?t.slice(0,40)+'…':t;}
 function itemSum(k,x){if(!x||typeof x!=='object')return String(x);if(k==='sessions')return [x.date,x.time,x.type,x.decision].filter(Boolean).join(' ');if(k==='poa')return 'توكيل '+(x.no||'');if(k==='moves')return 'إلى '+staffName(x.staffId)+' '+(x.start||'');return String(x.name||x.title||x.desc||x.no||x.date||x.type||'').slice(0,40);}
-function auditDiff(col,a,b){
+function auditDiff(col,a,b){const F_AR2=Object.assign({},F_AR,(col==='cases'||col==='degrees')?{role:'صفة الخصم',oppRole:'صفة الخصم',clientRole:'صفة الموكل'}:{});
   if(!b)return '';
-  if(!a){const keys=Object.keys(b).filter(k=>!SKIP_F.has(k)&&b[k]!==''&&b[k]!=null&&!(Array.isArray(b[k])&&!b[k].length)&&typeof b[k]!=='object').slice(0,6);return keys.map(k=>(F_AR[k]||k)+': '+fv(k,b[k])).join(' | ');}
+  if(!a){const keys=Object.keys(b).filter(k=>!SKIP_F.has(k)&&b[k]!==''&&b[k]!=null&&!(Array.isArray(b[k])&&!b[k].length)&&typeof b[k]!=='object').slice(0,6);return keys.map(k=>(F_AR2[k]||k)+': '+fv(k,b[k])).join(' | ');}
   const out=[];
   const walk=(x,y,pre)=>{const keys=new Set([...Object.keys(x||{}),...Object.keys(y||{})]);
-    keys.forEach(k=>{if(SKIP_F.has(k))return;const o=(x||{})[k],n=(y||{})[k];if(JSON.stringify(o)===JSON.stringify(n))return;const lab=(pre?pre+' / ':'')+(F_AR[k]||k);
+    keys.forEach(k=>{if(SKIP_F.has(k))return;const o=(x||{})[k],n=(y||{})[k];if(JSON.stringify(o)===JSON.stringify(n))return;const lab=(pre?pre+' / ':'')+(F_AR2[k]||k);
       if(Array.isArray(o)||Array.isArray(n)){const A=o||[],B=n||[];const as=new Set(A.map(z=>JSON.stringify(z))),bs=new Set(B.map(z=>JSON.stringify(z)));
         const add=B.filter(z=>!as.has(JSON.stringify(z))),del=A.filter(z=>!bs.has(JSON.stringify(z)));
         if(add.length&&del.length&&add.length===del.length&&add.length===1)out.push(lab+': تعديل «'+itemSum(k,del[0])+'» إلى «'+itemSum(k,add[0])+'»');
         else{add.forEach(z=>out.push(lab+': إضافة «'+itemSum(k,z)+'»'));del.forEach(z=>out.push(lab+': حذف «'+itemSum(k,z)+'»'));}}
-      else if((o&&typeof o==='object')||(n&&typeof n==='object')){if(k==='photo'){out.push('تغيير الصورة');return;}walk(o||{},n||{},F_AR[k]||k);}
+      else if((o&&typeof o==='object')||(n&&typeof n==='object')){if(k==='photo'){out.push('تغيير الصورة');return;}walk(o||{},n||{},F_AR2[k]||k);}
       else out.push(lab+': من «'+fv(k,o)+'» إلى «'+fv(k,n)+'»');});};
   walk(a,b,'');
   const t=out.join(' | ');return t.length>600?t.slice(0,600)+'…':t;
@@ -2432,7 +2432,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='d8b40a06f0';try{document.getElementById('appVer').textContent='الإصدار: 0.0112';}catch(e){}
+APP_V='1628f6f767';try{document.getElementById('appVer').textContent='الإصدار: 0.0113';}catch(e){}
 bootAuth();
 
 // تحديث تقني
