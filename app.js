@@ -1971,7 +1971,7 @@ function updBtn(code,d,s){const has=!!(s&&(s.upd||s.updNext||s.updAt||s.updPrint
 function noteBtn1(code,d,s){const has=!!(s&&(s.note||s.noteLawyer||s.noteNews||s.noteAt));return `<button class="sec nbtn${has?' has':''}" data-act="sesnote" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(s.time||'')}" title="${has?'نوتة الحضور (تم فيها إجراء)':'نوتة الحضور'}">📝</button>`;}
 function noteData(code,d,s){const k=caseOfCode(code)||{};const i=d.info||{};const ss=(d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.indexOf(s);const pv=ix>0?ss[ix-1]:null;
   const hp=String(i.hall||'').split('/').map(x=>x.trim());const orole=i.oppRole||k.role||'';const crole=i.clientRole||OPP_ROLE[orole]||'';
-  return {k,i,client:clientName(k.clientId),crole,opp:k.opponent||'',orole,hallNo:hp[0]||'',floor:hp[1]||'',prevDec:(pv&&pv.decision)||s.decision||''};}
+  return {k,i,client:clientName(k.clientId),crole,opp:k.opponent||'',orole,hallNo:hp[0]||'',floor:hp[1]||'',prevDec:(pv&&pv.decision)||s.decision||'',pvDate:(pv&&pv.date)||'',pvDec:(pv&&pv.decision)||''};}
 ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s){flash('لم أجد الجلسة',true);return;}
   const n=noteData(code,d,s);const rd=ro();
   $('#panel').innerHTML=`<div class="toolbar"><h2>نوتة الحضور — ${esc(n.client)}</h2><button class="sec" data-act="close">إغلاق</button></div>
@@ -2003,9 +2003,10 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
    <tr><th>الرقم الآلي :</th><td class="nval nauto">${esc(n.i.auto||'')}</td></tr>
    <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
    <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
+   <tr><th>الجلسة السابقة :</th><td class="nval">${n.pvDate?`<span dir="ltr">${esc(String(n.pvDate).split('-').reverse().join('-'))}</span>&nbsp;&nbsp; `:''}${esc(n.pvDec||(n.pvDate?'':'لا توجد جلسة سابقة'))}</td></tr>
    <tr><th>جلسة يوم :</th><td class="nval"><span dir="ltr">${esc(dmy)}</span>&nbsp;&nbsp; <span dir="ltr">${esc(s.time||'')}</span>&nbsp;&nbsp; ${esc(s.type||'')}&nbsp;&nbsp; الدور : ${esc(n.floor)}&nbsp;&nbsp; القاعة : ${esc(n.hallNo)}</td></tr>
   </table>
-  <div class="nsec">للتفضل بإبداء الطلبات الآتية</div>${lines(v.note,4)}
+  <div class="nsec">للتفضل بإبداء الطلبات الآتية</div><div class="nreq">${lines(v.note,4)}</div>
   <div class="nsec2">مستجدات جلسة اليوم :</div>${lines(v.noteNews,2)}
   <div class="nthanks">وتفضلوا بقبول فائق الاحترام والتقدير</div>
   <div class="nsign">المحامية نادية الرويعي</div></div>`;
@@ -2379,7 +2380,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='cffb01e304';try{document.getElementById('appVer').textContent='الإصدار: 0.0100';}catch(e){}
+APP_V='bd652646fd';try{document.getElementById('appVer').textContent='الإصدار: 0.0101';}catch(e){}
 bootAuth();
 
 // تحديث تقني
