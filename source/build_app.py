@@ -929,6 +929,11 @@ _a="""<div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.
 _b="""<div class="nw">${(()=>{const hp=String(i.hall||'').split('/').map(x=>x.trim()).filter(Boolean);return hp.length>1?'الدور '+esc(hp[1])+' / القاعة '+esc(hp[0]):hp.length?'القاعة '+esc(hp[0]):'';})()}</div></td><td rowspan="3"><div class="nw">${esc(i.type||'')}</div>"""
 assert _a in appjs
 appjs=appjs.replace(_a,_b)
+# الطباعة: سطر «مكتب المحامية…» و«عنوان التقرير» أعلى الصفحة يظهر من الصفحة الثانية فقط (الأولى فيها الترويسة الكاملة)
+_a="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}body.printing #printArea{padding:0}}';"
+_b="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}'+(run?'@page :first{@top-right{content:none}@top-left{content:none}}':'')+'body.printing #printArea{padding:0}}';"
+assert _a in appjs
+appjs=appjs.replace(_a,_b)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
