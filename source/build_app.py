@@ -882,6 +882,18 @@ for _a,_b in [("نقل بيانات LMS إلى القاعدة المشتركة",
     assert _a in appjs,_a
     appjs=appjs.replace(_a,_b)
 appjs+='\n// تحديث تقني\n'
+# البحث: «ا» تطابق «أ إ آ» (وكذلك ة/ه، ى/ي، ؤ/و، ئ/ي) في كل خانات البحث والفلاتر
+_SN="function srchNorm(s){return String(s==null?'':s).toLowerCase().replace(/[\\u064B-\\u0652\\u0640]/g,'').replace(/[\\u0623\\u0625\\u0622\\u0671]/g,'\\u0627').replace(/\\u0629/g,'\\u0647').replace(/\\u0649/g,'\\u064A').replace(/\\u0624/g,'\\u0648').replace(/\\u0626/g,'\\u064A');}\n"
+_n0=appjs.count("low=x=>String(x||'').toLowerCase()")
+appjs=appjs.replace("low=x=>String(x||'').toLowerCase()","low=x=>srchNorm(x)")
+for _a,_b in [("JSON.stringify(x).toLowerCase().includes(q)","srchNorm(JSON.stringify(x)).includes(srchNorm(q))"),
+  ("clientName(k.clientId).toLowerCase().includes(q)","srchNorm(clientName(k.clientId)).includes(srchNorm(q))"),
+  ("JSON.stringify(a).toLowerCase().includes(f)||(byName(a.by)||'').toLowerCase().includes(f)","srchNorm(JSON.stringify(a)).includes(srchNorm(f))||srchNorm(byName(a.by)||'').includes(srchNorm(f))"),
+  ("const normAr=s=>String(s||'').toLowerCase().replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ـ/g,'').replace(/\\s+/g,' ').trim();","const normAr=s=>srchNorm(s).replace(/\\s+/g,' ').trim();")]:
+    assert _a in appjs,_a[:50]
+    appjs=appjs.replace(_a,_b)
+appjs=_SN+appjs
+assert _n0>=5,_n0
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
