@@ -1089,7 +1089,7 @@ appjs=appjs.replace(_a,"function cleanForPrint(el){\n  try{el.querySelectorAll('
 # قائمة الإجراءات: صفة الموكل وصفة الخصم
 _a="${(k||t.clientId)?`<div>${esc(clientName(t.clientId||(k&&k.clientId)))}</div>${k&&k.opponent?`<div class=\"muted\">ضد ${esc(k.opponent)}</div>`:''}`:'<span class=\"muted\">—</span>'}"
 assert appjs.count(_a)==1
-appjs=appjs.replace(_a,"${(k||t.clientId)?(()=>{const ds=k?(HEAR[k.code]||[]):[];const i=(ds[ds.length-1]||{}).info||{};const orole=k?(i.oppRole||k.role||''):'';const crole=k?(i.clientRole||OPP_ROLE[orole]||''):'';return `<div>${esc(clientName(t.clientId||(k&&k.clientId)))}${crole?` <span class=\"trole\">(${esc(crole)})</span>`:''}</div>${k&&k.opponent?`<div class=\"muted\">ضد ${esc(k.opponent)}${orole?` <span class=\"trole\">(${esc(orole)})</span>`:''}</div>`:''}`;})():'<span class=\"muted\">—</span>'}")
+appjs=appjs.replace(_a,"${(k||t.clientId)?(()=>{const ds=k?(HEAR[k.code]||[]):[];const i=(ds[ds.length-1]||{}).info||{};const orole=k?(i.oppRole||k.role||''):'';const crole=k?(i.clientRole||OPP_ROLE[orole]||''):'';return `<div>${esc(clientName(t.clientId||(k&&k.clientId)))}${crole?` <span class=\"trole\">(${esc(crole)})</span>`:''}</div>${k&&k.opponent?`<div class=\"muted\">ضد / ${esc(k.opponent)}${orole?` <span class=\"trole\">(${esc(orole)})</span>`:''}</div>`:''}`;})():'<span class=\"muted\">—</span>'}")
 
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
