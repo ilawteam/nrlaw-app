@@ -284,3 +284,17 @@ create policy i on public.links for insert with check (
       and not exists (select 1 from public.links l where l.data->>'staffId' = links.data->>'staffId'))
 );
 create policy u on public.links for update using (public.is_admin()) with check (public.is_admin());
+
+-- =====================================================================
+-- 12) تذكير الإجراءات: كل 15 دقيقة تُستدعى دالة task-remind على الخادم
+-- =====================================================================
+create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+select cron.unschedule(jobid) from cron.job where jobname = 'task-remind';
+select cron.schedule('task-remind', '*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://bgzqendvisvuynbtgyuc.supabase.co/functions/v1/task-remind',
+    body := '{}'::jsonb,
+    headers := '{"Content-Type":"application/json"}'::jsonb
+  );
+$$);

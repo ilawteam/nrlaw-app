@@ -344,7 +344,7 @@ function loadBase(raw){
 }
 
 function banner(){
-  if(dbState==='ok') return backupReminder()+cutoffNote()+degSeedCard()+(canWrite?'':'<div class="note">حسابك للعرض فقط. لطلب صلاحية الإدخال تواصل مع مدير النظام.</div>');
+  if(dbState==='ok') return tackBanner()+backupReminder()+cutoffNote()+degSeedCard()+(canWrite?'':'<div class="note">حسابك للعرض فقط. لطلب صلاحية الإدخال تواصل مع مدير النظام.</div>');
   if(dbState==='loading') return '<div class="note">جارٍ الاتصال بالقاعدة المشتركة...</div>';
   if(dbState==='slow') return '<div class="note">القاعدة المشتركة لا تستجيب بعد؛ قد تكون البيانات المعروضة غير محدثة.</div>';
   return '<div class="note bad">تعذر الاتصال بخادم المكتب. تأكد من الإنترنت ثم أعد فتح التطبيق.</div>';
@@ -875,7 +875,7 @@ function taskRowHtml(t,inCase){
   const t0=today(); const st=taskStatus(t); const late=st!=='منجز'&&(t.due||t.end)&&(t.due||t.end)<t0;
   const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
   const who=[t.by?('أضافه: '+(byName(t.by)||'مستخدم')):'',t.at?fmtAt(t.at):''].filter(Boolean).join(' — ');
-  return `<tr><td>${ro()?'':`<button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td>${esc(t.title)}${!inCase&&(k||t.clientId)?`<br><small class="muted">${k?`القضية ${esc(k.code)} — `:''}${esc(clientName(t.clientId||(k&&k.clientId)))}</small>`:''}</td><td>${esc(staffName(t.staffId))}</td><td>${esc(staffRole(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td>${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}</td><td>${fmt(t.cost||0)}</td><td class="muted" title="${esc(who)}">${esc(byName(t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
+  return `<tr><td>${ro()?'':`<button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td>${esc(t.title)}${!inCase&&(k||t.clientId)?`<br><small class="muted">${k?`القضية ${esc(k.code)} — `:''}${esc(clientName(t.clientId||(k&&k.clientId)))}</small>`:''}</td><td>${esc(staffName(t.staffId))}</td><td>${esc(staffRole(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td>${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${tackState(t)?'<br>'+tackState(t):''}</td><td>${fmt(t.cost||0)}</td><td class="muted" title="${esc(who)}">${esc(byName(t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
 }
 function taskTableHead(inCase,rows){
   const fi=k=>`<input class="tkf" data-k="${k}" value="${esc(taskFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
@@ -923,6 +923,7 @@ FORM_H.task=async(f,v,meta)=>{
   const id=f.dataset.id||uid(); const prev=live.tasks[id]||{};
   const caseId=f.dataset.case||prev.caseId||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;
   const obj=Object.assign({},prev,{id,title:v.title.trim(),staffId:v.staffId,start:v.start,due:v.due,priority:v.priority,status:v.status,cost:Number(v.cost)||0,hours:v.hours,desc:v.desc,caseId,clientId:k?k.clientId:(v.clientId||prev.clientId||''),doneAt:v.status==='منجز'?(prev.doneAt||kwNow()):''},prev.by?{by:prev.by,at:prev.at,editedBy:myId||'',editedAt:kwNow()}:meta);
+  if(obj.staffId&&prev.staffId!==obj.staffId){['seenAt','seenStaff','ackAt','ackBy','ackStaff','ackSelf'].forEach(x=>delete obj[x]);obj.ackReq=1;obj.assignAt=kwNow();obj.assignBy=myId||'';if(obj.staffId===myStaffId()){obj.ackAt=obj.assignAt;obj.ackBy=myId||'';obj.ackStaff=obj.staffId;obj.ackSelf=1;}}
   if(!(await write('tasks',id,obj)))return;
   flash('تم حفظ الإجراء');
   if(k&&openCaseId===k.id){setTimeout(()=>openCase(k.id,'tasks'),350);} else {$('#overlay').classList.remove('show');renderQueued='force';render();}
@@ -2303,6 +2304,48 @@ function csEnhance(sel){if(sel.dataset.cs)return;sel.dataset.cs='1';
 function csScan(root){(root||document).querySelectorAll('select[name="clientId"]:not([data-cs])').forEach(csEnhance);}
 new MutationObserver(()=>csScan()).observe(document.documentElement,{childList:true,subtree:true});
 
+// ===== تأكيد استلام الإجراء: الموظف الموكل إليه يرى شريطاً ثابتاً حتى يضغط «استلمت وبدأت العمل» =====
+const TACK_LIMIT=t=>(t.priority==='عاجل'?2:24)*3600*1000;   // عاجل: ساعتان، غيره: يوم
+setTimeout(()=>{try{['ackBy','ackStaff','seenStaff','ackReq','ackSelf','assignAt','assignBy'].forEach(k=>SKIP_F.add(k));Object.assign(F_AR,{ackAt:'بدأ العمل (تأكيد الاستلام)',seenAt:'اطلع على الإجراء'});}catch(e){}},0);
+const tackPending=t=>!!(t&&t.ackReq&&t.staffId&&t.ackStaff!==t.staffId&&taskStatus(t)!=='منجز');
+const tackAge=t=>{const a=Date.parse(t.assignAt||t.at||'');return isNaN(a)?0:Date.now()-a;};
+function tackAgeTxt(ms){const h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60;return h>=24?('منذ '+Math.floor(h/24)+' يوم'):h?('منذ '+h+' ساعة'+(m?' و'+m+' د':'')):('منذ '+Math.max(1,m)+' دقيقة');}
+function tackState(t){
+  if(!t||!t.ackReq||!t.staffId)return '';
+  if(t.ackStaff===t.staffId)return `<small class="tack ok">✅ ${t.ackSelf?'أوكله لنفسه':'بدأ العمل'} ${esc(fmtAt(t.ackAt||''))}</small>`;
+  if(taskStatus(t)==='منجز')return '';
+  const late=tackAge(t)>TACK_LIMIT(t);
+  if(t.seenStaff===t.staffId)return `<small class="tack seen${late?' late':''}">👁 اطلع ${esc(fmtAt(t.seenAt||''))} ولم يؤكد بدء العمل</small>`;
+  return `<small class="tack wait${late?' late':''}">⏳ لم يطّلع بعد (${esc(tackAgeTxt(tackAge(t)))})</small>`;
+}
+const TACK_BUSY=new Set();
+async function tackWrite(t,extra,msg){if(TACK_BUSY.has(t.id)||(typeof LOCK!=='undefined'&&LOCK.locked))return false;TACK_BUSY.add(t.id);
+  try{const cur=live.tasks[t.id]||t;const ok=await write('tasks',t.id,Object.assign({},cur,extra));if(ok&&msg)flash(msg);return ok;}finally{TACK_BUSY.delete(t.id);}}
+function tackSeen(t){if(!t||!tackPending(t)||t.staffId!==myStaffId()||t.seenStaff===t.staffId||document.visibilityState!=='visible')return;
+  tackWrite(t,{seenAt:kwNow(),seenStaff:t.staffId});}
+function tackBanner(){
+  if(typeof dbState!=='undefined'&&dbState!=='ok')return '';
+  const sid=myStaffId();let h='';
+  const mine=sid?data.tasks.filter(t=>tackPending(t)&&t.staffId===sid):[];
+  if(mine.length){
+    h+=`<div class="tackbar"><div class="tackh">📌 لديك ${mine.length} ${mine.length===1?'إجراء جديد':'إجراءات جديدة'} لم تؤكد استلامه — اضغط «استلمت وبدأت العمل»</div>${mine.map(t=>{const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
+      return `<div class="tackrow"><div><b>${esc(t.title||'')}</b>${t.priority?` <span class="tag${t.priority==='عاجل'?' bad':''}">${esc(t.priority)}</span>`:''}<br><small>${k?'القضية '+esc(k.code)+' — ':''}${t.due?'ينتهي '+esc(t.due)+' — ':''}أضافه ${esc(byName(t.assignBy||t.by)||'')} ${esc(tackAgeTxt(tackAge(t)))}</small></div><div class="tackbtns"><button class="sec" data-act="edittask" data-id="${esc(t.id)}">عرض</button><button class="primary" data-act="taskack" data-id="${esc(t.id)}">استلمت وبدأت العمل</button></div></div>`;}).join('')}</div>`;
+    setTimeout(()=>mine.forEach(tackSeen),800);
+  }
+  if(isAdmin){const others=data.tasks.filter(t=>tackPending(t)&&t.staffId!==sid);
+    if(others.length){const late=others.filter(t=>tackAge(t)>TACK_LIMIT(t)).length;
+      h+=`<details class="tackadm${late?' late':''}"><summary>⏳ ${others.length} ${others.length===1?'إجراء لم يؤكد':'إجراءات لم يؤكد'} الموظفون استلامها${late?` — منها ${late} تجاوزت المهلة`:''}</summary>${others.sort((a,b)=>tackAge(b)-tackAge(a)).map(t=>`<div class="tackrow"><div><b>${esc(t.title||'')}</b> — ${esc(staffName(t.staffId))}<br>${tackState(t)}</div><div class="tackbtns"><button class="sec" data-act="edittask" data-id="${esc(t.id)}">عرض</button></div></div>`).join('')}</details>`;}}
+  return h;
+}
+ACT_H.taskack=async b=>{const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;
+  if(t.staffId!==myStaffId()){flash('هذا الإجراء ليس موكلاً إليك',true);return;}
+  const n=kwNow();const ok=await tackWrite(t,{ackAt:n,ackBy:myId||'',ackStaff:t.staffId,seenAt:t.seenStaff===t.staffId?t.seenAt:n,seenStaff:t.staffId,status:taskStatus(t)==='منجز'?t.status:'جاري العمل'},'تم تسجيل بدء العمل على الإجراء');
+  if(ok){renderQueued='force';render();}};
+{const _tf=taskForm;taskForm=function(t,caseId){const r=_tf.apply(this,arguments);try{if(t&&t.id)tackSeen(data.tasks.find(x=>x.id===t.id));
+  const tt=t&&t.id&&data.tasks.find(x=>x.id===t.id);const st=tt&&tackState(tt);const h=document.querySelector('#panel .toolbar');
+  if(h&&tt&&tt.ackReq){const d=document.createElement('div');d.className='tackinfo';d.innerHTML=(st||'')+(tackPending(tt)&&tt.staffId===myStaffId()?` <button type="button" class="primary" data-act="taskack" data-id="${esc(tt.id)}">استلمت وبدأت العمل</button>`:'');h.after(d);}}catch(e){}return r;};}
+setInterval(()=>{try{if(document.visibilityState==='visible'&&data.tasks.some(t=>tackPending(t))&&!document.activeElement.closest('#view form,#panel form')){const b=$('#banner');if(b)b.innerHTML=banner();}}catch(e){}},5*60000);
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2483,7 +2526,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='5828ca2f90';try{document.getElementById('appVer').textContent='الإصدار: 0.0132';}catch(e){}
+APP_V='4ef79e5909';try{document.getElementById('appVer').textContent='الإصدار: 0.0133';}catch(e){}
 bootAuth();
 
 // تحديث تقني
