@@ -367,9 +367,9 @@ function homeData(){
     // متابعة خبراء - وقف - شطب (تلقائياً): قضايا غير منتهية آخر جلسة فيها وقف أو شطب، أو فيها مرحلة خبراء لم تنتهِ (جلسات خبراء/قرار خبير أو تقرير/إدارة الخبراء) ولم تُحجز للحكم أو للتقرير
     if(k.status!=='منتهية'&&st!=='منتهية'&&!last.verdict&&!last.info.end){const s0=ses[0]||{};const txt=(s0.decision||'')+' '+(s0.type||'');const expert=ses.some(z=>/خبراء/.test(z.type||'')||/خبير|خبراء|تقرير/.test(z.decision||''))||/خبراء/.test(last.info.level||'');const judging=/للحكم|حجز(ت)?\s*(لل|ل)?(حكم|تقرير)|حجز/.test(s0.decision||'');const m=judging?'':/شطب/.test(txt)?'شطب':/وقف|موقوف/.test(txt)?'وقف':expert?'خبراء':'';if(m)experts.push({k,d:last,s:s0,m});}
   }
-  unrolled.sort((a,b)=>a.s.date.localeCompare(b.s.date));
+  unrolled.sort((a,b)=>b.s.date.localeCompare(a.s.date));
   appeal.sort((a,b)=>(a.v.date||'').localeCompare(b.v.date||''));
-  experts.sort((a,b)=>(a.s.date||'').localeCompare(b.s.date||''));
+  experts.sort((a,b)=>(b.s.date||'').localeCompare(a.s.date||''));
   const noDeg=data.cases.filter(k=>k.status==='متداولة').filter(k=>!HEAR[k.code]||!(HEAR[k.code]||[]).some(d=>d.info));
   const openT=data.tasks.filter(t=>t.status!=='منجز');
   return {unrolled,appeal,noDeg,openT,experts};
@@ -2459,7 +2459,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='66b044921f';try{document.getElementById('appVer').textContent='الإصدار: 0.0130';}catch(e){}
+APP_V='9405e86e33';try{document.getElementById('appVer').textContent='الإصدار: 0.0131';}catch(e){}
 bootAuth();
 
 // تحديث تقني
