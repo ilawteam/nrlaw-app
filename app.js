@@ -1233,7 +1233,8 @@ function printDoc(title,inner){
   </body></html>`;
 }
 function cleanForPrint(el){
-  const c=el.cloneNode(true);
+  try{el.querySelectorAll('.dttxt').forEach(t=>t.setAttribute('value',t.value));}catch(e){}
+  const c=el.cloneNode(true);c.querySelectorAll('.dthid,.dtbtn').forEach(x=>x.remove());
   // أزرار تحمل بيانات (كود القضية...) تتحول إلى نص بدل حذفها، وروابط واتساب والتذكير تُحذف
   c.querySelectorAll('a.walink,[data-act=remind],[data-act=wa]').forEach(x=>x.remove());
   c.querySelectorAll('button').forEach(b=>{const t=b.textContent.trim();if(/^[\d٠-٩][\d٠-٩\-\/ ]*$/.test(t)||['opencase','hear','openclient','opentask'].includes(b.dataset.act)){const sp=document.createElement('span');sp.textContent=t;b.replaceWith(sp);}});
@@ -2367,6 +2368,33 @@ ACT_H.taskack=async b=>{const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)re
   if(h&&tt&&tt.ackReq){const d=document.createElement('div');d.className='tackinfo';d.innerHTML=(st||'')+(tackPending(tt)&&tt.staffId===myStaffId()?` <button type="button" class="primary" data-act="taskack" data-id="${esc(tt.id)}">استلمت وبدأت العمل</button>`:'');h.after(d);}}catch(e){}return r;};}
 setInterval(()=>{try{if(document.visibilityState==='visible'&&data.tasks.some(t=>tackPending(t))&&!document.activeElement.closest('#view form,#panel form')){const b=$('#banner');if(b)b.innerHTML=banner();}}catch(e){}},5*60000);
 
+// ===== خانات التاريخ بصيغة يوم/شهر/سنة (dd/mm/yyyy) مع بقاء القيمة الأصلية كما هي =====
+const dtFmt=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?`${m[3]}/${m[2]}/${m[1]}`:'';};
+function dtParse(t){const m=/^\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})\s*$/.exec(t||'');if(!m)return null;let y=+m[3];if(m[3].length===2)y+=2000;const d=+m[1],mo=+m[2];
+  const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
+function dtEnhance(o){if(o.dataset.dt)return;o.dataset.dt='1';
+  const w=document.createElement('span');w.className='dtwrap';o.parentNode.insertBefore(w,o);w.appendChild(o);
+  const t=document.createElement('input');t.type='text';t.className='dttxt';t.placeholder='يوم/شهر/سنة';t.inputMode='numeric';t.autocomplete='off';t.dir='ltr';
+  if(o.getAttribute('style'))t.setAttribute('style',o.getAttribute('style'));if(o.disabled)t.disabled=true;
+  const b=document.createElement('button');b.type='button';b.className='dtbtn';b.tabIndex=-1;b.textContent='📅';b.title='اختر من التقويم';
+  w.insertBefore(t,o);w.appendChild(b);o.classList.add('dthid');o.tabIndex=-1;
+  t.value=dtFmt(o.value);
+  const push=v=>{if(o.value===v)return;o.value=v;o.dispatchEvent(new Event('input',{bubbles:true}));o.dispatchEvent(new Event('change',{bubbles:true}));};
+  t.addEventListener('input',()=>{let v=t.value.replace(/[^\d\/]/g,'');if(/^\d{3}$/.test(v))v=v.slice(0,2)+'/'+v.slice(2);else if(/^\d{2}\/\d{3}$/.test(v))v=v.slice(0,5)+'/'+v.slice(5);if(v!==t.value)t.value=v;
+    if(!v){push('');t.classList.remove('bad');return;}const iso=dtParse(v);if(iso){t.classList.remove('bad');push(iso);}});
+  t.addEventListener('blur',()=>{const v=t.value.trim();if(!v){t.classList.remove('bad');return;}const iso=dtParse(v);if(iso){t.value=dtFmt(iso);t.classList.remove('bad');}else t.classList.add('bad');});
+  t.addEventListener('focus',()=>{if(!t.value)t.value=dtFmt(o.value);});
+  o.addEventListener('change',()=>{if(document.activeElement!==t)t.value=dtFmt(o.value);t.classList.remove('bad');});
+  o.addEventListener('invalid',()=>{t.focus();});
+  b.addEventListener('click',()=>{if(o.disabled)return;try{o.showPicker();}catch(e){o.style.pointerEvents='auto';o.focus();o.click();}});
+  // متابعة أي تغيير برمجي للقيمة
+  const d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  Object.defineProperty(o,'value',{configurable:true,get(){return d.get.call(o);},set(v){d.set.call(o,v);if(document.activeElement!==t)t.value=dtFmt(v);}});
+}
+function dtScan(){document.querySelectorAll('input[type="date"]:not([data-dt])').forEach(dtEnhance);}
+new MutationObserver(()=>dtScan()).observe(document.documentElement,{childList:true,subtree:true});
+setTimeout(dtScan,0);
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2547,7 +2575,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='198dcf44de';try{document.getElementById('appVer').textContent='الإصدار: 0.0148';}catch(e){}
+APP_V='8b4fe8b6d3';try{document.getElementById('appVer').textContent='الإصدار: 0.0150';}catch(e){}
 bootAuth();
 
 // تحديث تقني
