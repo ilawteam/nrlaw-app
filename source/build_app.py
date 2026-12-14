@@ -956,6 +956,31 @@ for _a,_b in [("  if(!(await write('tasks',id,obj)))return;\n  flash('تم حف�
     assert appjs.count(_a)==1,_a[:60]
     appjs=appjs.replace(_a,_b)
 
+# نموذج الإجراء: حذف التكلفة والساعات والوصف، وإضافة اختيار القضية بعد اختيار الموكل
+for _a,_b in [("""   <label>تكلفة الإجراء (${KD})<input name="cost" type="number" step="0.001" min="0" value="${esc(t.cost||0)}"></label>
+   <label>عدد الساعات (hh:mm)<input name="hours" placeholder="01:30" value="${esc(t.hours||'')}"></label>
+""",""),
+  ("""</select></label>`}
+   <label class="wide">الوصف<textarea name="desc" rows="3">${esc(t.desc||'')}</textarea></label>
+""","""</select></label><label>القضية (رقم القضية / الرقم الآلي)<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label>`}
+"""),
+  ("const caseId=f.dataset.case||prev.caseId||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;",
+   "const caseId=f.dataset.case||(v.caseSel!==undefined?v.caseSel:prev.caseId)||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;"),
+  ("cost:Number(v.cost)||0,hours:v.hours,desc:v.desc,caseId,",
+   "cost:v.cost!=null?(Number(v.cost)||0):(prev.cost||0),hours:v.hours!=null?v.hours:(prev.hours||''),desc:v.desc!=null?v.desc:(prev.desc||''),caseId,")]:
+    assert appjs.count(_a)==1,_a[:60]
+    appjs=appjs.replace(_a,_b)
+appjs=appjs.replace("\nACT_H.newtask=t=>taskForm({},t.dataset.case||'');",r"""
+function taskCaseOpts(cid,sel){if(!cid)return '<option value="">اختر الموكل أولاً</option>';
+  const ks=data.cases.filter(k=>(typeof caseHasClient==='function'?caseHasClient(k,cid):k.clientId===cid)).sort((a,b)=>String(b.code||'').localeCompare(String(a.code||''),undefined,{numeric:true}));
+  if(!ks.length)return '<option value="">لا توجد قضايا لهذا الموكل</option>';
+  return '<option value="">— بدون قضية —</option>'+ks.map(k=>{const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
+    const lab=[k.code,i.no?'رقم '+i.no:'',i.auto?'آلي '+i.auto:'',k.subject||'',k.opponent?'ضد '+k.opponent:'',k.status&&k.status!=='متداولة'?'('+k.status+')':''].filter(Boolean).join(' — ');
+    return `<option value="${esc(k.id)}"${k.id===sel?' selected':''}>${esc(lab)}</option>`;}).join('');}
+document.addEventListener('change',e=>{const s=e.target;if(!s||s.name!=='clientId')return;const f=s.closest('form[data-form="task"]');if(!f)return;const c=f.querySelector('select[name="caseSel"]');if(c)c.innerHTML=taskCaseOpts(s.value,'');});
+ACT_H.newtask=t=>taskForm({},t.dataset.case||'');""",1)
+assert 'function taskCaseOpts' in appjs
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

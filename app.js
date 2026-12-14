@@ -909,20 +909,24 @@ function taskForm(t,caseId){
    <label>تاريخ الانتهاء<input name="due" type="date" value="${esc(t.due||t.end||'')}"></label>
    <label>أهمية الإجراء<select name="priority">${optList(TASK_PRI,t.priority||'مهم')}</select></label>
    <label>الحالة<select name="status">${optList(TASK_STATUS,taskStatus(t))}</select></label>
-   <label>تكلفة الإجراء (${KD})<input name="cost" type="number" step="0.001" min="0" value="${esc(t.cost||0)}"></label>
-   <label>عدد الساعات (hh:mm)<input name="hours" placeholder="01:30" value="${esc(t.hours||'')}"></label>
-   ${k?'':`<label>الموكل<select name="clientId"><option value="">—</option>${data.clients.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`}
-   <label class="wide">الوصف<textarea name="desc" rows="3">${esc(t.desc||'')}</textarea></label>
+   ${k?'':`<label>الموكل<select name="clientId"><option value="">—</option>${data.clients.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>القضية (رقم القضية / الرقم الآلي)<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label>`}
   </div><div style="margin-top:12px"><button class="primary" type="submit">حفظ</button></div></form>`;
   $('#overlay').classList.add('show');
 }
+function taskCaseOpts(cid,sel){if(!cid)return '<option value="">اختر الموكل أولاً</option>';
+  const ks=data.cases.filter(k=>(typeof caseHasClient==='function'?caseHasClient(k,cid):k.clientId===cid)).sort((a,b)=>String(b.code||'').localeCompare(String(a.code||''),undefined,{numeric:true}));
+  if(!ks.length)return '<option value="">لا توجد قضايا لهذا الموكل</option>';
+  return '<option value="">— بدون قضية —</option>'+ks.map(k=>{const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
+    const lab=[k.code,i.no?'رقم '+i.no:'',i.auto?'آلي '+i.auto:'',k.subject||'',k.opponent?'ضد '+k.opponent:'',k.status&&k.status!=='متداولة'?'('+k.status+')':''].filter(Boolean).join(' — ');
+    return `<option value="${esc(k.id)}"${k.id===sel?' selected':''}>${esc(lab)}</option>`;}).join('');}
+document.addEventListener('change',e=>{const s=e.target;if(!s||s.name!=='clientId')return;const f=s.closest('form[data-form="task"]');if(!f)return;const c=f.querySelector('select[name="caseSel"]');if(c)c.innerHTML=taskCaseOpts(s.value,'');});
 ACT_H.newtask=t=>taskForm({},t.dataset.case||'');
 ACT_H.edittask=t=>{const x=data.tasks.find(y=>y.id===t.dataset.id);if(x)taskForm(x,'');};
 ACT_H.backcasetasks=()=>{const k=curCase();if(k)openCase(k.id,'tasks');};
 FORM_H.task=async(f,v,meta)=>{
   const id=f.dataset.id||uid(); const prev=live.tasks[id]||{};
-  const caseId=f.dataset.case||prev.caseId||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;
-  const obj=Object.assign({},prev,{id,title:v.title.trim(),staffId:v.staffId,start:v.start,due:v.due,priority:v.priority,status:v.status,cost:Number(v.cost)||0,hours:v.hours,desc:v.desc,caseId,clientId:k?k.clientId:(v.clientId||prev.clientId||''),doneAt:v.status==='منجز'?(prev.doneAt||kwNow()):''},prev.by?{by:prev.by,at:prev.at,editedBy:myId||'',editedAt:kwNow()}:meta);
+  const caseId=f.dataset.case||(v.caseSel!==undefined?v.caseSel:prev.caseId)||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;
+  const obj=Object.assign({},prev,{id,title:v.title.trim(),staffId:v.staffId,start:v.start,due:v.due,priority:v.priority,status:v.status,cost:v.cost!=null?(Number(v.cost)||0):(prev.cost||0),hours:v.hours!=null?v.hours:(prev.hours||''),desc:v.desc!=null?v.desc:(prev.desc||''),caseId,clientId:k?k.clientId:(v.clientId||prev.clientId||''),doneAt:v.status==='منجز'?(prev.doneAt||kwNow()):''},prev.by?{by:prev.by,at:prev.at,editedBy:myId||'',editedAt:kwNow()}:meta);
   if(obj.staffId&&prev.staffId!==obj.staffId){['seenAt','seenStaff','ackAt','ackBy','ackStaff','ackSelf'].forEach(x=>delete obj[x]);obj.ackReq=1;obj.assignAt=kwNow();obj.assignBy=myId||'';if(obj.staffId===myStaffId()){obj.ackAt=obj.assignAt;obj.ackBy=myId||'';obj.ackStaff=obj.staffId;obj.ackSelf=1;}}
   if(!(await write('tasks',id,obj)))return;
   flash('تم حفظ الإجراء');
@@ -2526,7 +2530,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='6617a2a397';try{document.getElementById('appVer').textContent='الإصدار: 0.0135';}catch(e){}
+APP_V='dbfc0f065f';try{document.getElementById('appVer').textContent='الإصدار: 0.0136';}catch(e){}
 bootAuth();
 
 // تحديث تقني
