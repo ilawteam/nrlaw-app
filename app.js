@@ -1248,9 +1248,9 @@ async function savePrint(title,inner,opt){
 }
 function setPageOrient(o,cfg){document.body.classList.toggle('p-land',o==='landscape');let st=document.getElementById('pgSize');if(!st){st=document.createElement('style');st.id='pgSize';document.head.appendChild(st);}
   // ترقيم الصفحات (1 / 6) أسفل كل صفحة، واسم المكتب والتقرير أعلى كل صفحة، عبر هوامش @page (تُلغي ترويسة المتصفح)
-  cfg=cfg||{};const m=cfg.margin||(o==='landscape'?'10mm 10mm 12mm':'12mm 12mm 13mm');const q=x=>'"'+String(x).replace(/["\\]/g,'')+'"';
-  const num='@bottom-left{content:counter(page) " / " counter(pages);text-align:left;direction:ltr;unicode-bidi:isolate;font-size:9pt;color:#555;font-family:Tahoma,Arial,sans-serif}';
-  const run=cfg.run?'@top-right{content:'+q('مكتب المحامية نادية الرويعي')+';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}@top-left{content:'+q(cfg.run)+';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}':'';
+  cfg=cfg||{};const m=cfg.margin||(o==='landscape'?'16mm 10mm 14mm':'17mm 12mm 14mm');const q=x=>'"'+String(x).replace(/["\\]/g,'')+'"';
+  const num='@bottom-left{content:counter(page) " / " counter(pages);text-align:left;direction:ltr;unicode-bidi:isolate;font-size:9pt;color:#555;font-family:Tahoma,Arial,sans-serif;vertical-align:top;padding-top:2mm}';
+  const run=cfg.run?'@top-right{content:'+q('مكتب المحامية نادية الرويعي')+';font-size:8pt;color:#666;font-family:Tahoma,Arial,sans-serif;vertical-align:bottom;padding-bottom:2.5mm}@top-left{content:'+q(cfg.run)+';font-size:8pt;color:#666;font-family:Tahoma,Arial,sans-serif;vertical-align:bottom;padding-bottom:2.5mm}':'';
   st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}'+(run?'@page :first{@top-right{content:""}@top-left{content:""}}':'')+'body.printing #printArea{padding:0}}';}
 function pickOrient(title,suggest,cols){return new Promise(res=>{
   const w=document.createElement('div');w.id='orientWrap';
@@ -2459,7 +2459,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='2d8646dee9';try{document.getElementById('appVer').textContent='الإصدار: 0.0123';}catch(e){}
+APP_V='9489ba5765';try{document.getElementById('appVer').textContent='الإصدار: 0.0124';}catch(e){}
 bootAuth();
 
 // تحديث تقني

@@ -938,6 +938,12 @@ appjs=appjs.replace(_a,_b)
 _a='<div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div>'
 assert _a in appjs
 appjs=appjs.replace(_a,'<div class="ro">مكتب المحامية نادية الرويعي</div><div>للمحاماة والاستشارات القانونية</div>')
+# الطباعة: رأس الصفحة الصغير لا يُقصّ عند حافة الورقة (هامش علوي أكبر والنص ينزل قرب المحتوى)
+for _a,_b in [("const m=cfg.margin||(o==='landscape'?'10mm 10mm 12mm':'12mm 12mm 13mm');","const m=cfg.margin||(o==='landscape'?'16mm 10mm 14mm':'17mm 12mm 14mm');"),
+  ("text-align:left;direction:ltr;unicode-bidi:isolate;font-size:9pt;color:#555;font-family:Tahoma,Arial,sans-serif}","text-align:left;direction:ltr;unicode-bidi:isolate;font-size:9pt;color:#555;font-family:Tahoma,Arial,sans-serif;vertical-align:top;padding-top:2mm}"),
+  ("';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}@top-left{content:'+q(cfg.run)+';font-size:7.5pt;color:#999;font-family:Tahoma,Arial,sans-serif}'","';font-size:8pt;color:#666;font-family:Tahoma,Arial,sans-serif;vertical-align:bottom;padding-bottom:2.5mm}@top-left{content:'+q(cfg.run)+';font-size:8pt;color:#666;font-family:Tahoma,Arial,sans-serif;vertical-align:bottom;padding-bottom:2.5mm}'")]:
+    assert _a in appjs,_a[:50]
+    appjs=appjs.replace(_a,_b)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
