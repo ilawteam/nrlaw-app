@@ -779,7 +779,7 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .pdoc,.pdoc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .rhdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-bottom:2mm}
  .rhdr .rr{font-size:9pt;line-height:1.5}.rhdr .ro{font-size:12pt;font-weight:700}
- .rhdr .rc{text-align:center}.rhdr .rc img{height:15mm;width:auto}.rhdr .rt1{font-size:13pt;font-weight:700;border:1px solid #000;border-radius:3mm;padding:.5mm 6mm;margin-top:1mm}
+ .rhdr .rc{text-align:center}.rtab.rfirst{display:none}.rtab+.rtab{margin-top:0}.rtab thead{display:table-header-group}.rhdr .rc img{height:28mm;width:auto}.rhdr .rt1{font-size:13pt;font-weight:700;border:1px solid #000;border-radius:3mm;padding:.5mm 6mm;margin-top:1mm}
  .rhdr .rl{text-align:left;font-size:11pt;font-weight:700}
  .rtab{width:100%;border-collapse:collapse;font-size:7.5pt!important;word-break:normal!important}.rtab th{background:#d9d9d9;border:1px solid #777;padding:1mm;font-size:7.5pt;white-space:nowrap}
  body.p-land .rtab,body.p-land .rtab th{font-size:8.5pt!important}
@@ -938,6 +938,14 @@ appjs=appjs.replace(_a,_b)
 _a='<div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div>'
 assert _a in appjs
 appjs=appjs.replace(_a,'<div class="ro">مكتب المحامية نادية الرويعي</div><div>للمحاماة والاستشارات القانونية</div>')
+# رول الجلسات: جدول لكل يوم برأس متكرر (أعمدة + اليوم) فإذا انقسم اليوم على صفحتين ظهر اليوم أعلى الصفحة التالية
+_RH='<tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr>'
+_a="""if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}"""
+_b="""if(s.date!==day){day=s.date;rows+=`</tbody></table><table class="rtab"><thead>"""+_RH+"""<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr></thead><tbody>`;}"""
+assert _a in appjs; appjs=appjs.replace(_a,_b)
+_a2="""<table class="rtab"><thead>"""+_RH+"""</thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>"""
+_b2="""${rows?`<table class="rtab rfirst"><tbody>${rows}</tbody></table>`:`<table class="rtab"><thead>"""+_RH+"""</thead><tbody><tr><td colspan="9">لا توجد جلسات</td></tr></tbody></table>`}"""
+assert _a2 in appjs,'a2'; appjs=appjs.replace(_a2,_b2)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
