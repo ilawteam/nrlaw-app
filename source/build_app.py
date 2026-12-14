@@ -1060,6 +1060,14 @@ for _a,_b in [("const rows=list.map(t=>taskRowHtml(t,true)).join('');","const ro
     assert appjs.count(_a)==1,_a[:60]
     appjs=appjs.replace(_a,_b)
 
+# قائمة الإجراءات: الخصم بجوار الموكل، والمحكمة/الدائرة بجوار رقم القضية
+for _a,_b in [("${esc(clientName(t.clientId||(k&&k.clientId)))}</small>`:''}</td>","${esc(clientName(t.clientId||(k&&k.clientId)))}${k&&k.opponent?' ضد '+esc(k.opponent):''}</small>`:''}</td>"),
+  ("return `${i.no?esc(i.no):'<span class=\"muted\">بلا رقم</span>'}${i.auto?` <span class=\"muted\">/ ${esc(i.auto)}</span>`:''}`;",
+   "const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');return `${i.no?esc(i.no):'<span class=\"muted\">بلا رقم</span>'}${i.auto?` <span class=\"muted\">/ ${esc(i.auto)}</span>`:''}${ct?` <span class=\"muted\">— ${esc(ct)}</span>`:''}`;"),
+  ("<th>الإجراء</th><th>رقم القضية / الآلي</th>","<th>الإجراء</th><th>رقم القضية / الآلي — المحكمة / الدائرة</th>")]:
+    assert appjs.count(_a)==1,_a[:60]
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

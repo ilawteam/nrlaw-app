@@ -875,12 +875,12 @@ function taskRowHtml(t,inCase,num){
   const t0=today(); const st=taskStatus(t); const late=st!=='منجز'&&(t.due||t.end)&&(t.due||t.end)<t0;
   const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
   const who=[t.by?('أضافه: '+(byName(t.by)||'مستخدم')):'',t.at?fmtAt(t.at):''].filter(Boolean).join(' — ');
-  return `<tr><td class="tno"><span class="tnum">${num||''}</span>${ro()?'':` <button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td>${esc(t.title)}${!inCase&&(k||t.clientId)?` <small class="muted">— ${esc(clientName(t.clientId||(k&&k.clientId)))}</small>`:''}</td><td>${taskCaseNo(k)}</td><td class="tstaff">${esc(staffName(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td class="tst">${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${(()=>{try{const x=tackState(t);return x?' '+x:'';}catch(e){return '';}})()}</td><td class="trep">${taskRepCell(t)}</td><td class="muted tby" title="${esc(who)}">${esc(byName(t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
+  return `<tr><td class="tno"><span class="tnum">${num||''}</span>${ro()?'':` <button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td>${esc(t.title)}${!inCase&&(k||t.clientId)?` <small class="muted">— ${esc(clientName(t.clientId||(k&&k.clientId)))}${k&&k.opponent?' ضد '+esc(k.opponent):''}</small>`:''}</td><td>${taskCaseNo(k)}</td><td class="tstaff">${esc(staffName(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td class="tst">${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${(()=>{try{const x=tackState(t);return x?' '+x:'';}catch(e){return '';}})()}</td><td class="trep">${taskRepCell(t)}</td><td class="muted tby" title="${esc(who)}">${esc(byName(t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
 }
 function taskTableHead(inCase,rows){
   const fi=k=>`<input class="tkf" data-k="${k}" value="${esc(taskFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
   const filterRow=inCase?'':`<tr><th></th><th>${fi('title')}</th><th></th><th><select class="tkf" data-k="staff" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${data.staff.map(s=>`<option value="${esc(s.id)}"${taskFilter.staff===s.id?' selected':''}>${esc(staffFull(s))}</option>`).join('')}</select></th><th><input class="tkf" data-k="start" type="date" value="${esc(taskFilter.start)}" style="width:100%;padding:5px;font-size:12px"></th><th><input class="tkf" data-k="end" type="date" value="${esc(taskFilter.end)}" style="width:100%;padding:5px;font-size:12px"></th><th><select class="tkf" data-k="pri" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_PRI,taskFilter.pri)}</select></th><th><select class="tkf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_STATUS,taskFilter.status)}</select></th><th></th><th></th><th></th></tr>`;
-  return `<div class="tablewrap"><table class="ttab"><thead><tr><th>م</th><th>الإجراء</th><th>رقم القضية / الآلي</th><th>أوكل إلى</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>الأهمية</th><th>الحالة</th><th>الإفادة</th><th>إضافات</th><th></th></tr>${filterRow}</thead><tbody id="${inCase?'caseTaskBody':'taskBody'}">${rows||empty(11)}</tbody></table></div>`;
+  return `<div class="tablewrap"><table class="ttab"><thead><tr><th>م</th><th>الإجراء</th><th>رقم القضية / الآلي — المحكمة / الدائرة</th><th>أوكل إلى</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>الأهمية</th><th>الحالة</th><th>الإفادة</th><th>إضافات</th><th></th></tr>${filterRow}</thead><tbody id="${inCase?'caseTaskBody':'taskBody'}">${rows||empty(11)}</tbody></table></div>`;
 }
 function taskRows(){
   const f=taskFilter,low=x=>srchNorm(x);
@@ -921,7 +921,7 @@ function taskCaseOpts(cid,sel){if(!cid)return '<option value="">اختر الم�
     return `<option value="${esc(k.id)}"${k.id===sel?' selected':''}>${esc(lab)}</option>`;}).join('');}
 document.addEventListener('change',e=>{const s=e.target;if(!s||s.name!=='clientId')return;const f=s.closest('form[data-form="task"]');if(!f)return;const c=f.querySelector('select[name="caseSel"]');if(c)c.innerHTML=taskCaseOpts(s.value,'');});
 function taskCaseNo(k){if(!k)return '<span class="muted">—</span>';const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
-  return `${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.auto?` <span class="muted">/ ${esc(i.auto)}</span>`:''}`;}
+  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');return `${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.auto?` <span class="muted">/ ${esc(i.auto)}</span>`:''}${ct?` <span class="muted">— ${esc(ct)}</span>`:''}`;}
 const taskReps=t=>Array.isArray(t.reports)?t.reports:[];
 const canRep=t=>canWrite&&db&&(isAdmin||t.staffId===myStaffId());
 function taskRepCell(t){const r=taskReps(t);const last=r[r.length-1];
@@ -2547,7 +2547,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='bea47f9e97';try{document.getElementById('appVer').textContent='الإصدار: 0.0144';}catch(e){}
+APP_V='3ebe0662e3';try{document.getElementById('appVer').textContent='الإصدار: 0.0145';}catch(e){}
 bootAuth();
 
 // تحديث تقني
