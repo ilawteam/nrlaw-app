@@ -1020,8 +1020,8 @@ function showFinClient(){
   if(finClientTab==='rcpt') body=vTable(mine.filter(t=>voucherKind(t)==='قبض'))+(ro()?'':'<h3>سند قبض جديد</h3>'+voucherForm('قبض',{clientId:c.id}));
   if(finClientTab==='pay') body=vTable(mine.filter(t=>voucherKind(t)==='صرف'))+(ro()?'':'<h3>سند صرف جديد (مصروفات على الموكل)</h3>'+voucherForm('صرف',{clientId:c.id}));
   if(finClientTab==='inv'){
-    const rows=data.invoices.filter(i=>i.clientId===c.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.date)}</td><td>${esc((i.items||[]).map(x=>x.desc).join('، '))}</td><td>${fmt(i.total)}</td><td><span class="tag">${esc(i.status)}</span></td><td><button class="sec" data-act="printinv" data-id="${esc(i.id)}">طباعة</button> <button class="sec" data-act="copyinv" data-id="${esc(i.id)}">نسخ نص الفاتورة</button> ${delBtn('invoices',i.id)}</td></tr>`).join('');
-    body=subTable(['رقم الفاتورة','التاريخ','البنود','الإجمالي','الحالة',''],rows)+(ro()?'':`<h3>فاتورة جديدة</h3><form data-form="invoice"><div class="grid2"><label>رقم الفاتورة<input name="no" value="${esc(nextNo('INV-',data.invoices))}"></label><label>التاريخ<input name="date" type="date" value="${today()}"></label><label>الحالة<select name="status">${optList(['غير مدفوعة','مدفوعة جزئياً','مدفوعة'])}</select></label></div><div class="lwrap" data-list="items" style="margin-top:8px">${invItemRow()}</div><button type="button" class="sec" data-act="invadd">+ بند</button> <button class="primary" type="submit">حفظ الفاتورة</button></form>`);
+    const rows=data.invoices.filter(i=>i.clientId===c.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.date)}</td><td>${esc((i.items||[]).map(x=>x.desc).join('، '))}</td><td>${fmt(i.total)}</td><td><span class="tag">${esc(i.status)}</span></td><td>${recFileBtns('invoices',i)} <button class="sec" data-act="printinv" data-id="${esc(i.id)}">طباعة</button> <button class="sec" data-act="copyinv" data-id="${esc(i.id)}">نسخ نص الفاتورة</button> ${delBtn('invoices',i.id)}</td></tr>`).join('');
+    body=subTable(['رقم الفاتورة','التاريخ','البنود','الإجمالي','الحالة',''],rows)+(ro()?'':`<h3>فاتورة جديدة</h3><form data-form="invoice"><div class="grid2"><label>رقم الفاتورة<input name="no" value="${esc(nextNo('INV-',data.invoices))}"></label><label>التاريخ<input name="date" type="date" value="${today()}"></label><label>الحالة<select name="status">${optList(['غير مدفوعة','مدفوعة جزئياً','مدفوعة'])}</select></label></div><div class="lwrap" data-list="items" style="margin-top:8px">${invItemRow()}</div><button type="button" class="sec" data-act="invadd">+ بند</button> ${recFileField('invoices',{})}<button class="primary" type="submit">حفظ الفاتورة</button></form>`);
   }
   if(finClientTab==='stmt'){
     let bal=0; const rows=mine.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(t=>{const isIn=voucherKind(t)==='قبض';bal+=isIn?amt(t.amount):-amt(t.amount);return `<tr><td>${esc(t.date)}</td><td>${esc(t.no||'')}</td><td>${esc(t.category||'')} ${esc(t.description||'')}</td><td class="pos">${isIn?fmt(t.amount):''}</td><td class="neg">${isIn?'':fmt(t.amount)}</td><td>${fmt(bal)}</td></tr>`;}).join('');
@@ -2219,7 +2219,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dat
   const oppEl=f.elements.d_oppRole;if(oppEl&&f.elements.role&&!f.elements.role.value&&oppEl.value)f.elements.role.value=oppEl.value;},true);
 
 // ===== تحميل ملف العقد / السند (PDF أو صورة) وعرضه =====
-const REC_LBL={contracts:'العقد',tx:'السند'};
+const REC_LBL={contracts:'العقد',tx:'السند',invoices:'الفاتورة'};
 function recFileBtns(col,o,inForm){const lb=REC_LBL[col]||'الملف';let h='';
   if(o&&o.file)h+=`<button type="button" class="sec" data-act="recview" data-col="${col}" data-id="${esc(o.id)}" title="عرض ملف ${lb}">📄 عرض ${lb}</button> `;
   if(!ro())h+=`<label class="primary recup" title="تحميل ملف ${lb} (PDF أو صورة)">📎 ${o&&o.file?'استبدال الملف':'تحميل '+lb}<input type="file" class="recfile" accept="application/pdf,image/jpeg,image/png,image/webp" data-col="${col}" data-id="${inForm?'':esc((o&&o.id)||'')}" hidden></label>`;
@@ -2234,6 +2234,7 @@ document.addEventListener('change',async e=>{const inp=e.target;if(!inp.classLis
     else if(form){form._recFile={file:r.path,fileName:r.name,fileType:r.type};say('تم تحميل الملف: '+r.name+' — سيُحفظ مع '+lb);}
   }catch(err){say(err.message||'تعذر تحميل الملف',true);}finally{if(sb)sb.disabled=false;inp.value='';}},true);
 {const _c=FORM_H.contract;FORM_H.contract=(f,v,meta)=>_c(f,v,f._recFile?Object.assign({},meta,f._recFile):meta);}
+{const _i=FORM_H.invoice;FORM_H.invoice=(f,v,meta)=>_i(f,v,f._recFile?Object.assign({},meta,f._recFile):meta);}
 {const _v=FORM_H.voucher;FORM_H.voucher=(f,v,meta)=>_v(f,v,f._recFile?Object.assign({},meta,f._recFile):meta);}
 ACT_H.recview=async t=>{const col=t.dataset.col,id=t.dataset.id,o=(live[col]||{})[id];if(!o||!o.file)return;const lb=REC_LBL[col]||'الملف';
   $('#panel').innerHTML=`<div class="toolbar"><h2>ملف ${lb}${o.no?' — رقم '+esc(o.no):''}</h2><div><button class="primary" data-act="docprint">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(o.fileName||lb)}">⬇ تنزيل</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
@@ -2421,7 +2422,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='c8cdf75a80';try{document.getElementById('appVer').textContent='الإصدار: 0.0107';}catch(e){}
+APP_V='53d8c37666';try{document.getElementById('appVer').textContent='الإصدار: 0.0108';}catch(e){}
 bootAuth();
 
 // تحديث تقني
