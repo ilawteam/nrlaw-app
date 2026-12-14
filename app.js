@@ -879,17 +879,17 @@ function taskRowHtml(t,inCase,num){
 }
 function taskTableHead(inCase,rows){
   const fi=k=>`<input class="tkf" data-k="${k}" value="${esc(taskFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
-  const filterRow=inCase?'':`<tr><th></th><th></th><th>${fi('title')}</th><th></th><th><select class="tkf" data-k="staff" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${data.staff.map(s=>`<option value="${esc(s.id)}"${taskFilter.staff===s.id?' selected':''}>${esc(staffFull(s))}</option>`).join('')}</select></th><th><input class="tkf" data-k="start" type="date" value="${esc(taskFilter.start)}" style="width:100%;padding:5px;font-size:12px"></th><th><input class="tkf" data-k="end" type="date" value="${esc(taskFilter.end)}" style="width:100%;padding:5px;font-size:12px"></th><th><select class="tkf" data-k="pri" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_PRI,taskFilter.pri)}</select></th><th><select class="tkf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_STATUS,taskFilter.status)}</select></th><th></th><th></th><th></th></tr>`;
+  const filterRow=inCase?'':`<tr><th></th><th></th><th>${fi('title')}</th><th><select class="tkf" data-k="court" style="width:100%;padding:5px 8px;font-size:13px"><option value="">كل المحاكم</option>${[...allBldgs(),TASK_NOCOURT].map(b=>`<option${taskFilter.court===b?' selected':''}>${esc(b)}</option>`).join('')}</select></th><th><select class="tkf" data-k="staff" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${data.staff.map(s=>`<option value="${esc(s.id)}"${taskFilter.staff===s.id?' selected':''}>${esc(staffFull(s))}</option>`).join('')}</select></th><th><input class="tkf" data-k="start" type="date" value="${esc(taskFilter.start)}" style="width:100%;padding:5px;font-size:12px"></th><th><input class="tkf" data-k="end" type="date" value="${esc(taskFilter.end)}" style="width:100%;padding:5px;font-size:12px"></th><th><select class="tkf" data-k="pri" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_PRI,taskFilter.pri)}</select></th><th><select class="tkf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_STATUS,taskFilter.status)}</select></th><th></th><th></th><th></th></tr>`;
   return `<div class="tablewrap"><table class="ttab"><thead><tr><th>م</th><th>الموكل / الخصم</th><th>الإجراء</th><th>رقم القضية / الآلي<br>المحكمة / الدائرة</th><th>أوكل إلى</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>الأهمية</th><th>الحالة</th><th>الإفادة</th><th>إضافات</th><th></th></tr>${filterRow}</thead><tbody id="${inCase?'caseTaskBody':'taskBody'}">${rows||empty(12)}</tbody></table></div>`;
 }
 function taskRows(){
   const f=taskFilter,low=x=>srchNorm(x);
   const list=filt(data.tasks).filter(t=>(!f.title||low(t.title).includes(low(f.title)))&&(!f.staff||t.staffId===f.staff)&&(!f.start||(t.start||'')>=f.start)&&(!f.end||(t.due||t.end||'')<=f.end)&&(!f.pri||t.priority===f.pri)&&(!f.status||taskStatus(t)===f.status)).sort((a,b)=>(b.start||b.at||'').localeCompare(a.start||a.at||''));
-  return list.map((t,i)=>taskRowHtml(t,false,i+1)).join('')||empty(12);
+  return taskRenderList(list.filter(t=>!f.court||taskGroup(t)===f.court))||empty(12);
 }
 function tasksView(){
   const open=data.tasks.filter(t=>taskStatus(t)!=='منجز').length;
-  return `<div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>${ro()?'':'<button class="primary" data-act="newtask">+ إضافة إجراء</button>'}</div>
+  return `<div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>${ro()?'':'<button class="primary" data-act="newtask">+ إضافة إجراء</button>'}<span>${taskToolBtns()}</span></div>
   ${taskTableHead(false,taskRows())}
   <div class="muted" style="margin-top:8px">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open}</div></div>`;
 }
@@ -909,7 +909,7 @@ function taskForm(t,caseId){
    <label>تاريخ الانتهاء<input name="due" type="date" value="${esc(t.due||t.end||'')}"></label>
    <label>أهمية الإجراء<select name="priority">${optList(TASK_PRI,t.priority||'مهم')}</select></label>
    <label>الحالة<select name="status">${optList(TASK_STATUS,taskStatus(t))}</select></label>
-   ${k?'':`<label>الموكل<select name="clientId"><option value="">—</option>${data.clients.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>رقم القضية / الرقم الآلي<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label>`}
+   ${k?'':`<label>الموكل<select name="clientId"><option value="">—</option>${data.clients.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>رقم القضية / الرقم الآلي<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label><label>المحكمة (إن لم يرتبط بقضية)<select name="court"><option value="">—</option>${allCourts().map(c=>`<option${t.court===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>`}
   </div><div style="margin-top:12px"><button class="primary" type="submit">حفظ</button></div></form>`;
   $('#overlay').classList.add('show');
 }
@@ -943,7 +943,7 @@ ACT_H.backcasetasks=()=>{const k=curCase();if(k)openCase(k.id,'tasks');};
 FORM_H.task=async(f,v,meta)=>{
   const id=f.dataset.id||uid(); const prev=live.tasks[id]||{};
   const caseId=f.dataset.case||(v.caseSel!==undefined?v.caseSel:prev.caseId)||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;
-  const obj=Object.assign({},prev,{id,title:v.title.trim(),staffId:v.staffId,start:v.start,due:v.due,priority:v.priority,status:v.status,cost:v.cost!=null?(Number(v.cost)||0):(prev.cost||0),hours:v.hours!=null?v.hours:(prev.hours||''),desc:v.desc!=null?v.desc:(prev.desc||''),caseId,clientId:k?k.clientId:(v.clientId||prev.clientId||''),doneAt:v.status==='منجز'?(prev.doneAt||kwNow()):''},prev.by?{by:prev.by,at:prev.at,editedBy:myId||'',editedAt:kwNow()}:meta);
+  const obj=Object.assign({},prev,{id,title:v.title.trim(),staffId:v.staffId,start:v.start,due:v.due,priority:v.priority,status:v.status,cost:v.cost!=null?(Number(v.cost)||0):(prev.cost||0),hours:v.hours!=null?v.hours:(prev.hours||''),desc:v.desc!=null?v.desc:(prev.desc||''),caseId,court:v.court!=null?v.court:(prev.court||''),clientId:k?k.clientId:(v.clientId||prev.clientId||''),doneAt:v.status==='منجز'?(prev.doneAt||kwNow()):''},prev.by?{by:prev.by,at:prev.at,editedBy:myId||'',editedAt:kwNow()}:meta);
   if(obj.staffId&&prev.staffId!==obj.staffId){['seenAt','seenStaff','ackAt','ackBy','ackStaff','ackSelf'].forEach(x=>delete obj[x]);obj.ackReq=1;obj.assignAt=kwNow();obj.assignBy=myId||'';if(obj.staffId===myStaffId()){obj.ackAt=obj.assignAt;obj.ackBy=myId||'';obj.ackStaff=obj.staffId;obj.ackSelf=1;}}
   if(!(await write('tasks',id,obj)))return;
   flash('تم حفظ الإجراء');
@@ -2395,6 +2395,37 @@ function dtScan(){document.querySelectorAll('input[type="date"]:not([data-dt])')
 new MutationObserver(()=>dtScan()).observe(document.documentElement,{childList:true,subtree:true});
 setTimeout(dtScan,0);
 
+// ===== تقسيم الإجراءات حسب المحكمة (المبنى) =====
+const COURT_BLDG_DEF={'اسرة العاصمة':'قصر العدل','اسرة الفروانية':'الفروانية'};
+const courtMap=()=>Object.assign({},COURT_BLDG_DEF,((live.meta||{}).courtBldg||{}).map||{});
+const courtBldg=c=>{c=String(c||'').trim();return c?(courtMap()[c]||c):'';};
+function taskCourt(t){const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;if(k){const ds=HEAR[k.code]||[];const c=((ds[ds.length-1]||{}).info||{}).court;if(c)return c;}return t.court||'';}
+const TASK_NOCOURT='إجراءات عامة / بدون محكمة';
+const taskGroup=t=>courtBldg(taskCourt(t))||TASK_NOCOURT;
+function allCourts(){const s=new Set();for(const code in HEAR)for(const d of HEAR[code]){const c=((d.info||{}).court||'').trim();if(c)s.add(c);}data.tasks.forEach(t=>{if(t.court)s.add(t.court);});return [...s].sort((a,b)=>a.localeCompare(b,'ar'));}
+function allBldgs(){return [...new Set(allCourts().map(courtBldg))].sort((a,b)=>a.localeCompare(b,'ar'));}
+let TASK_GROUP=(()=>{try{return localStorage.getItem('taskGroup')!=='0';}catch(e){return true;}})();
+if(typeof taskFilter==='object'&&!('court' in taskFilter))taskFilter.court='';
+const PRI_ORD={'عاجل':0,'مهم':1,'عادي':2};
+function taskRenderList(list){
+  if(!TASK_GROUP)return list.map((t,i)=>taskRowHtml(t,false,i+1)).join('');
+  const g=new Map();list.forEach(t=>{const k=taskGroup(t);if(!g.has(k))g.set(k,[]);g.get(k).push(t);});
+  const keys=[...g.keys()].sort((a,b)=>(a===TASK_NOCOURT)-(b===TASK_NOCOURT)||a.localeCompare(b,'ar'));
+  return keys.map((k,gi)=>{const ts=g.get(k).sort((a,b)=>(PRI_ORD[a.priority]??3)-(PRI_ORD[b.priority]??3)||String(a.due||'9999').localeCompare(String(b.due||'9999')));
+    return `<tr class="tgrp${gi?' pb':''}"><td colspan="12">${esc(k)} — ${ts.length} ${ts.length===1?'إجراء':ts.length===2?'إجراءان':'إجراءات'}</td></tr>`+ts.map((t,i)=>taskRowHtml(t,false,i+1)).join('');}).join('');
+}
+function taskToolBtns(){return ` <button class="sec" data-act="taskgroup">${TASK_GROUP?'☰ قائمة عادية':'🏛 حسب المحكمة'}</button>${isAdmin&&canWrite?' <button class="sec" data-act="courtbldg">مباني المحاكم</button>':''}`;}
+ACT_H.taskgroup=()=>{TASK_GROUP=!TASK_GROUP;try{localStorage.setItem('taskGroup',TASK_GROUP?'1':'0');}catch(e){}renderQueued='force';render();};
+ACT_H.courtbldg=()=>{const cs=allCourts(),m=courtMap();
+  $('#panel').innerHTML=`<div class="toolbar"><h2>مباني المحاكم</h2><button class="sec" data-act="close">إغلاق</button></div>
+  <div class="muted" style="margin-bottom:8px">اكتب بجوار كل محكمة اسم المبنى الذي تقع فيه، فتُجمع إجراءات المبنى الواحد معاً. اتركها كما هي إن كانت المحكمة مبنى مستقلاً.</div>
+  <form data-form="courtbldg"><datalist id="bldgList">${allBldgs().map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+  <div class="tablewrap"><table><thead><tr><th>المحكمة</th><th>المبنى</th></tr></thead><tbody>${cs.map(c=>`<tr><td>${esc(c)}</td><td><input class="cbin" data-court="${esc(c)}" list="bldgList" value="${esc(m[c]||c)}" style="width:100%"></td></tr>`).join('')}</tbody></table></div>
+  <div style="margin-top:12px"><button class="primary" type="submit">حفظ</button></div></form>`;
+  $('#overlay').classList.add('show');};
+FORM_H.courtbldg=async f=>{const map={};f.querySelectorAll('.cbin').forEach(i=>{const c=i.dataset.court,b=i.value.trim();if(b&&b!==c)map[c]=b;});
+  if(!(await write('meta','courtBldg',{map})))return;flash('تم حفظ مباني المحاكم');$('#overlay').classList.remove('show');renderQueued='force';render();};
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2575,7 +2606,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='e36b425204';try{document.getElementById('appVer').textContent='الإصدار: 0.0154';}catch(e){}
+APP_V='243c5bec83';try{document.getElementById('appVer').textContent='الإصدار: 0.0156';}catch(e){}
 bootAuth();
 
 // تحديث تقني
