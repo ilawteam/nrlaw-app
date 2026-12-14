@@ -1003,17 +1003,17 @@ function voucherForm(kind,o){
    <label>تاريخ الشيك<input name="chqDate" type="date" value="${esc(o.chqDate||'')}"></label>
    <label>البنك<input name="bank" value="${esc(o.bank||'')}"></label>
    <label class="wide">البيان<input name="description" value="${esc(o.description||'')}"></label>
-   <button class="primary" type="submit">${o.id?'حفظ':'إضافة سند '+kind}</button>
+   ${recFileField('tx',o)}<button class="primary" type="submit">${o.id?'حفظ':'إضافة سند '+kind}</button>
   </form><datalist id="dl_acc">${accs.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>`;
 }
-function vTable(list){return subTable(['رقم السند','التاريخ','البيان','العقد/القضية','طريقة الدفع','الحساب','المبلغ',''],list.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(t=>`<tr><td>${esc(t.no||'')}</td><td>${esc(t.date)}</td><td>${esc(t.category||'')}${t.description?' — '+esc(t.description):''}${t.party?' — '+esc(t.party):''}${t.staffId?' — '+esc(staffName(t.staffId)):''}</td><td>${esc((data.contracts.find(c=>c.id===t.contractId)||{}).no||'')} ${esc((data.cases.find(k=>k.id===t.caseId)||{}).code||'')}</td><td>${esc(t.method||'نقدي')}${t.method==='شيك'?` <span class="tag">${esc(t.chqStatus||'غير محصل')}</span>`:''}</td><td>${esc(t.account||'')}</td><td>${fmt(t.amount)}</td><td><button class="sec" data-act="printvoucher" data-id="${esc(t.id)}">طباعة</button> ${ro()?'':`<button class="sec" data-act="copyvoucher" data-id="${esc(t.id)}">نسخ</button> `}${delBtn('tx',t.id)}</td></tr>`).join(''))+`<div class="muted" style="margin-top:6px">الإجمالي: <b>${fmt(list.reduce((s,t)=>s+amt(t.amount),0))} ${KD}</b></div>`;}
+function vTable(list){return subTable(['رقم السند','التاريخ','البيان','العقد/القضية','طريقة الدفع','الحساب','المبلغ',''],list.sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(t=>`<tr><td>${esc(t.no||'')}</td><td>${esc(t.date)}</td><td>${esc(t.category||'')}${t.description?' — '+esc(t.description):''}${t.party?' — '+esc(t.party):''}${t.staffId?' — '+esc(staffName(t.staffId)):''}</td><td>${esc((data.contracts.find(c=>c.id===t.contractId)||{}).no||'')} ${esc((data.cases.find(k=>k.id===t.caseId)||{}).code||'')}</td><td>${esc(t.method||'نقدي')}${t.method==='شيك'?` <span class="tag">${esc(t.chqStatus||'غير محصل')}</span>`:''}</td><td>${esc(t.account||'')}</td><td>${fmt(t.amount)}</td><td>${recFileBtns('tx',t)} <button class="sec" data-act="printvoucher" data-id="${esc(t.id)}">طباعة</button> ${ro()?'':`<button class="sec" data-act="copyvoucher" data-id="${esc(t.id)}">نسخ</button> `}${delBtn('tx',t.id)}</td></tr>`).join(''))+`<div class="muted" style="margin-top:6px">الإجمالي: <b>${fmt(list.reduce((s,t)=>s+amt(t.amount),0))} ${KD}</b></div>`;}
 function showFinClient(){
   const c=clientMap[finClientId]; if(!c) return;
   const tabs=[['contracts','العقود'],['rcpt','سندات القبض'],['pay','سندات الصرف'],['inv','الفواتير'],['stmt','كشف حساب']];
   let body='';
   const mine=data.tx.filter(t=>t.clientId===c.id);
   if(finClientTab==='contracts'){
-    const rows=data.contracts.filter(k=>k.clientId===c.id).map(k=>{const paid=contractPaid(k);const tot=amt(k.total);return `<tr><td>${esc(k.no)}</td><td>${esc(k.type)}</td><td>${esc(k.date)}</td><td>${esc(k.start)} ← ${esc(k.end)}</td><td>${fmt(tot)}</td><td class="pos">${fmt(paid)}</td><td class="${tot-paid>0?'neg':''}">${fmt(tot-paid)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${(k.caseIds||[]).map(id=>esc((data.cases.find(x=>x.id===id)||{}).code||'')).join('، ')}</td><td>${ro()?'':`<button class="sec" data-act="editcontract" data-id="${esc(k.id)}">✎</button> `}${delBtn('contracts',k.id)}</td></tr>`;}).join('');
+    const rows=data.contracts.filter(k=>k.clientId===c.id).map(k=>{const paid=contractPaid(k);const tot=amt(k.total);return `<tr><td>${esc(k.no)}</td><td>${esc(k.type)}</td><td>${esc(k.date)}</td><td>${esc(k.start)} ← ${esc(k.end)}</td><td>${fmt(tot)}</td><td class="pos">${fmt(paid)}</td><td class="${tot-paid>0?'neg':''}">${fmt(tot-paid)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${(k.caseIds||[]).map(id=>esc((data.cases.find(x=>x.id===id)||{}).code||'')).join('، ')}</td><td>${recFileBtns('contracts',k)} ${ro()?'':`<button class="sec" data-act="editcontract" data-id="${esc(k.id)}">✎</button> `}${delBtn('contracts',k.id)}</td></tr>`;}).join('');
     body=subTable(['رقم العقد','النوع','التاريخ','المدة','قيمة العقد','المحصل','المتبقي','الحالة','القضايا',''],rows)+(ro()?'':`<div style="margin-top:10px"><button class="primary" data-act="editcontract" data-id="">+ عقد جديد</button></div>`);
   }
   if(finClientTab==='rcpt') body=vTable(mine.filter(t=>voucherKind(t)==='قبض'))+(ro()?'':'<h3>سند قبض جديد</h3>'+voucherForm('قبض',{clientId:c.id}));
@@ -1052,7 +1052,7 @@ ACT_H.editcontract=t=>{
    <label class="wide">القضايا المشمولة<select name="caseIds" multiple size="4">${caseOptsFor(finClientId,k.caseIds||[])}</select></label>
    <label class="wide">ملاحظات<textarea name="notes" rows="2">${esc(k.notes||'')}</textarea></label>
   </div><h3>الدفعات</h3><div class="lwrap" data-list="inst">${instRows}</div><button type="button" class="sec" data-act="instadd">+ دفعة</button>
-  <div style="margin-top:12px"><button class="primary" type="submit">حفظ العقد</button></div></form>`;
+  ${recFileField('contracts',k)}<div style="margin-top:12px"><button class="primary" type="submit">حفظ العقد</button></div></form>`;
 };
 function instRow(i){i=i||{};return `<div class="lrow" style="display:grid;grid-template-columns:1fr 1fr 2fr auto;gap:6px;margin-bottom:6px"><input data-f="due" type="date" value="${esc(i.due||'')}"><input data-f="amount" type="number" step="0.001" placeholder="المبلغ" value="${esc(i.amount||'')}"><input data-f="note" placeholder="ملاحظة (الدفعة الأولى...)" value="${esc(i.note||'')}"><button type="button" class="del" data-act="lrowdel">✕</button></div>`;}
 ACT_H.instadd=()=>{document.querySelector('#panel [data-list="inst"]').insertAdjacentHTML('beforeend',instRow());};
@@ -2217,6 +2217,29 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dat
   const want=roleCounter(t.value);if(want){other.value=want;}
   const oppEl=f.elements.d_oppRole;if(oppEl&&f.elements.role&&!f.elements.role.value&&oppEl.value)f.elements.role.value=oppEl.value;},true);
 
+// ===== تحميل ملف العقد / السند (PDF أو صورة) وعرضه =====
+const REC_LBL={contracts:'العقد',tx:'السند'};
+function recFileBtns(col,o,inForm){const lb=REC_LBL[col]||'الملف';let h='';
+  if(o&&o.file)h+=`<button type="button" class="sec" data-act="recview" data-col="${col}" data-id="${esc(o.id)}" title="عرض ملف ${lb}">📄 عرض ${lb}</button> `;
+  if(!ro())h+=`<label class="sec recup" title="تحميل ملف ${lb} (PDF أو صورة)">📎 ${o&&o.file?'استبدال الملف':'تحميل '+lb}<input type="file" class="recfile" accept="application/pdf,image/jpeg,image/png,image/webp" data-col="${col}" data-id="${inForm?'':esc((o&&o.id)||'')}" hidden></label>`;
+  return h;}
+function recFileField(col,o){return `<div class="wide recfield"><span class="recbtns">${recFileBtns(col,o||{},true)}</span> <span class="recstat muted"></span></div>`;}
+document.addEventListener('change',async e=>{const inp=e.target;if(!inp.classList||!inp.classList.contains('recfile')||!inp.files||!inp.files[0])return;
+  const col=inp.dataset.col,lb=REC_LBL[col]||'الملف',form=inp.closest('form');const id=inp.dataset.id||(form&&form.dataset.id)||'';
+  const st=(form&&form.querySelector('.recstat'))||null;const say=(m,bad)=>{if(st)st.textContent=m;else flash(m,bad);};
+  const sb=form&&form.querySelector('button[type=submit]');if(sb)sb.disabled=true;say('جارٍ تحميل الملف...');
+  try{const r=await uploadDoc(inp.files[0],col+'/'+(id||'new'));
+    if(id&&live[col]&&live[col][id]){const o=Object.assign({},live[col][id],{file:r.path,fileName:r.name,fileType:r.type});if(await write(col,id,o)){say('تم حفظ ملف '+lb);logAudit('تحميل ملف '+lb,col,id,{name:r.name});if(!form){renderQueued='force';try{showFinClient();}catch(e){try{render();}catch(_){}}}}}
+    else if(form){form._recFile={file:r.path,fileName:r.name,fileType:r.type};say('تم تحميل الملف: '+r.name+' — سيُحفظ مع '+lb);}
+  }catch(err){say(err.message||'تعذر تحميل الملف',true);}finally{if(sb)sb.disabled=false;inp.value='';}},true);
+{const _c=FORM_H.contract;FORM_H.contract=(f,v,meta)=>_c(f,v,f._recFile?Object.assign({},meta,f._recFile):meta);}
+{const _v=FORM_H.voucher;FORM_H.voucher=(f,v,meta)=>_v(f,v,f._recFile?Object.assign({},meta,f._recFile):meta);}
+ACT_H.recview=async t=>{const col=t.dataset.col,id=t.dataset.id,o=(live[col]||{})[id];if(!o||!o.file)return;const lb=REC_LBL[col]||'الملف';
+  $('#panel').innerHTML=`<div class="toolbar"><h2>ملف ${lb}${o.no?' — رقم '+esc(o.no):''}</h2><div><button class="primary" data-act="docprint">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(o.fileName||lb)}">⬇ تنزيل</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
+  try{const blob=await storageGet(o.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||o.fileType||'';
+    box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف ${lb}"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف ${lb}">`;logAudit('عرض ملف '+lb,col,id,{name:o.fileName||''});}
+  catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2397,7 +2420,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='7d4f3acd64';try{document.getElementById('appVer').textContent='الإصدار: 0.0104';}catch(e){}
+APP_V='11a78637de';try{document.getElementById('appVer').textContent='الإصدار: 0.0105';}catch(e){}
 bootAuth();
 
 // تحديث تقني
