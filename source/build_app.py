@@ -931,7 +931,7 @@ assert _a in appjs
 appjs=appjs.replace(_a,_b)
 # الطباعة: سطر «مكتب المحامية…» و«عنوان التقرير» أعلى الصفحة يظهر من الصفحة الثانية فقط (الأولى فيها الترويسة الكاملة)
 _a="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}body.printing #printArea{padding:0}}';"
-_b="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}'+(run?'@page :first{@top-right{content:""}@top-left{content:""}}':'')+'body.printing #printArea{padding:0}}';"
+_b="st.textContent='@media print{@page{size:A4 '+o+';margin:'+m+';'+num+run+'}'+(run?'@page :first{@top-right{content:\"\"}@top-left{content:\"\"}}':'')+'body.printing #printArea{padding:0}}';"
 assert _a in appjs
 appjs=appjs.replace(_a,_b)
 # رول الجلسات: «للمحاماة والاستشارات القانونية» كما في بقية المطبوعات
