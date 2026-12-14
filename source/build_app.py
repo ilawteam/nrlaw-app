@@ -981,6 +981,14 @@ document.addEventListener('change',e=>{const s=e.target;if(!s||s.name!=='clientI
 ACT_H.newtask=t=>taskForm({},t.dataset.case||'');""",1)
 assert 'function taskCaseOpts' in appjs
 
+# قائمة الإجراءات: حذف عمود تكلفة الإجراء
+for _a,_b in [("<th>الحالة</th><th>تكلفة الإجراء</th><th>إضافات</th>","<th>الحالة</th><th>إضافات</th>"),
+  ("${optList(TASK_STATUS,taskFilter.status)}</select></th><th></th><th></th><th></th></tr>","${optList(TASK_STATUS,taskFilter.status)}</select></th><th></th><th></th></tr>"),
+  ("<td>${fmt(t.cost||0)}</td><td class=\"muted\" title=\"${esc(who)}\">","<td class=\"muted\" title=\"${esc(who)}\">")]:
+    assert appjs.count(_a)==1,_a[:60]
+    appjs=appjs.replace(_a,_b)
+appjs=appjs.replace("${rows||empty(11)}</tbody></table></div>`;\n}\nfunction taskRows(){","${rows||empty(10)}</tbody></table></div>`;\n}\nfunction taskRows(){",1).replace("return list.map(t=>taskRowHtml(t,false)).join('')||empty(11);","return list.map(t=>taskRowHtml(t,false)).join('')||empty(10);",1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
