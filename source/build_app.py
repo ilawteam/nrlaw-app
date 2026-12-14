@@ -361,13 +361,13 @@ const OPP_ROLE=new Proxy({'مدعى عليهم':'مدعي','مستأنف ضده�
 function rollPrintHtml(list,from,to,extra){
   list=list.slice().sort((a,b)=>sesKey(a.x.s).localeCompare(sesKey(b.x.s))||((a.i.court||'')+(a.i.hall||'')).localeCompare((b.i.court||'')+(b.i.hall||'')));
   const sl=s=>s?`<td class="nw">${esc(s.who||'')}</td><td class="nw">${esc(s.type||'')}</td><td class="nw">${esc(String(s.date||'').split('-').reverse().join('-'))}</td><td class="nw">${esc(s.time||'')}</td><td>${esc(s.decision||'')}</td>`:'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
-  let rows='',day='',n=0;
+  let rows='',day='',n=0,dn=0;
   list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
-    if(s.date!==day){day=s.date;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
-    n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
+    if(s.date!==day){day=s.date;dn=0;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
+    n++;dn++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
     const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=i.oppRole||k.role||'';const role=i.clientRole||OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
-    const band=n%2?'rb':'';
-    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
+    const band=dn%2?'rb':'';
+    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${dn}</small></td><td rowspan="3" class="rpart"><div><b>${esc(clientName(k.clientId))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
   return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl"><div>العدد : ${n}</div><div class="rdt">${esc(fmtAt(kwNow()))}</div></div></div>
   <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
@@ -791,6 +791,8 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .rtab tr.rday td{background:#bfbfbf!important;text-align:center;font-weight:700;font-size:10pt;border:1px solid #777;padding:1mm}
  .rtab tr.rt,.rtab tr.rcur,.rtab tr.rbt{page-break-inside:avoid}.rtab .nw{white-space:nowrap}
  .pdoc .rtab td:empty{padding:.4mm 1.2mm}
+ .rtab,.rtab th,.rtab td,.rtab td *,.rhdr,.rhdr *{font-weight:700!important;color:#000!important}
+ .rtab td.rpart>div+div{margin-top:2.5mm}
  /* نوتة الحضور مضغوطة لتأخذ نصف ورقة A4 تقريباً */
  .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:14pt;line-height:1.3;page-break-inside:avoid}
  .nprint .nleft{float:left;display:flex;flex-direction:column;align-items:flex-end;gap:1mm;margin:0 0 1mm 4mm}.nprint .nhdr{margin-bottom:0}

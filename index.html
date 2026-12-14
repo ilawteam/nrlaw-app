@@ -210,6 +210,8 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
  .rtab tr.rday td{background:#bfbfbf!important;text-align:center;font-weight:700;font-size:10pt;border:1px solid #777;padding:1mm}
  .rtab tr.rt,.rtab tr.rcur,.rtab tr.rbt{page-break-inside:avoid}.rtab .nw{white-space:nowrap}
  .pdoc .rtab td:empty{padding:.4mm 1.2mm}
+ .rtab,.rtab th,.rtab td,.rtab td *,.rhdr,.rhdr *{font-weight:700!important;color:#000!important}
+ .rtab td.rpart>div+div{margin-top:2.5mm}
  /* نوتة الحضور مضغوطة لتأخذ نصف ورقة A4 تقريباً */
  .nprint{font-family:'Simplified Arabic','Traditional Arabic',Tahoma,sans-serif;color:#000;font-size:14pt;line-height:1.3;page-break-inside:avoid}
  .nprint .nleft{float:left;display:flex;flex-direction:column;align-items:flex-end;gap:1mm;margin:0 0 1mm 4mm}.nprint .nhdr{margin-bottom:0}
@@ -303,6 +305,6 @@ html:has(#welcome),html:has(#overlay.show),html:has(body.locked),html:has(#ackWr
   <div id="view"></div>
 </main>
 <div id="overlay"><div id="panel"></div></div>
-<script src="app.js?v=06b34797a3"></script>
+<script src="app.js?v=93cb5efa2d"></script>
 </body>
 </html>
