@@ -962,7 +962,7 @@ for _a,_b in [("""   <label>تكلفة الإجراء (${KD})<input name="cost" 
 """,""),
   ("""</select></label>`}
    <label class="wide">الوصف<textarea name="desc" rows="3">${esc(t.desc||'')}</textarea></label>
-""","""</select></label><label>القضية (رقم القضية / الرقم الآلي)<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label>`}
+""","""</select></label><label>رقم القضية / الرقم الآلي<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label>`}
 """),
   ("const caseId=f.dataset.case||prev.caseId||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;",
    "const caseId=f.dataset.case||(v.caseSel!==undefined?v.caseSel:prev.caseId)||''; const k=caseId?data.cases.find(x=>x.id===caseId):null;"),

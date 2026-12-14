@@ -909,7 +909,7 @@ function taskForm(t,caseId){
    <label>تاريخ الانتهاء<input name="due" type="date" value="${esc(t.due||t.end||'')}"></label>
    <label>أهمية الإجراء<select name="priority">${optList(TASK_PRI,t.priority||'مهم')}</select></label>
    <label>الحالة<select name="status">${optList(TASK_STATUS,taskStatus(t))}</select></label>
-   ${k?'':`<label>الموكل<select name="clientId"><option value="">—</option>${data.clients.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>القضية (رقم القضية / الرقم الآلي)<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label>`}
+   ${k?'':`<label>الموكل<select name="clientId"><option value="">—</option>${data.clients.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>رقم القضية / الرقم الآلي<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label>`}
   </div><div style="margin-top:12px"><button class="primary" type="submit">حفظ</button></div></form>`;
   $('#overlay').classList.add('show');
 }
@@ -2547,7 +2547,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='067cf59ca9';try{document.getElementById('appVer').textContent='الإصدار: 0.0143';}catch(e){}
+APP_V='bea47f9e97';try{document.getElementById('appVer').textContent='الإصدار: 0.0144';}catch(e){}
 bootAuth();
 
 // تحديث تقني
