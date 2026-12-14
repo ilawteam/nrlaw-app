@@ -1953,7 +1953,7 @@ function rollPrintHtml(list,from,to,extra){
     n++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
     const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=i.oppRole||k.role||'';const role=i.clientRole||OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=n%2?'rb':'';
-    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(caseClientName(k))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${esc(i.hall||'')}</div></td><td rowspan="3"><div>${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
+    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${n}</small></td><td rowspan="3" class="rpart"><div><b>${esc(caseClientName(k))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${(()=>{const hp=String(i.hall||'').split('/').map(x=>x.trim()).filter(Boolean);return hp.length>1?'الدور '+esc(hp[1])+' / القاعة '+esc(hp[0]):hp.length?'القاعة '+esc(hp[0]):'';})()}</div></td><td rowspan="3"><div class="nw">${esc(i.type||'')}</div><div class="nw">${esc(i.no||'')}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
   return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>المحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl"><div>العدد : ${n}</div><div class="rdt">${esc(fmtAt(kwNow()))}</div></div></div>
   <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
@@ -2275,6 +2275,10 @@ ACT_H.cosave=async t=>{const k=data.cases.find(x=>x.id===t.dataset.id);const v=S
 ACT_H.codel=async t=>{const k=data.cases.find(x=>x.id===t.dataset.id);if(!k)return;if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد الإزالة';return;}
   if(await saveCase(k,cur=>{cur.coClients=(cur.coClients||[]).filter(x=>x!==t.dataset.c);return cur;})){flash('أُزيل الموكل من القضية');setTimeout(()=>openCase(k.id),400);}};
 
+// جلسة خبراء ← الحضور «محمود بركات» تلقائياً عند اختيار النوع
+document.addEventListener('change',e=>{const t=e.target;if(!t||t.name!=='type'||!t.form)return;const w=t.form.elements.who;if(!w||!/خبر/.test(t.value||''))return;
+  const opt=[...(w.options||[])].find(o=>/محمود بركات/.test(o.value||o.textContent));if(opt)w.value=opt.value;else if(w.tagName==='INPUT')w.value='محمود بركات';},true);
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2455,7 +2459,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='b02d7837d5';try{document.getElementById('appVer').textContent='الإصدار: 0.0116';}catch(e){}
+APP_V='9f14977b53';try{document.getElementById('appVer').textContent='الإصدار: 0.0118';}catch(e){}
 bootAuth();
 
 // تحديث تقني
