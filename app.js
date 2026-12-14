@@ -2252,6 +2252,14 @@ function dqNoPoa(){const cc={};data.cases.forEach(k=>{(cc[k.clientId]=cc[k.clien
   return `<h3>موكلون لهم قضايا وليس لهم توكيل (${list.length}) — منهم ${list.filter(x=>x.act).length} لهم قضايا متداولة</h3>`+subTable(['رقم الموكل','الموكل','القضايا','المتداولة','أرقام القضايا',''],list.map(x=>`<tr><td>${esc(clientCode(x.c))}</td><td>${esc(x.c.name)}</td><td>${x.all.length}</td><td>${x.act?'<b>'+x.act+'</b>':'0'}</td><td>${esc(x.all.map(k=>k.code).join('، '))}</td><td><button class="sec" data-act="editclient" data-id="${esc(x.c.id)}">فتح البطاقة</button></td></tr>`).join(''));}
 ACT_H.undoone=async t=>{const k=data.cases.find(x=>x.id===t.dataset.id);if(!k)return;t.disabled=true;if(await saveCase(k,cur=>{cur.status=cur.prevStatus||'متداولة';if(cur.autoEnd)cur.end='';delete cur.autoClosed;delete cur.prevStatus;delete cur.autoEnd;return cur;})){flash('أُعيدت القضية '+k.code+' إلى متداولة');setTimeout(()=>{renderQueued='force';render();},400);}else t.disabled=false;};
 
+// ===== القوائم الطويلة: عرض أول 100 صف مع زر «عرض الكل» (أسرع في الرسم) =====
+const PG_N=100,PG_ALL=new Set();
+function pgTables(root){if(!root)return;root.querySelectorAll('table').forEach((t,ix)=>{if(t.dataset.pg||t.closest('.nprint,#printArea,.phdr'))return;const tb=t.tBodies[0];if(!tb)return;const rows=[...tb.rows];if(rows.length<=PG_N+20||t.querySelector('td[rowspan],th[rowspan]'))return;
+  t.dataset.pg='1';const key=(typeof tab!=='undefined'?tab:'')+':'+ix;if(PG_ALL.has(key))return;
+  rows.slice(PG_N).forEach(r=>r.classList.add('pghid'));const b=document.createElement('button');b.type='button';b.className='sec pgmore';b.textContent='عرض الكل ('+rows.length+' صفاً) — المعروض الآن أول '+PG_N;
+  b.onclick=()=>{PG_ALL.add(key);rows.forEach(r=>r.classList.remove('pghid'));b.remove();};(t.closest('.tablewrap,.scroll')||t).after(b);});}
+(()=>{const v=document.getElementById('view');if(!v)return;new MutationObserver(()=>pgTables(v)).observe(v,{childList:true,subtree:true});})();
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2432,7 +2440,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='1628f6f767';try{document.getElementById('appVer').textContent='الإصدار: 0.0113';}catch(e){}
+APP_V='b3eba7a9b7';try{document.getElementById('appVer').textContent='الإصدار: 0.0114';}catch(e){}
 bootAuth();
 
 // تحديث تقني
