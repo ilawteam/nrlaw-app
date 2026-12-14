@@ -830,7 +830,7 @@ html:has(#welcome),html:has(#overlay.show),html:has(body.locked),html:has(#ackWr
 .witem:first-of-type{border-top:0}.witem span{grid-row:span 2;color:#2b6cb0;font-weight:600;font-size:13px}.witem small{color:#6b7a8c}
 #welcome .big{font-size:17px;padding:14px;border-radius:12px;margin-top:4px}
 
-.brandrow{display:flex;align-items:center;gap:10px}.hlogo{height:46px;width:auto}.brand{display:flex;flex-direction:column;gap:2px}.brand h1{margin:0;color:#1d1d1f}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
+.brandrow{display:flex;align-items:center;gap:12px}.hlogo{height:72px;width:auto}.brand{display:flex;flex-direction:column;gap:3px}.brand h1{margin:0;color:#1d1d1f;font-size:26px!important;font-weight:800}@media(max-width:700px){.hlogo{height:54px}.brand h1{font-size:20px!important}}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
 '''
 csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
      "connect-src 'self' https://bgzqendvisvuynbtgyuc.supabase.co wss://bgzqendvisvuynbtgyuc.supabase.co; "
