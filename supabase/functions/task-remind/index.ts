@@ -15,7 +15,7 @@ function serverKey(): string {
 }
 const ok = (b: unknown = { ok: true }) => new Response(JSON.stringify(b), { headers: { "Content-Type": "application/json" } });
 const H = 3600 * 1000;
-const ageTxt = (ms: number) => { const h = Math.floor(ms / H); return h >= 24 ? `${Math.floor(h / 24)} يوم` : h >= 1 ? `${h} ساعة` : `${Math.max(1, Math.floor(ms / 60000))} دقيقة`; };
+const ageTxt = (ms: number) => { const h = Math.floor(ms / H); return h >= 24 ? `${Math.floor(h / 24)} يوم` : h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h >= 3 ? `${h} ${h <= 10 ? "ساعات" : "ساعة"}` : `${Math.max(1, Math.floor(ms / 60000))} دقيقة`; };
 
 Deno.serve(async () => {
   try {
