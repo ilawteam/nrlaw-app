@@ -2396,7 +2396,7 @@ new MutationObserver(()=>dtScan()).observe(document.documentElement,{childList:t
 setTimeout(dtScan,0);
 
 // ===== تقسيم الإجراءات حسب المحكمة (المبنى) =====
-const COURT_BLDG_DEF={'اسرة العاصمة':'قصر العدل','اسرة الفروانية':'الفروانية'};
+const COURT_BLDG_DEF={'اسرة العاصمة':'قصر العدل','اسرة الفروانية':'الفروانية','اسرة الجهراء':'الجهراء','شئون العاصمة':'قصر العدل','شؤون العاصمة':'قصر العدل','شئون مبارك الكبير':'مبارك الكبير','شؤون مبارك الكبير':'مبارك الكبير','شئون ابو فطيره':'مبارك الكبير'};
 const courtMap=()=>Object.assign({},COURT_BLDG_DEF,((live.meta||{}).courtBldg||{}).map||{});
 const courtBldg=c=>{c=String(c||'').trim();return c?(courtMap()[c]||c):'';};
 function taskCourt(t){const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;if(k){const ds=HEAR[k.code]||[];const c=((ds[ds.length-1]||{}).info||{}).court;if(c)return c;}return t.court||'';}
@@ -2606,7 +2606,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='243c5bec83';try{document.getElementById('appVer').textContent='الإصدار: 0.0156';}catch(e){}
+APP_V='050fa61a40';try{document.getElementById('appVer').textContent='الإصدار: 0.0157';}catch(e){}
 bootAuth();
 
 // تحديث تقني
