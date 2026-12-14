@@ -2279,6 +2279,30 @@ ACT_H.codel=async t=>{const k=data.cases.find(x=>x.id===t.dataset.id);if(!k)retu
 document.addEventListener('change',e=>{const t=e.target;if(!t||t.name!=='type'||!t.form)return;const w=t.form.elements.who;if(!w||!/خبر/.test(t.value||''))return;
   const opt=[...(w.options||[])].find(o=>/محمود بركات/.test(o.value||o.textContent));if(opt)w.value=opt.value;else if(w.tagName==='INPUT')w.value='محمود بركات';},true);
 
+// ===== اختيار الموكل بالبحث: تكتب جزءاً من الاسم ثم تختار من القائمة =====
+function csEnhance(sel){if(sel.dataset.cs)return;sel.dataset.cs='1';
+  const w=document.createElement('div');w.className='cswrap';sel.parentNode.insertBefore(w,sel);w.appendChild(sel);sel.classList.add('cshid');sel.tabIndex=-1;
+  const inp=document.createElement('input');inp.type='text';inp.className='csin';inp.autocomplete='off';inp.placeholder='اكتب جزءاً من الاسم…';
+  const box=document.createElement('div');box.className='csbox';w.insertBefore(inp,sel);w.appendChild(box);
+  const cur=()=>{const o=sel.options[sel.selectedIndex];return o&&o.value?o.text:'';};
+  inp.value=cur();let hi=-1,items=[];
+  const close=()=>{box.style.display='none';hi=-1;};
+  const paint=()=>{const q=srchNorm(inp.value.trim());items=[...sel.options].filter(o=>o.value&&(!q||srchNorm(o.text).includes(q))).slice(0,60);
+    box.innerHTML='';if(!items.length){box.innerHTML='<div class="csno">لا يوجد اسم مطابق</div>';box.style.display='block';return;}
+    items.forEach((o,i)=>{const d=document.createElement('div');d.className='csit'+(i===hi?' on':'');d.textContent=o.text;d.addEventListener('mousedown',e=>{e.preventDefault();pick(o);});box.appendChild(d);});box.style.display='block';};
+  const pick=o=>{sel.value=o.value;inp.value=o.text;close();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));};
+  inp.addEventListener('focus',()=>{inp.select();hi=-1;paint();});
+  inp.addEventListener('input',()=>{hi=-1;paint();});
+  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.style.display!=='block')paint();hi=Math.max(0,Math.min(items.length-1,hi+(e.key==='ArrowDown'?1:-1)));paint();const el=box.children[hi];el&&el.scrollIntoView({block:'nearest'});}
+    else if(e.key==='Enter'){if(box.style.display==='block'){e.preventDefault();const o=items[hi>=0?hi:0];if(o)pick(o);}}
+    else if(e.key==='Escape'){inp.value=cur();close();}});
+  inp.addEventListener('blur',()=>{setTimeout(()=>{if(!inp.value.trim()&&!sel.required){sel.value='';sel.dispatchEvent(new Event('change',{bubbles:true}));}inp.value=cur();close();},120);});
+  sel.addEventListener('change',()=>{if(document.activeElement!==inp)inp.value=cur();});
+  sel.addEventListener('invalid',()=>{inp.focus();});
+}
+function csScan(root){(root||document).querySelectorAll('select[name="clientId"]:not([data-cs])').forEach(csEnhance);}
+new MutationObserver(()=>csScan()).observe(document.documentElement,{childList:true,subtree:true});
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2459,7 +2483,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='9405e86e33';try{document.getElementById('appVer').textContent='الإصدار: 0.0131';}catch(e){}
+APP_V='5828ca2f90';try{document.getElementById('appVer').textContent='الإصدار: 0.0132';}catch(e){}
 bootAuth();
 
 // تحديث تقني
