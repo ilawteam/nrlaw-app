@@ -1942,7 +1942,7 @@ ACT_H.bioreset=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent=
 
 // ===== طباعة رول الجلسات بشكل الورقة المعتمدة في المكتب =====
 // كل قضية في ثلاثة أسطر: الجلسة التالية / جلسة الرول (عريضة) / الجلسة السابقة، والجلسات مجمّعة حسب اليوم
-const OPP_ROLE=new Proxy({'طاعنة':'مطعون ضده','مطعون ضدها':'طاعن','مستشكلة':'مستشكل ضده','مستشكل ضدها':'مستشكل','مقدم ضدها':'طالب','ملتمس ضدها':'ملتمس','مدعي عليها':'مدعي','مستانف':'مستأنف ضده','جاني':'مجني عليه','شاكي':'مشكو ضده','مشكو ضده':'شاكي','مشكو في حقه':'شاكي','متظلمه':'متظلم ضده','متظلمة':'متظلم ضده','مقدم ضده':'مقدم الطلب','مقدم الطلب':'مقدم ضده','طالبة':'مطلوب ضده','طالب':'مطلوب ضده','ملتمس / ملتمسة':'ملتمس ضده','ملتمسة':'ملتمس ضده','مدعي':'مدعى عليه','مدعية':'مدعى عليه','مدعي عليه':'مدعي','مدعى عليه':'مدعي','مدعى عليها':'مدعي','مدعي عليهم':'مدعي','مستأنف':'مستأنف ضده','مستأنفة':'مستأنف ضده','مستانفة':'مستأنف ضده','مستأنف ضده':'مستأنف','مستأنف ضدها':'مستأنف','متظلم':'متظلم ضده','متظلم ضده':'متظلم','متظلم ضدها':'متظلم','معارض':'معارض ضده','معارض ضده':'معارض','مستشكل':'مستشكل ضده','مستشكل ضده':'مستشكل','ملتمس':'ملتمس ضده','ملتمس ضده':'ملتمس','طاعن':'مطعون ضده','مطعون ضده':'طاعن','متهم':'سلطة الاتهام','متهمة':'سلطة الاتهام','سلطة إتهام':'متهم','مجني عليه':'متهم','مجني عليها':'متهم'},{get:(o,k)=>typeof k==='string'?o[k.trim()]:o[k]});
+const OPP_ROLE=new Proxy({'متهم معارض':'سلطة الاتهام','متهمة معارضة':'سلطة الاتهام','متهم مستأنف':'سلطة الاتهام','متهمة مستأنفة':'سلطة الاتهام','سلطة الاتهام':'متهم','طاعنة':'مطعون ضده','مطعون ضدها':'طاعن','مستشكلة':'مستشكل ضده','مستشكل ضدها':'مستشكل','مقدم ضدها':'طالب','ملتمس ضدها':'ملتمس','مدعي عليها':'مدعي','مستانف':'مستأنف ضده','جاني':'مجني عليه','شاكي':'مشكو ضده','مشكو ضده':'شاكي','مشكو في حقه':'شاكي','متظلمه':'متظلم ضده','متظلمة':'متظلم ضده','مقدم ضده':'مقدم الطلب','مقدم الطلب':'مقدم ضده','طالبة':'مطلوب ضده','طالب':'مطلوب ضده','ملتمس / ملتمسة':'ملتمس ضده','ملتمسة':'ملتمس ضده','مدعي':'مدعى عليه','مدعية':'مدعى عليه','مدعي عليه':'مدعي','مدعى عليه':'مدعي','مدعى عليها':'مدعي','مدعي عليهم':'مدعي','مستأنف':'مستأنف ضده','مستأنفة':'مستأنف ضده','مستانفة':'مستأنف ضده','مستأنف ضده':'مستأنف','مستأنف ضدها':'مستأنف','متظلم':'متظلم ضده','متظلم ضده':'متظلم','متظلم ضدها':'متظلم','معارض':'معارض ضده','معارض ضده':'معارض','مستشكل':'مستشكل ضده','مستشكل ضده':'مستشكل','ملتمس':'ملتمس ضده','ملتمس ضده':'ملتمس','طاعن':'مطعون ضده','مطعون ضده':'طاعن','متهم':'سلطة الاتهام','متهمة':'سلطة الاتهام','سلطة إتهام':'متهم','مجني عليه':'متهم','مجني عليها':'متهم'},{get:(o,k)=>typeof k==='string'?o[k.trim()]:o[k]});
 function rollPrintHtml(list,from,to,extra){
   list=list.slice().sort((a,b)=>sesKey(a.x.s).localeCompare(sesKey(b.x.s))||((a.i.court||'')+(a.i.hall||'')).localeCompare((b.i.court||'')+(b.i.hall||'')));
   const sl=s=>s?`<td class="nw">${esc(s.who||'')}</td><td class="nw">${esc(s.type||'')}</td><td class="nw">${esc(String(s.date||'').split('-').reverse().join('-'))}</td><td class="nw">${esc(s.time||'')}</td><td>${esc(s.decision||'')}</td>`:'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
@@ -2202,12 +2202,14 @@ function npvShow(t,kind){try{const code=t.dataset.code,deg=Number(t.dataset.deg)
 
 // ===== قائمة ثابتة لصفة الموكل وصفة الخصم (مع اقتراح الصفة المقابلة تلقائياً) =====
 const ROLE_GROUPS=[['مدعي','مدعية','مدعى عليه','مدعى عليها'],['مستأنف','مستأنفة','مستأنف ضده','مستأنف ضدها'],['طاعن','طاعنة','مطعون ضده','مطعون ضدها'],['مستشكل','مستشكلة','مستشكل ضده','مستشكل ضدها'],['طالب','طالبة','مقدم ضده','مقدم ضدها'],['متظلم','متظلمة','متظلم ضده','متظلم ضدها'],['ملتمس','ملتمسة','ملتمس ضده','ملتمس ضدها']];
-const ROLE_OF={};ROLE_GROUPS.forEach((g,gi)=>g.forEach((r,ri)=>{ROLE_OF[r]={g:gi,side:ri<2?'a':'b'};}));
+const ROLE_CRIM=['متهم','متهمة','متهم معارض','متهمة معارضة','متهم مستأنف','متهمة مستأنفة','مجني عليه','مجني عليها','سلطة الاتهام'];
+const CRIM_COUNTER={'مجني عليه':'متهم','مجني عليها':'متهم','سلطة الاتهام':'متهم'};
+const ROLE_OF={};ROLE_CRIM.forEach(r=>{ROLE_OF[r]={g:'c',side:/^متهم/.test(r)?'a':'b'};});ROLE_GROUPS.forEach((g,gi)=>g.forEach((r,ri)=>{ROLE_OF[r]={g:gi,side:ri<2?'a':'b'};}));
 const roleNorm=v=>String(v||'').trim().replace(/^مدعي عليه$/,'مدعى عليه').replace(/^مدعي عليها$/,'مدعى عليها');
 function roleSel(name,val){val=String(val||'').trim();const nv=roleNorm(val);const known=!!ROLE_OF[nv];
   const og=(t,list)=>`<optgroup label="${t}">${list.map(r=>`<option${r===nv?' selected':''}>${r}</option>`).join('')}</optgroup>`;
-  return `<select name="${name}" data-role="1"><option value="">— اختر —</option>${!known&&val?`<option selected value="${esc(val)}">${esc(val)} (قيمة سابقة)</option>`:''}${og('رافع الدعوى / الطعن',ROLE_GROUPS.flatMap(g=>g.slice(0,2)))}${og('المرفوع ضده',ROLE_GROUPS.flatMap(g=>g.slice(2)))}</select>`;}
-function roleCounter(v){const o=ROLE_OF[roleNorm(v)];if(!o)return '';const g=ROLE_GROUPS[o.g];return o.side==='a'?g[2]:g[0];}
+  return `<select name="${name}" data-role="1"><option value="">— اختر —</option>${!known&&val?`<option selected value="${esc(val)}">${esc(val)} (قيمة سابقة)</option>`:''}${og('رافع الدعوى / الطعن',ROLE_GROUPS.flatMap(g=>g.slice(0,2)))}${og('المرفوع ضده',ROLE_GROUPS.flatMap(g=>g.slice(2)))}${og('الدعاوى الجزائية',ROLE_CRIM)}</select>`;}
+function roleCounter(v){v=roleNorm(v);const o=ROLE_OF[v];if(!o)return '';if(o.g==='c')return /^متهم/.test(v)?'سلطة الاتهام':CRIM_COUNTER[v]||'';const g=ROLE_GROUPS[o.g];return o.side==='a'?g[2]:g[0];}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.role!=='1'||!t.form)return;const f=t.form;
   const pairs={d_clientRole:'d_oppRole',d_oppRole:'d_clientRole'};const other=f.elements[pairs[t.name]];if(!other)return;
   const me=ROLE_OF[roleNorm(t.value)],cur=ROLE_OF[roleNorm(other.value)];if(!me)return;
@@ -2395,7 +2397,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='3d10bb3b4e';try{document.getElementById('appVer').textContent='الإصدار: 0.0102';}catch(e){}
+APP_V='e452f418a0';try{document.getElementById('appVer').textContent='الإصدار: 0.0103';}catch(e){}
 bootAuth();
 
 // تحديث تقني
