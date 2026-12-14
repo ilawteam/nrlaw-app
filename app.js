@@ -2213,9 +2213,9 @@ function roleCounter(v){v=roleNorm(v);const o=ROLE_OF[v];if(!o)return '';if(o.g=
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset||t.dataset.role!=='1'||!t.form)return;const f=t.form;
   const pairs={d_clientRole:'d_oppRole',d_oppRole:'d_clientRole'};const other=f.elements[pairs[t.name]];if(!other)return;
   const me=ROLE_OF[roleNorm(t.value)],cur=ROLE_OF[roleNorm(other.value)];if(!me)return;
-  if(cur&&cur.g===me.g&&cur.side!==me.side)return; // المقابل صحيح أصلاً
+  if(cur&&cur.g===me.g&&cur.side!==me.side){const oe=f.elements.d_oppRole;if(oe&&f.elements.role&&!f.elements.role.value&&oe.value)f.elements.role.value=oe.value;return;} // المقابل صحيح أصلاً
   const want=roleCounter(t.value);if(want){other.value=want;}
-  if(t.name==='d_oppRole'&&f.elements.role&&!f.elements.role.value)f.elements.role.value=t.value;},true);
+  const oppEl=f.elements.d_oppRole;if(oppEl&&f.elements.role&&!f.elements.role.value&&oppEl.value)f.elements.role.value=oppEl.value;},true);
 
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
@@ -2397,7 +2397,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='e452f418a0';try{document.getElementById('appVer').textContent='الإصدار: 0.0103';}catch(e){}
+APP_V='7d4f3acd64';try{document.getElementById('appVer').textContent='الإصدار: 0.0104';}catch(e){}
 bootAuth();
 
 // تحديث تقني
