@@ -218,7 +218,7 @@ async function doUnlock(){
 let appStarted=false;
 function finishLogin(){
   LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');if(g){g.style.display='none';g.innerHTML='';}document.body.classList.remove('locked');
-  if(!appStarted){appStarted=true;authResolve();setTimeout(checkUpdate,4000);try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}
+  if(!appStarted){try{document.querySelectorAll('input[type=password]').forEach(x=>{x.value='';});}catch(e){}appStarted=true;authResolve();setTimeout(checkUpdate,4000);try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}
 }
 function lockNow(reason){if(LOCK.locked||!appStarted)return;try{stashDraft();document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
   if(lsGet(LS_CRED)){AUTH.access='';AUTH.exp=0;showGate('unlock',reason||'');}else{showGate('login',reason||'انتهت مدة الجلسة، سجّل الدخول من جديد');AUTH.access='';AUTH.refresh='';}}
@@ -2379,5 +2379,5 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='8470612788';try{document.getElementById('appVer').textContent='الإصدار: 0.0098';}catch(e){}
+APP_V='8469ef9ff2';try{document.getElementById('appVer').textContent='الإصدار: 0.0099';}catch(e){}
 bootAuth();
