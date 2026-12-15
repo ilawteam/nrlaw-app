@@ -926,7 +926,7 @@ function taskCaseNo(k){if(!k)return '<span class="muted">—</span>';const ds=HE
 const taskReps=t=>Array.isArray(t.reports)?t.reports:[];
 const canRep=t=>canWrite&&db&&(isAdmin||t.staffId===myStaffId());
 function taskRepCell(t){const r=taskReps(t);const last=r[r.length-1];
-  return `<button class="sec trbtn" data-act="taskrep" data-id="${esc(t.id)}">${canRep(t)?'+ إفادة':'عرض'}</button> `+(last?`<span class="trtxt" title="${esc(last.text)} — ${esc(byName(last.by)||'')} ${esc(fmtAt(last.at))}">${esc(last.text)}</span>${r.length>1?` <small class="muted">(${r.length})</small>`:''}`:'<span class="muted">لا توجد</span>');}
+  return `<button class="sec trbtn" data-act="taskrep" data-id="${esc(t.id)}">${canRep(t)?'+ إفادة':'عرض'}</button><div class="trline">`+(last?`<span class="trtxt" title="${esc(last.text)} — ${esc(byName(last.by)||'')} ${esc(fmtAt(last.at))}">${esc(last.text)}</span>${r.length>1?` <small class="muted">(${r.length})</small>`:''}`:'<span class="muted">لا توجد</span>')+'</div>';}
 ACT_H.taskrep=b=>{const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;const r=taskReps(t);const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
   $('#panel').innerHTML=`<div class="toolbar"><h2>إفادة الإجراء</h2><button class="sec" data-act="close">إغلاق</button></div>
   <div class="trhead"><b>${esc(t.title||'')}</b><br><small class="muted">أوكل إلى ${esc(staffName(t.staffId))}${k?' — القضية '+esc(k.code):''}</small></div>
@@ -2808,7 +2808,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='795f530ec9';try{document.getElementById('appVer').textContent='الإصدار: 0.0199';}catch(e){}
+APP_V='632b8b762b';try{document.getElementById('appVer').textContent='الإصدار: 0.0200';}catch(e){}
 bootAuth();
 
 // تحديث تقني
