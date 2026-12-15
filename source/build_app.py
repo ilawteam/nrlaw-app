@@ -1164,57 +1164,6 @@ for _a,_b in [("if(e.target.dataset&&e.target.dataset.actChange==='taskstatus'){
     assert appjs.count(_a)==1,_a[:70]
     appjs=appjs.replace(_a,_b)
 
-# «قضايا تحتاج قراراً»: قضايا متداولة ليس لها جلسة قادمة، مقسّمة حسب ما تحتاجه
-_DECIDE_FN=r'''// قضايا تحتاج قراراً: متداولة وليس لها جلسة قادمة (قراءة فقط)
-const DEC_GL={judged:'صدر حكم',reserved:'محجوزة للحكم',other:'قرار آخر',nos:'بلا جلسات'};
-function decideData(){
-  const t0=today(), out=[];
-  const JW=/حكمت|رفض|قبول|انتهاء|إلزام|الزام|الطلبات|قطعي|حُكم فيها|حكم فيها|إعفاء|اعفاء|اعتبار|جواز|كأن لم تكن|كان لم تكن/;
-  const junk=v=>{const s=(((v&&v.result)||'')+' '+((v&&v.text)||'')).trim();return /^تابع/.test(s)?'follow':/الجلس[ـ]*ات\s+تاريخ الجلسة/.test(s)?'lms':'';};
-  data.cases.filter(k=>k.status==='متداولة').forEach(k=>{
-    const degs=(HEAR[k.code]||[]).filter(d=>d&&d.info);
-    let s=null,d=null,fut=false;
-    degs.forEach(g=>(g.sessions||[]).forEach(z=>{if(!z||!z.date)return;if(z.date>=t0)fut=true;if(!s||z.date>s.date||(z.date===s.date&&g.deg>d.deg)){s=z;d=g;}}));
-    if(fut)return;
-    const v=d&&d.verdict, vj=v?junk(v):'';
-    const vreal=v&&!vj&&(String(v.result||'').trim()||String(v.text||'').trim());
-    const dec=String((s&&s.decision)||'').trim();
-    const g=!s?'nos':(vreal||(JW.test(dec)&&!/^مد أجل/.test(dec)))?'judged':/حكم/.test(dec)?'reserved':'other';
-    const days=s?Math.round((Date.parse(t0)-Date.parse(s.date))/86400000):null;
-    out.push({k,d,s,v,vj,g,days});
-  });
-  // قضايا قد تكون مكررة: نفس الموكل ونفس المحكمة ونفس رقم القضية
-  const seen={};
-  out.forEach(x=>{if(!x.d)return;const n=String(x.d.info.no||'').match(/\d+/g)||[];const num=n.filter(t=>!/^(19|20)\d\d$/.test(t))[0];if(!num)return;const key=x.k.clientId+'|'+(x.d.info.court||'')+'|'+num;(seen[key]=seen[key]||[]).push(x);});
-  Object.values(seen).forEach(a=>{if(a.length>1)a.forEach(x=>{x.dup=a.filter(y=>y!==x).map(y=>y.k.fileNo||y.k.code).join('، ');});});
-  const ord={judged:0,reserved:1,other:2,nos:3};
-  out.sort((a,b)=>ord[a.g]-ord[b.g]||((b.s&&b.s.date)||'').localeCompare((a.s&&a.s.date)||''));
-  return out;
-}
-function decideList(DEC,seg){
-  const G=[['all','الكل'],['judged','صدر حكم'],['reserved','محجوزة للحكم'],['other','قرار آخر'],['nos','بلا جلسات']];
-  const cnt=g=>g==='all'?DEC.length:DEC.filter(x=>x.g===g).length;
-  const L=DEC.filter(x=>homeDecide==='all'||x.g===homeDecide);
-  const item=x=>`<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k)}</b> <span class="tag">${DEC_GL[x.g]}</span><span class="subj">${esc(x.k.subject)}</span><small>الخصم: ${esc(x.k.opponent||'—')} — ملف ${esc(x.k.fileNo||'—')}${x.d?' — '+esc(x.d.info.level||'')+' — '+esc(x.d.info.court||''):''}</small>${x.s?`<br><small class="muted">آخر قرار: ${esc(String(x.s.decision||'—').slice(0,120))}</small>`:''}${x.v&&!x.vj&&(x.v.result||x.v.text)?`<br><small>الحكم: ${esc((String(x.v.result||'')+' '+String(x.v.text||'')).trim().slice(0,120))}</small>`:''}${x.vj?`<br><small class="overdue">خانة الحكم فيها ${x.vj==='follow'?'ملاحظة متابعة':'نص منسوخ من صفحة النظام'} وليست حكماً</small>`:''}${x.dup?`<br><small class="overdue">قد تكون مكررة مع ملف ${esc(x.dup)}</small>`:''}</div><div style="text-align:left">${x.s?`<button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>آخر جلسة ${esc(x.s.date)}</small><br><small class="muted">منذ ${x.days} يوم</small>`:`<button class="sec" data-act="opencase" data-id="${esc(x.k.id)}">${esc(x.k.code)}</button><br><small>${esc(x.k.start||'')}</small>`}</div></div>`;
-  return `<div class="muted" style="margin:2px 0 6px">قضايا متداولة ليس لها جلسة قادمة. افتح القضية لتسجيل الحكم أو الطعن أو جلسة جديدة، أو لإنهائها.</div>`+seg('decide',homeDecide,G.map(([v,l])=>[v,l+' ('+cnt(v)+')']))+(L.map(item).join('')||'<div class="empty">لا توجد سجلات</div>');
-}
-function homeView(){'''
-for _a,_b in [
-  ("let homeDay='today', homeFollow='unrolled', homeTasks='open';","let homeDay='today', homeFollow='unrolled', homeTasks='open', homeDecide='all';"),
-  ("function homeView(){",_DECIDE_FN),
-  ("  const H=homeData(); const t0=today();\n","  const H=homeData(); const t0=today(); const DEC=decideData();\n"),
-  ("'f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ',","'f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','f-decide':'قضايا متداولة ليس لها جلسة قادمة: صدر فيها حكم، أو محجوزة للحكم، أو بلا جلسات — قرّر الإقفال أو الطعن أو الجلسة التالية',"),
-  ("    ${kpi('',H.noDeg.length,'قضايا بدون درجات تقاضٍ','f-nodeg')}\n","    ${kpi('',H.noDeg.length,'قضايا بدون درجات تقاضٍ','f-nodeg')}\n    ${kpi('blue',DEC.length,'قضايا تحتاج قراراً','f-decide')}\n"),
-  ("['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}","['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')'],['decide','تحتاج قراراً ('+DEC.length+')']])}"),
-  ("['open','غير منجزة'],['late','متأخرة']])}<div class=\"scroll\">${taskList}</div></div>`;","['open','غير منجزة'],['late','متأخرة']])}<div class=\"scroll\">${taskList}</div></div>`;"),
-  ("if(k==='tasks')homeTasks=v;","if(k==='tasks')homeTasks=v;if(k==='decide')homeDecide=v;"),
-]:
-    assert appjs.count(_a)==1,_a[:70]
-    appjs=appjs.replace(_a,_b)
-# قائمة «تحتاج قراراً» تُبنى بعد تعريف seg
-_a="  const seg=(name,cur,opts)=>`<div class=\"seg\">${opts.map(([v,l])=>`<button class=\"${cur===v?'on':''}\" data-act=\"seg\" data-k=\"${name}\" data-v=\"${v}\">${l}</button>`).join('')}</div>`;\n"
-assert appjs.count(_a)==1
-appjs=appjs.replace(_a,_a+"  if(homeFollow==='decide') follow=decideList(DEC,seg);\n")
 
 # ===== تحسينات الاستخدام اليومي (8 بنود) =====
 _DAILY_HELPERS = r'''
@@ -1345,8 +1294,6 @@ _DAILY_PATCHES = [
     </div>${ro()?'':'<div style="margin-top:10px"><button class="primary" type="submit">حفظ بيانات القضية</button></div>'}'''),
  (r'''role:v.role,notes:v.notes},meta)){flash('تم الحفظ');''', r'''role:v.role,notes:v.notes,follow:(v.follow||'').trim()},meta)){flash('تم الحفظ');'''),
  (r'''const F_AR={name:'الاسم',''', r'''const F_AR={follow:'ملاحظة متابعة',name:'الاسم','''),
- (r'''<span class="subj">${esc(x.k.subject)}</span><small>الخصم: ${esc(x.k.opponent||'—')} — ملف ${esc(x.k.fileNo||'—')}''',
-  r'''<span class="subj">${esc(x.k.subject)}</span>${x.k.follow?`<small>🔔 متابعة: ${esc(x.k.follow)}</small><br>`:''}<small>الخصم: ${esc(x.k.opponent||'—')} — ملف ${esc(x.k.fileNo||'—')}'''),
  # 7) duplicate number warning
  (r'''FORM_H.deg=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.n);''',
   r'''FORM_H.deg=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.n);{const k0=caseOfCode(code);if(k0&&!dupOk(k0.clientId,v.d_court,v.d_no,code,n))return;}'''),
