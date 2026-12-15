@@ -175,7 +175,7 @@ ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
 '''
 MC_JS=r"""
-function mcTables(root){if(!root)return;root.querySelectorAll('table').forEach(t=>{if(t.closest('.nprint,.rtab,.phdr,#printArea'))return;const thead=t.tHead;if(!thead)return;const rows=[...thead.rows];const lab=rows.find(r=>!r.querySelector('input,select'))||rows[0];if(!lab)return;const heads=[...lab.cells].map(c=>c.textContent.trim());if(heads.length<3)return;t.classList.add('mc');rows.forEach(r=>{const f=!!r.querySelector('input,select');r.classList.toggle('mfilter',f);r.classList.toggle('mhead',!f);if(f)[...r.cells].forEach((c,i)=>{c.dataset.label=heads[i]||'';if(!c.querySelector('input,select'))c.classList.add('mempty');});});[...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{let i=0;[...r.cells].forEach(c=>{const sp=c.colSpan||1;if(!c.hasAttribute('data-label'))c.dataset.label=sp>1?'':(heads[i]||'');if(!c.textContent.trim()&&!c.querySelector('button,a,img,input'))c.classList.add('mempty');i+=sp;});}));});}
+function mcTables(root){if(!root)return;root.querySelectorAll('table').forEach(t=>{if(t.closest('.nprint,.rtab,.phdr,#printArea'))return;const thead=t.tHead;if(!thead)return;const rows=[...thead.rows];const lab=rows.find(r=>!r.querySelector('input,select'))||rows[0];if(!lab)return;const ht=c=>[...c.childNodes].map(n=>n.nodeName==='BR'?' ':n.textContent).join('').replace(/\s+/g,' ').trim();const heads=[...lab.cells].map(ht);if(heads.length<3)return;t.classList.add('mc');rows.forEach(r=>{const f=!!r.querySelector('input,select');r.classList.toggle('mfilter',f);r.classList.toggle('mhead',!f);if(f)[...r.cells].forEach((c,i)=>{c.dataset.label=heads[i]||'';if(!c.querySelector('input,select'))c.classList.add('mempty');});});[...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{let i=0;[...r.cells].forEach(c=>{const sp=c.colSpan||1;if(!c.hasAttribute('data-label'))c.dataset.label=sp>1?'':(heads[i]||'');if(!c.textContent.trim()&&!c.querySelector('button,a,img,input'))c.classList.add('mempty');i+=sp;});}));});}
 ['view','panel'].forEach(id=>{const el=document.getElementById(id);if(el){mcTables(el);let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;mcTables(el);});}).observe(el,{childList:true,subtree:true});}});
 """
 MC_CSS=r"""
@@ -1496,6 +1496,24 @@ _NOX=('<style id="noOverflow">@media screen and (max-width:820px){'
  '}</style>')
 assert html.count('</head>')==1
 html=html.replace('</head>',_NOX+'</head>')
+# --- Phone review: card values use the full width, reports picker compact, pages open at the top
+_PR=('<style id="phoneReview">@media screen and (max-width:700px){'
+ 'table.mc td{max-width:none!important}'
+ 'table.mc td .tack,table.mc td .trtxt,table.mc td select,table.mc td.ccno,table.mc td .ccno{max-width:100%!important}'
+ '.cols:has(button[data-act="reptab"]){grid-template-columns:1fr!important}'
+ 'button[data-act="reptab"]{display:inline-block!important;width:calc(50% - 4px)!important;margin:0 0 6px!important;vertical-align:top;padding:8px 6px!important;min-height:44px}'
+ 'button[data-act="reptab"]:nth-child(odd){margin-inline-end:8px!important}'
+ 'button[data-act="reptab"] b{font-size:13.5px!important}'
+ 'button[data-act="reptab"] span{display:none!important}'
+ '}</style>')
+assert html.count('</head>')==1
+html=html.replace('</head>',_PR+'</head>')
+_tabOld="if(t.dataset.tab){tab=t.dataset.tab;if(tab==='cases')caseClient='';renderQueued='force';render();return;}"
+assert appjs.count(_tabOld)==1
+appjs=appjs.replace(_tabOld,"if(t.dataset.tab){tab=t.dataset.tab;if(tab==='cases')caseClient='';renderQueued='force';render();try{window.scrollTo(0,0);}catch(e){}return;}")
+_repOld="ACT_H.reptab=t=>{repTab=t.dataset.v;renderQueued='force';render();};"
+assert appjs.count(_repOld)==1
+appjs=appjs.replace(_repOld,"ACT_H.reptab=t=>{repTab=t.dataset.v;renderQueued='force';render();if(window.matchMedia&&matchMedia('(max-width:700px)').matches)setTimeout(()=>{const b=document.querySelector('[data-act=\"reptab\"]');const c=b&&b.closest('.card');const n=c&&c.nextElementSibling;if(n)window.scrollTo(0,Math.max(0,n.getBoundingClientRect().top+window.scrollY-70));},120);};")
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
