@@ -30,8 +30,8 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 -- المستخدم الذي أُنشئ قبل تشغيل هذا الملف
-insert into public.profiles(id,email,name,role)
-  select id,email,split_part(email,'@',1),'owner' from auth.users
+insert into public.profiles(id,email,name,role,active)
+  select id,email,split_part(email,'@',1),'owner',true from auth.users
   where not exists (select 1 from public.profiles) order by created_at limit 1
 on conflict (id) do nothing;
 insert into public.profiles(id,email,name,role,active)
