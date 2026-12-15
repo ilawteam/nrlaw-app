@@ -875,28 +875,28 @@ function taskRowHtml(t,inCase,num){
   const t0=today(); const st=taskStatus(t); const late=st!=='منجز'&&(t.due||t.end)&&(t.due||t.end)<t0;
   const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
   const who=[(t.cby||t.by)?('أضافه: '+(byName(t.cby||t.by)||'مستخدم')):'',(t.cat||t.at)?fmtAt(t.cat||t.at):''].filter(Boolean).join(' — ');
-  return `<tr><td class="tno"><span class="tnum">${num||''}</span>${ro()?'':` <button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td class="tcl">${(k||t.clientId)?(()=>{const ds=k?(HEAR[k.code]||[]):[];const i=(ds[ds.length-1]||{}).info||{};const orole=k?(i.oppRole||k.role||''):'';const crole=k?(i.clientRole||OPP_ROLE[orole]||''):'';return `<div>${esc(clientName(t.clientId||(k&&k.clientId)))}${crole?` <span class="trole">(${esc(crole)})</span>`:''}</div>${k&&k.opponent?`<div class="muted">ضد / ${esc(k.opponent)}${orole?` <span class="trole">(${esc(orole)})</span>`:''}</div>`:''}`;})():'<span class="muted">—</span>'}</td><td class="ttl">${esc(t.title)}</td><td>${taskCaseNo(k)}</td><td class="tstaff">${esc(staffName(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td class="tst">${ro()?`<span class="tag">${esc(st)}</span>`:`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`}${(()=>{try{const x=tackState(t);return x?' '+x:'';}catch(e){return '';}})()}</td><td class="trep">${taskRepCell(t)}</td><td class="muted tby" title="${esc(who)}">${esc(byName(t.cby||t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
+  return `<tr><td class="tno"><span class="tnum">${num||''}</span>${ro()?'':` <button class="sec" data-act="edittask" data-id="${esc(t.id)}">✎</button>`}</td><td class="tcl">${(k||t.clientId)?(()=>{const ds=k?(HEAR[k.code]||[]):[];const i=(ds[ds.length-1]||{}).info||{};const orole=k?(i.oppRole||k.role||''):'';const crole=k?(i.clientRole||OPP_ROLE[orole]||''):'';return `<div>${esc(clientName(t.clientId||(k&&k.clientId)))}${crole?` <span class="trole">(${esc(crole)})</span>`:''}</div>${k&&k.opponent?`<div class="muted">ضد / ${esc(k.opponent)}${orole?` <span class="trole">(${esc(orole)})</span>`:''}</div>`:''}`;})():'<span class="muted">—</span>'}</td><td class="ttl">${esc(t.title)}</td><td>${taskCaseNo(k)}</td><td class="tstaff">${esc(staffName(t.staffId))}</td><td>${esc(t.start||'')}</td><td class="${late?'overdue':''}">${esc(t.due||t.end||'')}</td><td>${esc(t.priority||'')}</td><td class="tst">${ro()?`<span class="tag">${esc(st)}</span>`:(taskStCell(t)||`<select data-act-change="taskstatus" data-id="${esc(t.id)}" style="padding:4px 6px;font-size:13px">${optList(TASK_STATUS,st)}</select>`)}${(()=>{try{const x=tackState(t);return x?' '+x:'';}catch(e){return '';}})()}</td><td class="trep">${taskRepCell(t)}</td><td class="muted tby" title="${esc(who)}">${esc(byName(t.cby||t.by))}</td><td>${delBtn('tasks',t.id)}</td></tr>`;
 }
 function taskTableHead(inCase,rows){
   const fi=k=>`<input class="tkf" data-k="${k}" value="${esc(taskFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
-  const filterRow=inCase?'':`<tr><th></th><th></th><th>${fi('title')}</th><th><select class="tkf" data-k="court" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${[...allBldgs(),TASK_NOCOURT].map(b=>`<option${taskFilter.court===b?' selected':''}>${esc(b)}</option>`).join('')}</select></th><th><select class="tkf" data-k="staff" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${data.staff.map(s=>`<option value="${esc(s.id)}"${taskFilter.staff===s.id?' selected':''}>${esc(staffFull(s))}</option>`).join('')}</select></th><th><input class="tkf" data-k="start" type="date" value="${esc(taskFilter.start)}" style="width:100%;padding:5px;font-size:12px"></th><th><input class="tkf" data-k="end" type="date" value="${esc(taskFilter.end)}" style="width:100%;padding:5px;font-size:12px"></th><th><select class="tkf" data-k="pri" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_PRI,taskFilter.pri)}</select></th><th><select class="tkf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_STATUS,taskFilter.status)}</select></th><th></th><th></th><th></th></tr>`;
+  const filterRow=inCase?'':`<tr><th></th><th></th><th>${fi('title')}</th><th><select class="tkf" data-k="court" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${[...allBldgs(),TASK_NOCOURT].map(b=>`<option${taskFilter.court===b?' selected':''}>${esc(b)}</option>`).join('')}</select></th><th><select class="tkf" data-k="staff" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${data.staff.map(s=>`<option value="${esc(s.id)}"${taskFilter.staff===s.id?' selected':''}>${esc(staffFull(s))}</option>`).join('')}</select></th><th><input class="tkf" data-k="start" type="date" value="${esc(taskFilter.start)}" style="width:100%;padding:5px;font-size:12px"></th><th><input class="tkf" data-k="end" type="date" value="${esc(taskFilter.end)}" style="width:100%;padding:5px;font-size:12px"></th><th><select class="tkf" data-k="pri" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_PRI,taskFilter.pri)}</select></th><th><select class="tkf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(TASK_ACTIVE_ST,taskFilter.status)}</select></th><th></th><th></th><th></th></tr>`;
   return `<div class="tablewrap"><table class="ttab"><thead><tr><th>م</th><th>الموكل / الخصم</th><th>الإجراء</th><th>رقم القضية / الآلي<br>المحكمة / الدائرة</th><th>أوكل إلى</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>الأهمية</th><th>الحالة</th><th>الإفادة</th><th>إضافات</th><th></th></tr>${filterRow}</thead><tbody id="${inCase?'caseTaskBody':'taskBody'}">${rows||empty(12)}</tbody></table></div>`;
 }
 function taskRows(){
   const f=taskFilter,low=x=>srchNorm(x);
-  const list=filt(data.tasks).filter(t=>(!f.title||low(t.title).includes(low(f.title)))&&(!f.staff||t.staffId===f.staff)&&(!f.start||(t.start||'')>=f.start)&&(!f.end||(t.due||t.end||'')<=f.end)&&(!f.pri||t.priority===f.pri)&&(!f.status||taskStatus(t)===f.status)).sort((a,b)=>(b.start||b.at||'').localeCompare(a.start||a.at||''));
+  const list=filt(data.tasks).filter(t=>(!f.title||low(t.title).includes(low(f.title)))&&(!f.staff||t.staffId===f.staff)&&(!f.start||(t.start||'')>=f.start)&&(!f.end||(t.due||t.end||'')<=f.end)&&(!f.pri||t.priority===f.pri)&&!isDoneT(t)&&(!f.status||(f.status==='بانتظار الاعتماد'?isPendingT(t):(taskStatus(t)===f.status&&!isPendingT(t))))).sort((a,b)=>(b.start||b.at||'').localeCompare(a.start||a.at||''));
   return taskRenderList(list.filter(t=>!f.court||taskGroup(t)===f.court))||empty(12);
 }
 function tasksView(){
   const open=data.tasks.filter(t=>taskStatus(t)!=='منجز').length;
   return `<div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>${ro()?'':'<button class="primary" data-act="newtask">+ إضافة إجراء</button>'}<span>${taskToolBtns()}</span></div>
   ${taskTableHead(false,taskRows())}
-  <div class="muted" style="margin-top:8px">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open}</div></div>`;
+  <div class="muted" style="margin-top:8px">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open} — بانتظار الاعتماد: ${data.tasks.filter(isPendingT).length}</div></div>${doneSection()}`;
 }
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('tkf')||e.target.tagName==='SELECT')return;taskFilter[e.target.dataset.k]=e.target.value;const b=$('#taskBody');if(b)b.innerHTML=taskRows();});
 document.addEventListener('change',e=>{
   if(e.target.classList&&e.target.classList.contains('tkf')){taskFilter[e.target.dataset.k]=e.target.value;const b=$('#taskBody');if(b)b.innerHTML=taskRows();return;}
-  if(e.target.dataset&&e.target.dataset.actChange==='taskstatus'){const x=data.tasks.find(t=>t.id===e.target.dataset.id);if(!x)return;const st=e.target.value;write('tasks',x.id,Object.assign({},x,{status:st,doneAt:st==='منجز'?kwNow():'',editedBy:myId||'',editedAt:kwNow()})).then(ok=>{if(ok)flash('تم تحديث الحالة');});}
+  if(e.target.dataset&&e.target.dataset.actChange==='taskstatus'){const x=data.tasks.find(t=>t.id===e.target.dataset.id);if(!x)return;const st=e.target.value;if(st==='منجز'){e.target.value=taskStatus(x);ACT_H.taskdone({dataset:{id:x.id}});return;}write('tasks',x.id,Object.assign({},x,{status:st,doneAt:st==='منجز'?kwNow():'',editedBy:myId||'',editedAt:kwNow()})).then(ok=>{if(ok)flash('تم تحديث الحالة');});}
 });
 function taskForm(t,caseId){
   const k=caseId?data.cases.find(x=>x.id===caseId):(t.caseId?data.cases.find(x=>x.id===t.caseId):null);
@@ -908,7 +908,7 @@ function taskForm(t,caseId){
    <label>تاريخ البدء<input name="start" type="date" value="${esc(t.start||today())}"></label>
    <label>تاريخ الانتهاء<input name="due" type="date" value="${esc(t.due||t.end||'')}"></label>
    <label>أهمية الإجراء<select name="priority">${optList(TASK_PRI,t.priority||'مهم')}</select></label>
-   <label>الحالة<select name="status">${optList(TASK_STATUS,taskStatus(t))}</select></label>
+   <label>الحالة<select name="status">${optList(TASK_STATUS.filter(x=>x!=='منجز'||taskStatus(t)==='منجز'),taskStatus(t))}</select></label>
    ${k?'':`<label>الموكل<select name="clientId"><option value="">—</option>${data.clients.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('')}</select></label><label>رقم القضية / الرقم الآلي<select name="caseSel">${taskCaseOpts(cid,t.caseId||'')}</select></label><label>المحكمة (إن لم يرتبط بقضية)<select name="court"><option value="">—</option>${allCourts().map(c=>`<option${t.court===c?' selected':''}>${esc(c)}</option>`).join('')}</select></label>`}
   </div><div style="margin-top:12px"><button class="primary" type="submit">حفظ</button></div></form>`;
   $('#overlay').classList.add('show');
@@ -2494,6 +2494,64 @@ setTimeout(()=>{let t=null;const run=()=>{clearTimeout(t);t=setTimeout(()=>{try{
   ['view','panel'].forEach(id=>{const el=document.getElementById(id);if(el)new MutationObserver(run).observe(el,{childList:true,subtree:true});});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(run);run();},0);
 
+// ===== إنجاز الإجراءات: طلب إنجاز من الموظف ← اعتماد المالك أو المدير، وقسم «الإجراءات المنجزة» للعرض فقط =====
+const isPendingT=t=>!!t&&taskStatus(t)==='منجز'&&!!t.pendingApproval;
+const isDoneT=t=>!!t&&taskStatus(t)==='منجز'&&!t.pendingApproval;
+const TASK_ACTIVE_ST=['لم يبدأ','جاري العمل','متوقف','بانتظار الاعتماد'];
+const canReqDone=t=>canWrite&&db&&(isAdmin||t.staffId===myStaffId());
+let doneOpen=false;const doneFilter={q:'',staff:'',from:'',to:''};
+function taskStCell(t){const st=taskStatus(t);
+  if(isPendingT(t))return `<span class="bd2 y">⏳ بانتظار اعتماد الإنجاز</span><div class="s2">طلبه ${esc(byName(t.doneReqBy)||'')} ${esc(fmtAt(t.doneReqAt||''))}</div>${isAdmin?`<div class="dbtns"><button class="primary" data-act="doneok" data-id="${esc(t.id)}">✓ موافق</button><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div>`:''}`;
+  if(isDoneT(t))return `<span class="bd2 g">✓ منجز</span>${isAdmin?`<div class="dbtns"><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div>`:''}`;
+  return null;}
+ACT_H.taskdone=b=>{const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;
+  if(!canReqDone(t)){flash('إنجاز الإجراء للموظف الموكل إليه أو للمالك والمدير',true);renderQueued='force';render();return;}
+  const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
+  $('#panel').innerHTML=`<div class="toolbar"><h2>تأكيد إنجاز الإجراء</h2><button class="sec" data-act="close">إغلاق</button></div>
+  <div class="trhead"><b>${esc(t.title||'')}</b><br><small class="muted">أوكل إلى ${esc(staffName(t.staffId))}${k?' — القضية '+esc(k.code)+' — '+esc(caseClientName(k)):''}</small></div>
+  <form data-form="taskdone" data-id="${esc(t.id)}"><label class="wide">إفادة الإنجاز * <span class="muted">(ما الذي تم؟)</span><textarea name="note" rows="4" required placeholder="مثال: تم استلام الحكم وتسليمه للأستاذة"></textarea></label>
+  <p class="muted" style="margin:8px 0">${isAdmin?'بصفتك مالكاً أو مديراً يُعتمد الإنجاز مباشرة.':'سيُرسل طلب الإنجاز للمالك والمدير للموافقة عليه، ويظهر الإجراء «بانتظار اعتماد الإنجاز» حتى يوافقا.'}</p>
+  <button class="primary" type="submit">${isAdmin?'إنجاز واعتماد':'إرسال طلب الإنجاز'}</button></form>`;
+  $('#overlay').classList.add('show');};
+FORM_H.taskdone=async(f,v)=>{const id=f.dataset.id;const cur=live.tasks[id];if(!cur)return;const note=String(v.note||'').trim();if(!note){flash('اكتب إفادة الإنجاز',true);return;}
+  const n=kwNow();const reps=[...(Array.isArray(cur.reports)?cur.reports:[]),{at:n,by:myId||'',text:'إفادة الإنجاز: '+note}];
+  const obj=Object.assign({},cur,{status:'منجز',doneNote:note,doneReqAt:n,doneReqBy:myId||'',reports:reps,lastRep:('إفادة الإنجاز: '+note).slice(0,200),editedBy:myId||'',editedAt:n});
+  if(isAdmin)Object.assign(obj,{pendingApproval:false,doneAt:n,approvedBy:myId||'',approvedAt:n});else Object.assign(obj,{pendingApproval:true,doneAt:''});
+  if(!(await write('tasks',id,obj)))return;flash(isAdmin?'تم إنجاز الإجراء واعتماده':'أُرسل طلب الإنجاز للاعتماد');$('#overlay').classList.remove('show');renderQueued='force';render();};
+ACT_H.doneok=async b=>{if(!isAdmin)return;const cur=live.tasks[b.dataset.id];if(!cur)return;const n=kwNow();
+  if(await write('tasks',cur.id,Object.assign({},cur,{status:'منجز',pendingApproval:false,doneAt:n,approvedBy:myId||'',approvedAt:n}))){flash('تم اعتماد الإنجاز');renderQueued='force';render();}};
+ACT_H.taskreturn=b=>{if(!isAdmin)return;const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;
+  $('#panel').innerHTML=`<div class="toolbar"><h2>إرجاع الإجراء إلى الجارية</h2><button class="sec" data-act="close">إغلاق</button></div>
+  <div class="trhead"><b>${esc(t.title||'')}</b><br><small class="muted">أوكل إلى ${esc(staffName(t.staffId))}${t.doneNote?' — إفادة الإنجاز: '+esc(t.doneNote):''}</small></div>
+  <form data-form="taskreturn" data-id="${esc(t.id)}"><label class="wide">سبب الإرجاع *<textarea name="reason" rows="3" required placeholder="مثال: لم يُستلم الحكم فعلاً"></textarea></label><div style="margin-top:10px"><button class="primary" type="submit">إرجاع الإجراء</button></div></form>`;
+  $('#overlay').classList.add('show');};
+FORM_H.taskreturn=async(f,v)=>{if(!isAdmin)return;const id=f.dataset.id;const cur=live.tasks[id];if(!cur)return;const r=String(v.reason||'').trim();if(!r)return;const n=kwNow();
+  const reps=[...(Array.isArray(cur.reports)?cur.reports:[]),{at:n,by:myId||'',text:'أُعيد الإجراء: '+r}];
+  const obj=Object.assign({},cur,{status:'جاري العمل',pendingApproval:false,doneAt:'',approvedBy:'',approvedAt:'',returnedAt:n,returnedBy:myId||'',reports:reps,lastRep:('أُعيد الإجراء: '+r).slice(0,200),assignAt:n});
+  if(!(await write('tasks',id,obj)))return;flash('أُعيد الإجراء إلى الجارية');$('#overlay').classList.remove('show');renderQueued='force';render();};
+ACT_H.taskview=b=>{const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;const r=Array.isArray(t.reports)?t.reports:[];
+  const row=(l,v)=>v?`<div><span class="muted">${l}: </span><b>${v}</b></div>`:'';
+  $('#panel').innerHTML=`<div class="toolbar"><h2>إجراء منجز — ${esc(t.title||'')}</h2><button class="sec" data-act="close">إغلاق</button></div>
+  <div class="kv">${row('الموكل',esc(k?caseClientName(k):caseClientName(t)||''))}${row('القضية',k?esc(k.code)+' — '+taskCaseNo(k):'')}${row('أوكل إلى',esc(staffName(t.staffId)))}${row('الأهمية',esc(t.priority||''))}${row('تاريخ البدء',esc(t.start||''))}${row('تاريخ الانتهاء',esc(t.due||''))}${row('طلب الإنجاز',esc((byName(t.doneReqBy)||'')+' '+fmtAt(t.doneReqAt||'')))}${row('اعتمده',esc((byName(t.approvedBy)||'')+' '+fmtAt(t.approvedAt||t.doneAt||'')))}${row('أضافه',esc(byName(t.cby||t.by)||''))}</div>
+  <h3 style="margin-top:12px">الإفادات</h3><div class="trlist">${r.length?r.slice().reverse().map(x=>`<div class="tritem"><div>${esc(x.text).replace(/\n/g,'<br>')}</div><small class="muted">${esc(byName(x.by)||'')} — ${esc(fmtAt(x.at))}</small></div>`).join(''):'<div class="muted">لا توجد إفادات</div>'}</div>`;
+  $('#overlay').classList.add('show');};
+function doneDays(t){const a=Date.parse((t.start||String(t.at||'').slice(0,10))+'T00:00:00'),b=Date.parse(String(t.doneAt||t.approvedAt||'').slice(0,10)+'T00:00:00');if(isNaN(a)||isNaN(b))return '';const d=Math.max(0,Math.round((b-a)/864e5));return d===0?'نفس اليوم':d===1?'يوم':d===2?'يومان':d+(d<=10?' أيام':' يوماً');}
+function doneRows(){const f=doneFilter,low=x=>srchNorm(x||'');const list=data.tasks.filter(isDoneT).filter(t=>{const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;const dd=String(t.doneAt||t.approvedAt||'').slice(0,10);
+    return (!f.q||low(t.title+' '+(k?caseClientName(k)+' '+k.opponent+' '+k.code:caseClientName(t))+' '+(t.doneNote||'')).includes(low(f.q)))&&(!f.staff||t.staffId===f.staff)&&(!f.from||dd>=f.from)&&(!f.to||dd<=f.to);})
+  .sort((a,b)=>String(b.doneAt||b.approvedAt||'').localeCompare(String(a.doneAt||a.approvedAt||'')));
+  return {n:list.length,html:list.map((t,i)=>{const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;
+    return `<tr><td class="tno">${i+1}</td><td class="tcl">${(k||t.clientId)?`<div>${esc(clientName(t.clientId||(k&&k.clientId)))}</div>${k&&k.opponent?`<div class="muted">ضد / ${esc(k.opponent)}</div>`:''}`:'<span class="muted">—</span>'}</td><td class="ttl">${esc(t.title||'')}</td><td>${taskCaseNo(k)}</td><td>${esc(staffName(t.staffId))}</td><td>${esc(t.start||'')}</td><td>${esc(String(t.doneAt||t.approvedAt||'').slice(0,10))}</td><td>${esc(doneDays(t))}</td><td class="trep"><span class="trtxt" title="${esc(t.doneNote||'')}">${esc(t.doneNote||'—')}</span></td><td>${esc(byName(t.approvedBy)||'')}</td><td class="dbtns"><button class="sec" data-act="taskview" data-id="${esc(t.id)}">عرض</button>${isAdmin?`<button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button>`:''}</td></tr>`;}).join('')||empty(11)};}
+function doneSection(){const r=doneRows();const di=k=>`<input class="dnf" data-k="${k}" type="${k==='q'?'text':'date'}" value="${esc(doneFilter[k])}" ${k==='q'?'placeholder="بحث"':''} style="width:100%;padding:5px 8px;font-size:13px">`;
+  return `<details class="card donesec" ${doneOpen?'open':''}><summary><h2 style="display:inline">الإجراءات المنجزة (${data.tasks.filter(isDoneT).length})</h2> <span class="muted">— للعرض فقط</span></summary>
+  <div class="tablewrap"><table class="ttab dtab"><thead><tr><th>م</th> <th>الموكل / الخصم</th> <th>الإجراء</th> <th>رقم القضية / الآلي</th> <th>أوكل إلى</th><th>تاريخ البدء</th><th>تاريخ الإنجاز</th><th>المدة</th><th>إفادة الإنجاز</th><th>اعتمده</th><th></th></tr>
+  <tr><th></th><th colspan="2">${di('q')}</th><th></th><th><select class="dnf" data-k="staff" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${data.staff.map(s=>`<option value="${esc(s.id)}"${doneFilter.staff===s.id?' selected':''}>${esc(staffFull(s))}</option>`).join('')}</select></th><th class="muted" style="font-size:12px;text-align:center">أُنجز من ← إلى</th><th>${di('from')}</th><th colspan="2">${di('to')}</th><th></th><th></th></tr></thead><tbody id="doneBody">${r.html}</tbody></table></div></details>`;}
+document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('donesec'))doneOpen=e.target.open;},true);
+document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('dnf'))return;doneFilter[e.target.dataset.k]=e.target.value;const b=$('#doneBody');if(b)b.innerHTML=doneRows().html;});
+document.addEventListener('change',e=>{if(!e.target.classList||!e.target.classList.contains('dnf'))return;doneFilter[e.target.dataset.k]=e.target.value;const b=$('#doneBody');if(b)b.innerHTML=doneRows().html;});
+function doneBanner(){if(!isAdmin)return '';const p=data.tasks.filter(isPendingT);if(!p.length)return '';
+  return `<div class="tackadm" style="background:#FFFBEB;border-color:#E0B100"><b>⏳ ${p.length} ${p.length===1?'إجراء ينتظر':'إجراءات تنتظر'} اعتماد الإنجاز</b>${p.map(t=>`<div class="tackrow"><div><b>${esc(t.title||'')}</b> — ${esc(staffName(t.staffId))}<br><small class="muted">إفادة الإنجاز: ${esc(t.doneNote||'')}</small></div><div class="tackbtns"><button class="primary" data-act="doneok" data-id="${esc(t.id)}">✓ موافق</button><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div></div>`).join('')}</div>`;}
+{const _tb=tackBanner;tackBanner=function(){let a='';try{a=_tb();}catch(e){}let b='';try{b=doneBanner();}catch(e){}return a+b;};}
+
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
 function paintHello(){const el=document.getElementById('hello');if(!el)return;const n=helloName();el.textContent=n?('أهلاً، '+n):'';}
 ACT_H.acmenu=()=>{const m=$('#acMenu');if(m.style.display==='block'){m.style.display='none';return;}  m.style.left='0';m.style.right='auto';m.style.display='block'; const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth;let dx=0; if(r.right>W-8)dx=(W-8)-r.right; if(r.left+dx<8)dx=8-r.left; m.style.left=dx+'px';};
@@ -2674,7 +2732,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='eb3844b296';try{document.getElementById('appVer').textContent='الإصدار: 0.0187';}catch(e){}
+APP_V='371caa5c9c';try{document.getElementById('appVer').textContent='الإصدار: 0.0188';}catch(e){}
 bootAuth();
 
 // تحديث تقني
