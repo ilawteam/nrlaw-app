@@ -298,7 +298,7 @@ const fmtAt=iso=>kwOf(iso).slice(0,16).replace('T',' ');
 const kwDateOf=iso=>kwOf(iso).slice(0,10);
 const today=()=>kwNow().slice(0,10);
 // تحويل وقت مثل "01:30 PM" إلى "13:30" للترتيب الصحيح
-const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);if(!m)return '99:99';let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2];};
+const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{1,2})\s*([AaPp][Mm])?/);if(!m)return '99:99';let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2].padStart(2,'0');};
 const sesKey=s=>(s.date||'')+' '+timeKey(s.time);
 const $=s=>document.querySelector(s);
 let tab='home', q='';
@@ -1189,7 +1189,7 @@ function repBody(){
     return repFilters(['date'])+repTable('الجلسات_حسب_المحكمة',['المحكمة','عدد الجلسات'],r);}
   if(repTab==='moves'){const r=[];data.cases.forEach(k=>(k.moves||[]).forEach(m=>r.push([k.code,caseClientName(k)+crTxt(k),staffName(m.staffId),m.start||'',m.end||'',m.end?'سُلِّم':'لديه الآن',m.notes||''])));r.sort((a,b)=>b[3].localeCompare(a[3]));
     return repTable('حركة_الملفات',['القضية','الموكل','الموظف','الاستلام','التسليم','الحالة','ملاحظات'],r);}
-  if(repTab==='attend'){const m={};ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const w=whoLabel(x.s);m[w]=(m[w]||0)+1;});const r=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  if(repTab==='attend'){const m={};ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const id=whoStaffId(x.s);const st=id?data.staff.find(z=>z.id===id):null;const w=st?staffFull(st):whoLabel(x.s);m[w]=(m[w]||0)+1;});const r=Object.entries(m).sort((a,b)=>b[1]-a[1]);
     return repFilters(['date'])+repTable('الإنابات_والحضور',['الحاضر','عدد الجلسات'],r);}
   if(repTab==='exec'){const r=[];data.cases.forEach(k=>(k.exec||[]).forEach(x=>r.push([k.code,caseClientName(k)+crTxt(k),x.type||'',x.req||'',x.end||'',x.place||'',x.belongs||'',x.notes||''])));
     return repTable('إجراءات_التنفيذ',['القضية','الموكل','نوع التنفيذ','تاريخ الطلب','الانتهاء','المكان','يعود إلى','ملاحظات'],r);}
@@ -2179,7 +2179,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 // بند 5: الحضور مربوط بالموظف
 const whoKey=s=>normAr(String(s||'').replace(/^\s*(الأستاذة|الأستاذ|الاستاذة|الاستاذ|المحامية|المحامي|أ\.|ا\.|د\.|م\.)\s*/,'')).replace(/^(ا|د|م)\.?\s+/,'');
 function staffIdByName(nm){const k=whoKey(nm);if(!k)return '';const m=data.staff.filter(s=>whoKey(staffFull(s))===k);return m.length===1?m[0].id:'';}
-function sesIsMine(s,sid,nm){if(s.whoId)return s.whoId===sid;return !!nm&&whoKey(s.who)===whoKey(nm);}
+function whoStaffId(s){if(s.whoId&&data.staff.some(x=>x.id===s.whoId))return s.whoId;const k=whoKey(s.who);if(!k)return '';let best=null,bl=0,tie=false;data.staff.forEach(x=>{const sk=whoKey(staffFull(x));if(!sk)return;if(k===sk||k.startsWith(sk+' ')){if(sk.length>bl){best=x;bl=sk.length;tie=false;}else if(sk.length===bl)tie=true;}});return best&&!tie?best.id:'';}
+function sesIsMine(s,sid,nm){if(s.whoId)return s.whoId===sid;if(!nm)return false;if(whoKey(s.who)===whoKey(nm))return true;return !!sid&&whoStaffId(s)===sid;}
 function whoLabel(s){if(s.whoId){const st=data.staff.find(x=>x.id===s.whoId);if(st)return staffFull(st);}const id=staffIdByName(s.who);if(id){const st=data.staff.find(x=>x.id===id);if(st)return staffFull(st);}return s.who||'—';}
 function whoSelect(cur){const names=data.staff.map(x=>staffFull(x));const curId=staffIdByName(cur);const sel=curId?staffFull(data.staff.find(x=>x.id===curId)):cur;const extra=cur&&!names.includes(sel)?[cur]:[];return `<select name="who">${extra.concat(names).map(x=>`<option${x===sel?' selected':''}>${esc(x)}</option>`).join('')}</select>`;}
 // بند 1: حماية الحكم
@@ -2807,7 +2808,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='3e70d050d9';try{document.getElementById('appVer').textContent='الإصدار: 0.0196';}catch(e){}
+APP_V='903a937813';try{document.getElementById('appVer').textContent='الإصدار: 0.0197';}catch(e){}
 bootAuth();
 
 // تحديث تقني
