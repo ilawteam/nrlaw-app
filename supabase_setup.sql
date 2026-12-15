@@ -8,19 +8,21 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   email text,
   name text,
-  role text not null default 'staff' check (role in ('owner','admin','staff','viewer')),
-  active boolean not null default true,
+  role text not null default 'viewer' check (role in ('owner','admin','staff','viewer')),
+  active boolean not null default false,
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
 
--- أول مستخدم يُنشأ يصبح «owner» تلقائياً، ومن بعده «staff»
+-- أول مستخدم يُنشأ يصبح «owner» مفعّلاً، ومن بعده أي حساب جديد «عرض فقط» وغير مفعّل
+-- حتى يفعّله المالك أو المدير من صفحة المستخدمين (الحسابات التي تُنشأ من داخل التطبيق تُفعّل فوراً بالصلاحية المختارة)
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare first boolean := not exists (select 1 from public.profiles);
 begin
-  insert into public.profiles(id,email,name,role)
+  insert into public.profiles(id,email,name,role,active)
   values (new.id, new.email, split_part(new.email,'@',1),
-          case when (select count(*) from public.profiles)=0 then 'owner' else 'staff' end)
+          case when first then 'owner' else 'viewer' end, first)
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -28,12 +30,12 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 -- المستخدم الذي أُنشئ قبل تشغيل هذا الملف
-insert into public.profiles(id,email,name,role)
-  select id,email,split_part(email,'@',1),'owner' from auth.users
+insert into public.profiles(id,email,name,role,active)
+  select id,email,split_part(email,'@',1),'owner',true from auth.users
   where not exists (select 1 from public.profiles) order by created_at limit 1
 on conflict (id) do nothing;
-insert into public.profiles(id,email,name,role)
-  select id,email,split_part(email,'@',1),'staff' from auth.users
+insert into public.profiles(id,email,name,role,active)
+  select id,email,split_part(email,'@',1),'viewer',false from auth.users
 on conflict (id) do nothing;
 
 create or replace function public.my_role() returns text
