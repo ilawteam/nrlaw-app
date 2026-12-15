@@ -2808,10 +2808,48 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='ead72824ba';try{document.getElementById('appVer').textContent='الإصدار: 0.0201';}catch(e){}
+APP_V='3788e8d65c';try{document.getElementById('appVer').textContent='الإصدار: 0.0202';}catch(e){}
 bootAuth();
 
 // تحديث تقني
 
 (function(){let q=false;const run=()=>{q=false;document.querySelectorAll('.tablewrap td:not([data-nwc])').forEach(x=>{x.setAttribute('data-nwc','');const t=x.textContent.trim();if(t&&t.length<=24&&/^[\d\s:\/\-().APMapm]+$/.test(t))x.classList.add('dnw');});};
 new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(document.documentElement,{childList:true,subtree:true});})();
+
+;(function(){try{
+  const hn=document.querySelector('header nav'); if(!hn||document.getElementById('bnav'))return;
+  const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    hear:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    tasks:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
+    cases:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+  const svg=k=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>';
+  const MAIN=['home','hear','tasks','cases'];
+  const lab=t=>{const b=hn.querySelector('[data-tab="'+t+'"]');return b?String((b.firstChild&&b.firstChild.textContent)||b.textContent).trim():t;};
+  const OTHER=[...hn.querySelectorAll('[data-tab]')].map(b=>b.dataset.tab).filter(t=>!MAIN.includes(t));
+  const bn=document.createElement('nav');bn.id='bnav';bn.setAttribute('aria-label','التنقل');
+  bn.innerHTML=MAIN.map(t=>'<button data-tab="'+t+'">'+svg(t)+'<span class="bl">'+lab(t)+'</span></button>').join('')
+    +'<button data-act="bmore" class="bmore" aria-label="المزيد">'+svg('more')+'<span class="bl">المزيد</span><i class="bdot"></i></button>';
+  const sh=document.createElement('div');sh.id='bsheet';
+  sh.innerHTML='<div class="bsback" data-act="bmoreclose"></div><nav class="bspanel" aria-label="المزيد"><div class="bsgrab"></div>'
+    +OTHER.map(t=>'<button data-tab="'+t+'"><span class="bl">'+lab(t)+'</span><span class="bchev">‹</span></button>').join('')
+    +'<button data-act="analytics"><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button></nav>';
+  document.body.appendChild(sh);document.body.appendChild(bn);
+  const close=()=>sh.classList.remove('show');
+  ACT_H.bmore=()=>{sh.classList.toggle('show');};
+  ACT_H.bmoreclose=close;
+  sh.querySelector('.bspanel').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0);});
+  let q=0;const sync=()=>{q=0;
+    [...bn.querySelectorAll('[data-tab]'),...sh.querySelectorAll('[data-tab]')].forEach(b=>{
+      const o=hn.querySelector('[data-tab="'+b.dataset.tab+'"]');if(!o)return;
+      const on=o.querySelector('.nb');let s=b.querySelector('.nb');
+      if(!on){if(s)s.remove();}else{if(!s){s=document.createElement('span');s.className='nb';b.insertBefore(s,b.querySelector('.bchev'));}s.textContent=on.textContent;s.classList.toggle('red',on.classList.contains('red'));}
+    });
+    const act=hn.querySelector('[data-tab].active');const t=act&&act.dataset.tab;
+    bn.querySelector('.bmore').classList.toggle('active',!!t&&!MAIN.includes(t));
+    bn.querySelector('.bdot').classList.toggle('on',!!sh.querySelector('.nb'));
+  };
+  new MutationObserver(()=>{if(!q)q=requestAnimationFrame(sync);}).observe(hn,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  sync();
+}catch(e){}})();

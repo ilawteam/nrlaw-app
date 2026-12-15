@@ -1389,17 +1389,85 @@ assert appjs.count(_b)==1, appjs.count(_b)
 appjs=appjs.replace(_b,":'<span class=\"muted\">لا توجد</span>')+'</div>';}")
 html=html.replace('</head>','<style id="trLine">.trep .trbtn{display:inline-block}.trline{margin-top:4px;white-space:normal;line-height:1.35}.trline>.muted{white-space:nowrap}.trline .trtxt{max-width:100%}.pdoc .trline{margin-top:0}</style></head>',1)
 
-# --- Phone fit: menu without a sideways strip, buttons that wrap, menus inside the screen ---
-html=html.replace('</head>','<style id="phoneFit">@media screen and (max-width:700px){'
- +'header nav{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;overflow:visible!important;white-space:normal!important}'
- +'header nav button{position:relative;padding:7px 2px!important;font-size:13px!important;white-space:nowrap;text-align:center;min-width:0}'
- +'header nav button .nb{position:absolute;top:-7px;inset-inline-end:-3px;margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}'
- +'.dbtns,.navbtns{flex-wrap:wrap}.navtop{flex-wrap:wrap}.tack,.s2{white-space:normal}'
- +'.reqmenu{max-width:calc(100vw - 24px)}.reqmenu button{white-space:normal}'
- +'.gs-box{max-width:calc(100vw - 16px)}'
- +'.kpi{padding:12px}.kpi b{font-size:22px}'
- +'.toolbar h2{font-size:17px}'
- +'}</style></head>',1)
+# --- Phone fit: app-like layout on phones (desktop unchanged) ---
+_PH=('<style id="phoneFit">#bnav,#bsheet{display:none}'
+ '@media print{#bnav,#bsheet{display:none!important}}'
+ '@media screen and (max-width:700px){'
+ # compact header: the logo row scrolls away, the search row stays on top
+ 'header{position:sticky;top:-56px;z-index:30;padding:8px 10px!important;row-gap:8px!important;column-gap:8px!important}'
+ '.brandrow{height:40px;gap:8px;overflow:hidden;min-width:0;max-width:100%}.hlogo{height:36px!important}'
+ '.brand{min-width:0}.brand h1{font-size:19px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hello{display:none}'
+ 'header nav{display:none!important}.anbtn{display:none!important}'
+ 'header>div:last-of-type{flex-wrap:nowrap!important;width:100%;gap:6px!important}'
+ 'header>div:last-of-type>div:last-child{flex:1 1 0!important;order:-1!important;min-width:0}'
+ 'header #q{height:40px;border-radius:12px}'
+ # bottom bar
+ '#bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -2px 12px rgba(60,40,10,.06);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}'
+ '#bnav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none!important;border:0!important;border-radius:12px;padding:6px 0 4px!important;color:#7d7462;font-size:11.5px!important;font-weight:500;min-height:54px;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}'
+ '#bnav button svg{padding:3px 14px;border-radius:14px;box-sizing:content-box}'
+ '#bnav button.active{color:#8A6A2E;font-weight:700}#bnav button.active svg{background:#F3E7CF}'
+ '#bnav .nb{position:absolute;top:2px;left:calc(50% + 8px);margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}'
+ '#bnav .bdot{position:absolute;top:6px;left:calc(50% + 12px);width:8px;height:8px;border-radius:50%;background:#e05252;display:none}#bnav .bdot.on{display:block}'
+ 'main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}'
+ # "more" sheet
+ '#bsheet.show{display:block;position:fixed;inset:0;z-index:39}'
+ '#bsheet .bsback{position:absolute;inset:0;background:rgba(30,25,15,.35)}'
+ '#bsheet .bspanel{position:absolute;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));background:var(--card);border-radius:18px 18px 0 0;padding:6px 14px 8px;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.12);max-height:70vh;overflow:auto}'
+ '#bsheet .bsgrab{width:40px;height:4px;border-radius:2px;background:#d9cfbd;margin:4px auto 6px}'
+ '#bsheet button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:14px 4px!important;font-size:15.5px!important;color:var(--text);text-align:start;cursor:pointer}'
+ '#bsheet button:last-child{border-bottom:0!important}#bsheet button.active{color:#8A6A2E;font-weight:700}'
+ '#bsheet .bchev{color:#b5a88f;font-size:18px}#bsheet .nb{margin-inline-start:auto;margin-inline-end:8px}'
+ 'body.locked #bnav,body.locked #bsheet{display:none!important}body.blur #bnav{filter:blur(18px)}'
+ # calm cards, comfortable spacing, touch-friendly buttons
+ 'main{padding-left:10px!important;padding-right:10px!important}'
+ 'main .card{padding:14px;border-radius:14px;margin-bottom:12px}'
+ 'table.mc tr{border-radius:14px;padding:10px 14px;box-shadow:0 1px 3px rgba(60,40,10,.06)}'
+ '#view button.sec:not(.ebtn):not(.trbtn),#view button.primary,#panel button.sec:not(.ebtn):not(.trbtn),#panel button.primary{min-height:38px}'
+ '.dbtns,.navbtns{flex-wrap:wrap}.navtop{flex-wrap:wrap}.tack,.s2{white-space:normal}'
+ '.reqmenu{max-width:calc(100vw - 24px)}.reqmenu button{white-space:normal}'
+ '.gs-box{max-width:calc(100vw - 16px)}'
+ '.kpi{padding:12px}.kpi b{font-size:22px}.toolbar h2{font-size:17px}'
+ '}</style>')
+html=html.replace('</head>',_PH+'</head>',1)
+appjs+=r"""
+;(function(){try{
+  const hn=document.querySelector('header nav'); if(!hn||document.getElementById('bnav'))return;
+  const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    hear:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    tasks:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
+    cases:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+  const svg=k=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>';
+  const MAIN=['home','hear','tasks','cases'];
+  const lab=t=>{const b=hn.querySelector('[data-tab="'+t+'"]');return b?String((b.firstChild&&b.firstChild.textContent)||b.textContent).trim():t;};
+  const OTHER=[...hn.querySelectorAll('[data-tab]')].map(b=>b.dataset.tab).filter(t=>!MAIN.includes(t));
+  const bn=document.createElement('nav');bn.id='bnav';bn.setAttribute('aria-label','التنقل');
+  bn.innerHTML=MAIN.map(t=>'<button data-tab="'+t+'">'+svg(t)+'<span class="bl">'+lab(t)+'</span></button>').join('')
+    +'<button data-act="bmore" class="bmore" aria-label="المزيد">'+svg('more')+'<span class="bl">المزيد</span><i class="bdot"></i></button>';
+  const sh=document.createElement('div');sh.id='bsheet';
+  sh.innerHTML='<div class="bsback" data-act="bmoreclose"></div><nav class="bspanel" aria-label="المزيد"><div class="bsgrab"></div>'
+    +OTHER.map(t=>'<button data-tab="'+t+'"><span class="bl">'+lab(t)+'</span><span class="bchev">‹</span></button>').join('')
+    +'<button data-act="analytics"><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button></nav>';
+  document.body.appendChild(sh);document.body.appendChild(bn);
+  const close=()=>sh.classList.remove('show');
+  ACT_H.bmore=()=>{sh.classList.toggle('show');};
+  ACT_H.bmoreclose=close;
+  sh.querySelector('.bspanel').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0);});
+  let q=0;const sync=()=>{q=0;
+    [...bn.querySelectorAll('[data-tab]'),...sh.querySelectorAll('[data-tab]')].forEach(b=>{
+      const o=hn.querySelector('[data-tab="'+b.dataset.tab+'"]');if(!o)return;
+      const on=o.querySelector('.nb');let s=b.querySelector('.nb');
+      if(!on){if(s)s.remove();}else{if(!s){s=document.createElement('span');s.className='nb';b.insertBefore(s,b.querySelector('.bchev'));}s.textContent=on.textContent;s.classList.toggle('red',on.classList.contains('red'));}
+    });
+    const act=hn.querySelector('[data-tab].active');const t=act&&act.dataset.tab;
+    bn.querySelector('.bmore').classList.toggle('active',!!t&&!MAIN.includes(t));
+    bn.querySelector('.bdot').classList.toggle('on',!!sh.querySelector('.nb'));
+  };
+  new MutationObserver(()=>{if(!q)q=requestAnimationFrame(sync);}).observe(hn,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  sync();
+}catch(e){}})();
+"""
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
