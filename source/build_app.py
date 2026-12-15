@@ -1468,6 +1468,25 @@ appjs+=r"""
   sync();
 }catch(e){}})();
 """
+# --- Phone: nothing may be wider than the screen (search results, menus, windows)
+_NOX=('<style id="noOverflow">@media screen and (max-width:820px){'
+ '#overlay{padding:0!important}'
+ '#panel{width:100%!important;max-width:100%!important;min-width:0!important;padding-top:max(12px,env(safe-area-inset-top))!important}'
+ '}'
+ '@media screen and (max-width:700px){'
+ 'html{overflow-x:clip}body{max-width:100%}'
+ 'header #q{width:100%!important;min-width:0}'
+ 'header div:has(>#gsr),#acWrap,#qaWrap{position:static!important}'
+ '#gsr,#acMenu,#qaMenu{left:8px!important;right:8px!important;top:100%!important;margin-top:2px;width:auto!important;min-width:0!important;max-width:none!important;max-height:60vh}'
+ '.gs-box .gs-i,.gs-box div{white-space:normal;overflow-wrap:anywhere;min-width:0}'
+ '.reqmenu{max-width:calc(100vw - 24px)!important;min-width:0!important}'
+ 'main,#panel{overflow-wrap:break-word}'
+ 'main img,#panel img,main video,#panel video,main iframe,#panel iframe{max-width:100%;height:auto}'
+ 'main input,main select,main textarea,#panel input,#panel select,#panel textarea{max-width:100%;min-width:0}'
+ 'main pre,#panel pre{white-space:pre-wrap;word-break:break-word}'
+ '}</style>')
+assert html.count('</head>')==1
+html=html.replace('</head>',_NOX+'</head>')
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
