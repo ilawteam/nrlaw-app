@@ -1514,6 +1514,95 @@ appjs=appjs.replace(_tabOld,"if(t.dataset.tab){tab=t.dataset.tab;if(tab==='cases
 _repOld="ACT_H.reptab=t=>{repTab=t.dataset.v;renderQueued='force';render();};"
 assert appjs.count(_repOld)==1
 appjs=appjs.replace(_repOld,"ACT_H.reptab=t=>{repTab=t.dataset.v;renderQueued='force';render();if(window.matchMedia&&matchMedia('(max-width:700px)').matches)setTimeout(()=>{const b=document.querySelector('[data-act=\"reptab\"]');const c=b&&b.closest('.card');const n=c&&c.nextElementSibling;if(n)window.scrollTo(0,Math.max(0,n.getBoundingClientRect().top+window.scrollY-70));},120);};")
+# --- Phone: a polished native-app look on every page and window (phone only; desktop unchanged)
+_PRO=('<style id="phonePro">.mfbtn{display:none}'
+ '@media screen and (max-width:700px){'
+ # type and rhythm
+ 'body{font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}'
+ 'main{padding-top:12px!important}'
+ 'main h2,#panel h2{font-size:19px!important;font-weight:700!important;line-height:1.35;margin:0!important;letter-spacing:0}'
+ 'main h3,#panel h3{font-size:16px!important;font-weight:700;margin:14px 0 8px!important}'
+ # page header: title on the right, the main action on the left
+ '.toolbar{display:flex!important;align-items:center!important;justify-content:space-between;gap:8px 10px!important;margin-bottom:12px!important}'
+ '.toolbar>h2{flex:1 1 auto;min-width:0}'
+ '.toolbar>span:empty,.toolbar>div:empty{display:none}'
+ # buttons: one size and one shape everywhere
+ 'main button,#panel button,.gate button{border-radius:12px!important;-webkit-tap-highlight-color:transparent;touch-action:manipulation}'
+ 'button.primary{min-height:42px;padding:0 16px!important;font-weight:700!important;box-shadow:0 1px 2px rgba(43,108,176,.25)}'
+ 'button.primary.big,.gate button.primary{min-height:48px;font-size:16px!important}'
+ 'main button.sec:not(.ebtn):not(.trbtn),#panel button.sec:not(.ebtn):not(.trbtn){min-height:38px;padding:0 14px!important;background:var(--card);border:1px solid #D9CFBD!important;font-weight:600}'
+ 'button:active{transform:scale(.98)}'
+ 'button.ebtn{width:36px;height:36px;min-height:36px!important;padding:0!important;border-radius:50%!important;display:inline-flex!important;align-items:center;justify-content:center;font-size:15px!important;background:var(--card)!important;border:1px solid #D9CFBD!important}'
+ # fields: tall, rounded, clear focus
+ 'main input:not([type=checkbox]):not([type=radio]):not(.dthid),main select,main textarea,#panel input:not([type=checkbox]):not([type=radio]):not(.dthid),#panel select,#panel textarea,.gate input{min-height:44px;font-size:16px!important;border-radius:12px!important;border:1px solid #D9CFBD!important;background:#fff!important;padding:10px 12px!important;box-sizing:border-box}'
+ 'main textarea,#panel textarea{min-height:96px;line-height:1.6}'
+ 'main input:focus,main select:focus,main textarea:focus,#panel input:focus,#panel select:focus,#panel textarea:focus,.gate input:focus{outline:none;border-color:#B8963E!important;box-shadow:0 0 0 3px rgba(184,150,62,.18)}'
+ 'input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#8A6A2E}'
+ '#panel label,main label{font-size:13.5px!important;font-weight:600;color:#4B5563;gap:6px!important}'
+ '.grid,.grid2{gap:12px!important}'
+ # pill tabs and segmented choices
+ '.seg{gap:8px!important;margin-bottom:14px!important}'
+ '.seg button{min-height:36px;padding:0 14px!important;font-size:13.5px!important;border-radius:999px!important;background:var(--card)!important;border:1px solid #E5DCCB!important}'
+ '#panel .seg button{border-radius:999px!important}#panel button.ebtn{border-radius:50%!important}'
+ '.seg button.on{background:#F3E7CF!important;border-color:#D9C29A!important;color:#6B5222!important;font-weight:700}'
+ # cards and lists: lists sit on the page, each record is one clean card
+ 'main .card{border-radius:16px!important;border:1px solid #EADFCC!important;box-shadow:0 1px 3px rgba(60,40,10,.05);padding:16px!important}'
+ 'main .card:has(table.mc){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}'
+ 'main .card:has(table.mc)>.toolbar{padding:0 2px}'
+ 'table.mc{border:0!important;background:none!important}'
+ 'table.mc tbody{display:block}'
+ 'table.mc tr{position:relative;border:1px solid #EADFCC!important;border-radius:16px!important;padding:12px 14px!important;margin:0 0 10px!important;box-shadow:0 1px 3px rgba(60,40,10,.06)!important;background:var(--card)!important}'
+ 'table.mc td{font-size:14.5px;line-height:1.5;padding-top:7px!important;padding-bottom:7px!important;border-bottom:1px solid #F1EADC!important;padding-inline-start:34%!important}'
+ 'table.mc td::before{top:8px!important;width:31%!important;font-size:12.5px!important;font-weight:600!important;color:#6B7280!important;line-height:1.4}'
+ 'table.mc td:last-child{border-bottom:0!important}'
+ 'table.mc td:has(>button:not(.ebtn)),table.mc td:has(>.dbtns){padding-top:10px!important}'
+ # the edit button sits in the card corner instead of a row of its own
+ 'table.mc td:first-child:has(>.ebtn:only-child){position:absolute!important;top:10px;inset-inline-end:10px;padding:0!important;border:0!important;min-height:0!important;width:auto!important;z-index:2}'
+ 'table.mc td:first-child:has(>.ebtn:only-child)::before{display:none}'
+ 'table.mc tr:has(>td:first-child>.ebtn:only-child)>td:nth-child(2){padding-inline-end:46px!important}'
+ # filters fold behind one button
+ '.mfbtn{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:0 0 12px;padding:0 14px!important;background:var(--card)!important;border:1px solid #D9CFBD!important;border-radius:12px!important;font-size:14.5px!important;font-weight:600;color:#374151;text-align:start;cursor:pointer}'
+ '.mfbtn svg{flex-shrink:0;color:#8A6A2E}.mfbtn .mfchev{margin-inline-start:auto;transition:transform .2s;color:#9CA3AF}'
+ '.mfbtn.open .mfchev{transform:rotate(180deg)}.mfbtn.on{border-color:#B8963E!important;background:#FBF6EC!important}'
+ '.mfbtn .mfdot{width:8px;height:8px;border-radius:50%;background:#B8963E}'
+ 'table.mc:not(.mfopen) thead tr.mfilter{display:none!important}'
+ 'table.mc thead tr.mfilter{background:var(--card);border:1px solid #EADFCC;border-radius:16px;padding:12px;margin-bottom:12px!important}'
+ # KPI tiles and home lists
+ '.kpi{border-radius:16px!important;border:1px solid #EADFCC!important;box-shadow:0 1px 3px rgba(60,40,10,.05);min-height:64px}'
+ '.kpi b{font-size:24px!important;font-weight:700}.kpi span{font-size:13.5px;line-height:1.4}'
+ '.item{padding:12px 0!important;gap:12px!important;font-size:14.5px!important;line-height:1.5}'
+ '.item small{font-size:12.5px;line-height:1.5}'
+ '.wcard,.wlist{border-radius:16px!important;border-color:#EADFCC!important}'
+ '.tag,.chip{border-radius:999px!important;padding:2px 10px!important;font-size:12px!important}'
+ '.empty{padding:32px 16px!important;font-size:14.5px;color:#6B7280}'
+ '.muted{line-height:1.5}'
+ # windows: a fixed title bar with the close button, like a native sheet
+ '#panel{padding-left:14px!important;padding-right:14px!important;padding-top:0!important}'
+ '#panel>.toolbar:first-child{position:sticky;top:0;z-index:6;background:var(--card);margin:0 -14px 14px!important;padding:max(10px,env(safe-area-inset-top)) 14px 10px!important;border-bottom:1px solid #EADFCC;box-shadow:0 2px 8px rgba(60,40,10,.04)}'
+ '#panel>.toolbar:first-child>h2{font-size:17px!important}'
+ '#panel>:first-child:not(.toolbar){margin-top:max(12px,env(safe-area-inset-top))}'
+ '#panel fieldset{min-width:0}'
+ '#panel form>button.primary,#panel form>div:last-child>button.primary{min-height:48px}'
+ # sign-in screen
+ '.gate{padding:0 20px;gap:14px!important}.gate form{gap:12px!important}.gate label{font-size:14px!important}'
+ '}</style>')
+assert html.count('</head>')==1
+html=html.replace('</head>',_PRO+'</head>')
+_MCF=("var MCF_OPEN={};function mcFT(t){try{const th=t.tHead;if(!th)return;const fr=[...th.rows].find(r=>r.querySelector('input,select'));if(!fr)return;"
+ "const host=t.closest('.tablewrap,.scroll')||t;const pv=host.previousElementSibling;if(pv&&pv.classList&&pv.classList.contains('mfbtn'))return;"
+ "const key=(typeof tab!=='undefined'?tab:'')+'|'+([...th.rows[0].cells].map(c=>c.textContent.trim()).join(',').slice(0,60));"
+ "const act=[...fr.querySelectorAll('input,select')].some(e=>e.type!=='checkbox'&&e.type!=='radio'&&String(e.value||'').trim()!=='');"
+ "const open=!!(MCF_OPEN[key]||act);t.classList.toggle('mfopen',open);"
+ "const b=document.createElement('button');b.type='button';b.className='mfbtn'+(open?' open':'')+(act?' on':'');"
+ "b.innerHTML='<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg><span>بحث وتصفية</span>'+(act?'<i class=\"mfdot\" aria-label=\"تصفية مفعّلة\"></i>':'')+'<span class=\"mfchev\" aria-hidden=\"true\">⌄</span>';"
+ "b.onclick=()=>{const o=!t.classList.contains('mfopen');t.classList.toggle('mfopen',o);MCF_OPEN[key]=o;b.classList.toggle('open',o);};"
+ "host.parentNode.insertBefore(b,host);}catch(e){}}\n")
+_mcOld="t.classList.add('mc');"
+assert appjs.count(_mcOld)==1
+appjs=appjs.replace(_mcOld,"t.classList.add('mc');mcFT(t);")
+_fnAnchor='function mcTables('
+assert appjs.count(_fnAnchor)==1
+appjs=appjs.replace(_fnAnchor,_MCF+_fnAnchor)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
