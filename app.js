@@ -2374,7 +2374,7 @@ function dtParse(t){const m=/^\s*(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})\s
   const dt=new Date(Date.UTC(y,mo-1,d));if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;return `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`;}
 function dtEnhance(o){if(o.dataset.dt)return;o.dataset.dt='1';
   const w=document.createElement('span');w.className='dtwrap';o.parentNode.insertBefore(w,o);w.appendChild(o);
-  const t=document.createElement('input');t.type='text';t.className='dttxt';t.placeholder='يوم/شهر/سنة';t.inputMode='numeric';t.autocomplete='off';t.dir='ltr';
+  const t=document.createElement('input');t.type='text';t.className='dttxt';t.placeholder=o.closest('thead,.filters,.tkf')||o.classList.contains('tkf')?'ي/ش/س':'يوم/شهر/سنة';t.inputMode='numeric';t.autocomplete='off';t.dir='ltr';
   if(o.getAttribute('style'))t.setAttribute('style',o.getAttribute('style'));if(o.disabled)t.disabled=true;
   const b=document.createElement('button');b.type='button';b.className='dtbtn';b.tabIndex=-1;b.textContent='📅';b.title='اختر من التقويم';
   w.insertBefore(t,o);w.appendChild(b);o.classList.add('dthid');o.tabIndex=-1;
@@ -2606,7 +2606,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='506b6ea6d2';try{document.getElementById('appVer').textContent='الإصدار: 0.0161';}catch(e){}
+APP_V='a66ccf2b64';try{document.getElementById('appVer').textContent='الإصدار: 0.0162';}catch(e){}
 bootAuth();
 
 // تحديث تقني
