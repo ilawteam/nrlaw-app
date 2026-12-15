@@ -1310,6 +1310,15 @@ _a="set('tasks',late,true);"
 assert appjs.count(_a)==1, ('tasks badge', appjs.count(_a))
 appjs=appjs.replace(_a,"{const op=data.tasks.filter(t=>!isDoneT(t)).length;set('tasks',op,late>0);const tb=document.querySelector('nav [data-tab=\"tasks\"]');if(tb)tb.title=op?('غير منجزة: '+op+(late?' — متأخرة: '+late:'')):'';}")
 
+# سطر «عدد الإجراءات» في أعلى صفحة إجراءات المكتب (بين التنبيه وبطاقة الإجراءات) بدل أسفلها
+_a=r'''  return `<div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>'''
+assert appjs.count(_a)==1, ('tasks summary top a', appjs.count(_a))
+_b=r'''
+  <div class="muted" style="margin-top:8px">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open} — بانتظار الاعتماد: ${data.tasks.filter(isPendingT).length}</div></div>${doneSection()}`;'''
+assert appjs.count(_b)==1, ('tasks summary top b', appjs.count(_b))
+appjs=appjs.replace(_b,r'''</div>${doneSection()}`;''')
+appjs=appjs.replace(_a,r'''  return `<div class="muted" style="margin:0 2px 10px;font-weight:600">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open} — بانتظار الاعتماد: ${data.tasks.filter(isPendingT).length}</div><div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>''')
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

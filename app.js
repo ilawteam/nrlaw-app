@@ -891,9 +891,8 @@ function taskRows(){
 }
 function tasksView(){
   const open=data.tasks.filter(t=>taskStatus(t)!=='منجز').length;
-  return `<div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>${ro()?'':'<button class="primary" data-act="newtask">+ إضافة إجراء</button>'}<span>${taskToolBtns()}</span></div>
-  ${taskTableHead(false,taskRows())}
-  <div class="muted" style="margin-top:8px">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open} — بانتظار الاعتماد: ${data.tasks.filter(isPendingT).length}</div></div>${doneSection()}`;
+  return `<div class="muted" style="margin:0 2px 10px;font-weight:600">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open} — بانتظار الاعتماد: ${data.tasks.filter(isPendingT).length}</div><div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>${ro()?'':'<button class="primary" data-act="newtask">+ إضافة إجراء</button>'}<span>${taskToolBtns()}</span></div>
+  ${taskTableHead(false,taskRows())}</div>${doneSection()}`;
 }
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('tkf')||e.target.tagName==='SELECT')return;taskFilter[e.target.dataset.k]=e.target.value;const b=$('#taskBody');if(b)b.innerHTML=taskRows();});
 document.addEventListener('change',e=>{
@@ -2808,7 +2807,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='5cb439aa91';try{document.getElementById('appVer').textContent='الإصدار: 0.0195';}catch(e){}
+APP_V='3e70d050d9';try{document.getElementById('appVer').textContent='الإصدار: 0.0196';}catch(e){}
 bootAuth();
 
 // تحديث تقني
