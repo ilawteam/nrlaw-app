@@ -837,7 +837,7 @@ html:has(#welcome),html:has(#overlay.show),html:has(body.locked),html:has(#ackWr
 .witem:first-of-type{border-top:0}.witem span{grid-row:span 2;color:#2b6cb0;font-weight:600;font-size:13px}.witem small{color:#6b7a8c}
 #welcome .big{font-size:17px;padding:14px;border-radius:12px;margin-top:4px}
 
-.brandrow{display:flex;align-items:center;gap:12px}.hlogo{height:72px;width:auto}.brand{display:flex;flex-direction:column;gap:3px}.brand h1{margin:0;color:#8A6A2E;font-family:'AmiriB','Amiri','Traditional Arabic',serif;font-size:34px!important;font-weight:700;line-height:1.25;word-spacing:-.18em;letter-spacing:0}@font-face{font-family:'AmiriB';src:url(fonts/amiri-bold.woff) format('woff');font-weight:700;font-display:swap}@media(max-width:700px){.hlogo{height:54px}.brand h1{font-size:26px!important}}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
+.brandrow{display:flex;align-items:center;gap:12px}.hlogo{height:72px;width:auto;filter:brightness(.82) saturate(1.25) contrast(1.08)}.brand{display:flex;flex-direction:column;gap:3px}.brand h1{margin:0;color:#8A6A2E;font-family:'AmiriB','Amiri','Traditional Arabic',serif;font-size:34px!important;font-weight:700;line-height:1.25;word-spacing:-.18em;letter-spacing:0}@font-face{font-family:'AmiriB';src:url(fonts/amiri-bold.woff) format('woff');font-weight:700;font-display:swap}@media(max-width:700px){.hlogo{height:54px}.brand h1{font-size:26px!important}}.hello{font-size:13px;color:#5b6b7f;font-weight:500}
 '''
 csp=("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
      "connect-src 'self' https://bgzqendvisvuynbtgyuc.supabase.co wss://bgzqendvisvuynbtgyuc.supabase.co; "
@@ -1394,8 +1394,8 @@ _PH=('<style id="phoneFit">#bnav,#bsheet{display:none}'
  '@media print{#bnav,#bsheet{display:none!important}}'
  '@media screen and (max-width:700px){'
  # compact header: the logo row scrolls away, the search row stays on top
- 'header{position:sticky;top:-80px;z-index:30;padding:8px 10px!important;row-gap:8px!important;column-gap:8px!important}'
- '.brandrow{height:64px;width:100%;justify-content:center;gap:10px;overflow:hidden;min-width:0;max-width:100%}.hlogo{height:60px!important;flex-shrink:0}'
+ 'header{position:sticky;top:-92px;z-index:30;padding:8px 10px!important;row-gap:8px!important;column-gap:8px!important}'
+ '.brandrow{height:76px;width:100%;justify-content:center;gap:10px;overflow:hidden;min-width:0;max-width:100%}.hlogo{height:72px!important;flex-shrink:0}'
  '.brand{min-width:0;text-align:center}.brand h1{font-size:clamp(20px,7vw,30px)!important;line-height:1.3!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hello{display:none}'
  'header nav{display:none!important}.anbtn{display:none!important}'
  'header>div:last-of-type{flex-wrap:nowrap!important;width:100%;gap:6px!important}'
