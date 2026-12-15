@@ -1352,6 +1352,33 @@ _a="""return `${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.au
 assert appjs.count(_a)==1, ('taskCaseNo', appjs.count(_a))
 appjs=appjs.replace(_a,"""return `<span class="tcn">${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.auto?` <span class="muted">/ ${esc(i.auto)}</span>`:''}</span>${ct?""")
 
+# الشاشة: الجداول تلتزم عرض الشاشة بلا شريط تحريك أفقي (التفاف بين الكلمات فقط)، وزر القلم ✎ أصغر
+import re as _re
+_n0=appjs.count('>✎</button>')
+appjs=_re.sub(r'<button class="sec"( [^>]*)>✎</button>',r'<button class="sec ebtn"\1>✎</button>',appjs)
+assert appjs.count('class="sec ebtn"')==_n0>=4, ('ebtn', _n0, appjs.count('class="sec ebtn"'))
+_a="""title="${canWrite&&db?'تعديل':'عرض'}">${canWrite&&db?'✎':'عرض'}</"""
+assert appjs.count(_a)==1, ('editclient pencil', appjs.count(_a))
+appjs=appjs.replace("""<button class="sec" data-act="editclient" data-id="${esc(c.id)}" """+_a,"""<button class="sec${canWrite&&db?' ebtn':''}" data-act="editclient" data-id="${esc(c.id)}" """+_a)
+assert appjs.count("""<button class="sec${canWrite&&db?' ebtn':''}" data-act="editclient\"""")==1, 'editclient ebtn'
+_SCREEN_FIT=('<style id="screenFit">'
+ +'button.ebtn{padding:2px 7px!important;font-size:12px!important;line-height:1.3;border-radius:6px}'
+ +'@media screen and (min-width:761px){'
+ +'.tablewrap>table:not(.mc){width:100%;table-layout:auto}'
+ +'.tablewrap td,.tablewrap th,.ttab td,.ttab th,.ktab thead th{white-space:normal;overflow-wrap:normal;word-break:normal}'
+ +'.ttab td.tcl,.ttab td.ttl,.ttab td:nth-child(4),.ttab td.trep{min-width:0}'
+ +'.tablewrap thead select,.tablewrap thead input:not([type=checkbox]),.tablewrap thead .dtwrap,.tablewrap thead .dttxt{min-width:0!important;width:100%;max-width:100%!important}'
+ +'.ttab td.tst select{max-width:100%}'
+ +'.tablewrap td.cfile,.tablewrap td.ccode,.tablewrap td.tno,.tablewrap .tcn,.tablewrap td.dnw{white-space:nowrap}'
+ +'}</style></head>')
+assert html.count('</head>')==1
+html=html.replace('</head>',_SCREEN_FIT,1)
+# التواريخ والأرقام القصيرة في الجداول تبقى في سطر واحد (حتى لا ينكسر التاريخ عند الشرطة)
+appjs+=r"""
+(function(){let q=false;const run=()=>{q=false;document.querySelectorAll('.tablewrap td:not([data-nwc])').forEach(x=>{x.setAttribute('data-nwc','');const t=x.textContent.trim();if(t&&t.length<=24&&/^[\d\s:\/\-().APMapm]+$/.test(t))x.classList.add('dnw');});};
+new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(document.documentElement,{childList:true,subtree:true});})();
+"""
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
