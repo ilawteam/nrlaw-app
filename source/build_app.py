@@ -1484,6 +1484,12 @@ _NOX=('<style id="noOverflow">@media screen and (max-width:820px){'
  'main img,#panel img,main video,#panel video,main iframe,#panel iframe{max-width:100%;height:auto}'
  'main input,main select,main textarea,#panel input,#panel select,#panel textarea{max-width:100%;min-width:0}'
  'main pre,#panel pre{white-space:pre-wrap;word-break:break-word}'
+ 'main [style*="min-width"],#panel [style*="min-width"]{min-width:0!important}'
+ '.toolbar{flex-wrap:wrap!important;min-width:0}.toolbar>*{min-width:0;max-width:100%}.toolbar input,.toolbar select{flex:1 1 140px}'
+ 'main table:not(.mc),#panel table:not(.mc){width:100%!important;min-width:0!important;max-width:100%;table-layout:auto}'
+ 'main table:not(.mc) th,main table:not(.mc) td,#panel table:not(.mc) th,#panel table:not(.mc) td{white-space:normal!important;overflow-wrap:anywhere;word-break:break-word}'
+ 'main .card,#panel .card,main section,#panel section,main form,#panel form,.grid,.grid2,.cols{min-width:0;max-width:100%}'
+ '.grid>*,.grid2>*,.cols>*{min-width:0}'
  '}</style>')
 assert html.count('</head>')==1
 html=html.replace('</head>',_NOX+'</head>')
