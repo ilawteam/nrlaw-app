@@ -1332,18 +1332,25 @@ _a=r"""const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{2})\
 assert appjs.count(_a)==1, ('timeKey', appjs.count(_a))
 appjs=appjs.replace(_a,r"""const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{1,2})\s*([AaPp][Mm])?/);if(!m)return '99:99';let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2].padStart(2,'0');};""")
 
-# الطباعة: الجداول العريضة كانت تخرج عن عرض الورقة (أعمدة مقصوصة يساراً). كل جدول مطبوع يلتزم عرض الصفحة ويلتف نصه
+# الطباعة: كل جدول مطبوع يلتزم عرض الورقة، ويلتف النص بين الكلمات فقط (لا تنكسر الكلمة)،
+# والقيم القصيرة (التواريخ، الأهمية، الأسماء، رقم القضية) تبقى في سطر واحد
 _T='.pdoc table:not(.pwrap):not(.rtab):not(.ntab):not(.acksig)'
 _PRINT_FIT=('<style id="printFit">@media print{'
  +_T+'{table-layout:auto!important;width:100%!important;max-width:100%!important;font-size:8.5pt!important}'
  +'body.p-land '+_T+'{font-size:9.5pt!important}'
- +_T+' th,'+_T+' td{white-space:normal!important;min-width:0!important;max-width:none!important;overflow-wrap:anywhere;word-break:normal}'
- +_T+' td[style*="nowrap"]{white-space:nowrap!important;overflow-wrap:normal}'
- +_T+' td *{white-space:normal!important;max-width:none!important;min-width:0!important}'
+ +_T+' th,'+_T+' td{white-space:normal!important;min-width:0!important;max-width:none!important;overflow-wrap:normal!important;word-break:normal!important;hyphens:none}'
+ +_T+' td[style*="nowrap"],'+_T+' th[style*="nowrap"],.pdoc .tcn,.pdoc .tcn *{white-space:nowrap!important}'
+ +'.pdoc td div.muted,.pdoc td .tct,.pdoc td .tack{white-space:normal!important}'
  +'.pdoc .tablewrap,.pdoc .scroll{overflow:visible!important;width:auto!important;max-width:100%!important}'
  +'}</style></head>')
 assert html.count('</head>')==1, ('print fit', html.count('</head>'))
 html=html.replace('</head>',_PRINT_FIT,1)
+_a="""a.querySelectorAll('.pdoc table:not(.pwrap) td').forEach(x=>{const t=x.textContent.trim();if(t.length<=24&&/^[\\d\\s:\\/\\-().APMapm]+$/.test(t))x.style.whiteSpace='nowrap';});"""
+assert appjs.count(_a)==1, ('savePrint nowrap', appjs.count(_a))
+appjs=appjs.replace(_a,"""a.querySelectorAll('.pdoc table:not(.pwrap) td').forEach(x=>{const t=x.textContent.trim();if((t.length<=24&&/^[\\d\\s:\\/\\-().APMapm]+$/.test(t))||(t.length<=18&&!x.querySelector('div')))x.style.whiteSpace='nowrap';});a.querySelectorAll('.pdoc table:not(.pwrap) th').forEach(x=>{const t=x.textContent.trim();if(t.length<=12&&!x.querySelector('br'))x.style.whiteSpace='nowrap';});""")
+_a="""return `${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.auto?` <span class="muted">/ ${esc(i.auto)}</span>`:''}${ct?"""
+assert appjs.count(_a)==1, ('taskCaseNo', appjs.count(_a))
+appjs=appjs.replace(_a,"""return `<span class="tcn">${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.auto?` <span class="muted">/ ${esc(i.auto)}</span>`:''}</span>${ct?""")
 
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
