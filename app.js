@@ -922,7 +922,7 @@ function taskCaseOpts(cid,sel){if(!cid)return '<option value="">اختر الم�
     return `<option value="${esc(k.id)}"${k.id===sel?' selected':''}>${esc(lab)}</option>`;}).join('');}
 document.addEventListener('change',e=>{const s=e.target;if(!s||s.name!=='clientId')return;const f=s.closest('form[data-form="task"]');if(!f)return;const c=f.querySelector('select[name="caseSel"]');if(c)c.innerHTML=taskCaseOpts(s.value,'');});
 function taskCaseNo(k){if(!k)return '<span class="muted">—</span>';const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
-  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');return `${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.auto?` <span class="muted">/ ${esc(i.auto)}</span>`:''}${ct?`<div class="muted tct">${esc(ct)}</div>`:''}`;}
+  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');return `<span class="tcn">${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}${i.auto?` <span class="muted">/ ${esc(i.auto)}</span>`:''}</span>${ct?`<div class="muted tct">${esc(ct)}</div>`:''}`;}
 const taskReps=t=>Array.isArray(t.reports)?t.reports:[];
 const canRep=t=>canWrite&&db&&(isAdmin||t.staffId===myStaffId());
 function taskRepCell(t){const r=taskReps(t);const last=r[r.length-1];
@@ -1258,7 +1258,7 @@ async function savePrint(title,inner,opt){
   const head=opt.bare?'':`<div class="phdr"><div class="pr"><div class="po1">مكتب المحامية نادية الرويعي</div><div class="po2">للمحاماة والاستشارات القانونية</div>${opt.sub?`<div class="psub">${esc(opt.sub)}</div>`:''}</div><div class="pc"><img src="icons/logo.png?v=2" alt=""><div class="pt">${esc(title)}</div></div><div class="pl"><div>${esc(fmtAt(kwNow()))}</div>${opt.count!=null?`<div class="pn">العدد : ${esc(String(opt.count))}</div>`:''}</div></div>`;
   const single=!!opt.noFtr;
   a.innerHTML=`<div class="pdoc">${head}${inner}</div>`;
-  a.querySelectorAll('.pdoc table:not(.pwrap) td').forEach(x=>{const t=x.textContent.trim();if(t.length<=24&&/^[\d\s:\/\-().APMapm]+$/.test(t))x.style.whiteSpace='nowrap';});
+  a.querySelectorAll('.pdoc table:not(.pwrap) td').forEach(x=>{const t=x.textContent.trim();if((t.length<=24&&/^[\d\s:\/\-().APMapm]+$/.test(t))||(t.length<=18&&!x.querySelector('div')))x.style.whiteSpace='nowrap';});a.querySelectorAll('.pdoc table:not(.pwrap) th').forEach(x=>{const t=x.textContent.trim();if(t.length<=12&&!x.querySelector('br'))x.style.whiteSpace='nowrap';});
   // اختيار اتجاه الورقة قبل الطباعة: الاقتراح «أفقي» للجداول العريضة (7 أعمدة فأكثر) و«عمودي» لغيرها
   const cols=Math.max(0,...Array.from(a.querySelectorAll('table tr:first-child')).map(r=>r.children.length));
   const suggest=cols>=7?'landscape':'portrait';
@@ -2808,7 +2808,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='903a937813';try{document.getElementById('appVer').textContent='الإصدار: 0.0197';}catch(e){}
+APP_V='c22fc3930a';try{document.getElementById('appVer').textContent='الإصدار: 0.0198';}catch(e){}
 bootAuth();
 
 // تحديث تقني
