@@ -1363,7 +1363,7 @@ appjs=appjs.replace("""<button class="sec" data-act="editclient" data-id="${esc(
 assert appjs.count("""<button class="sec${canWrite&&db?' ebtn':''}" data-act="editclient\"""")==1, 'editclient ebtn'
 _SCREEN_FIT=('<style id="screenFit">'
  +'button.ebtn{padding:2px 7px!important;font-size:12px!important;line-height:1.3;border-radius:6px}'
- +'@media screen and (min-width:761px){'
+ +'@media screen and (min-width:701px){'
  +'.tablewrap>table:not(.mc){width:100%;table-layout:auto}'
  +'.tablewrap td,.tablewrap th,.ttab td,.ttab th,.ktab thead th{white-space:normal;overflow-wrap:normal;word-break:normal}'
  +'.ttab td.tcl,.ttab td.ttl,.ttab td:nth-child(4),.ttab td.trep{min-width:0}'
@@ -1388,6 +1388,18 @@ _b=":'<span class=\"muted\">لا توجد</span>');}"
 assert appjs.count(_b)==1, appjs.count(_b)
 appjs=appjs.replace(_b,":'<span class=\"muted\">لا توجد</span>')+'</div>';}")
 html=html.replace('</head>','<style id="trLine">.trep .trbtn{display:inline-block}.trline{margin-top:4px;white-space:normal;line-height:1.35}.trline>.muted{white-space:nowrap}.trline .trtxt{max-width:100%}.pdoc .trline{margin-top:0}</style></head>',1)
+
+# --- Phone fit: menu without a sideways strip, buttons that wrap, menus inside the screen ---
+html=html.replace('</head>','<style id="phoneFit">@media screen and (max-width:700px){'
+ +'header nav{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:5px;overflow:visible!important;white-space:normal!important}'
+ +'header nav button{position:relative;padding:7px 2px!important;font-size:13px!important;white-space:nowrap;text-align:center;min-width:0}'
+ +'header nav button .nb{position:absolute;top:-7px;inset-inline-end:-3px;margin:0;min-width:16px;padding:0 4px;font-size:10px;line-height:16px}'
+ +'.dbtns,.navbtns{flex-wrap:wrap}.navtop{flex-wrap:wrap}.tack,.s2{white-space:normal}'
+ +'.reqmenu{max-width:calc(100vw - 24px)}.reqmenu button{white-space:normal}'
+ +'.gs-box{max-width:calc(100vw - 16px)}'
+ +'.kpi{padding:12px}.kpi b{font-size:22px}'
+ +'.toolbar h2{font-size:17px}'
+ +'}</style></head>',1)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
