@@ -1319,6 +1319,32 @@ assert appjs.count(_b)==1, ('tasks summary top b', appjs.count(_b))
 appjs=appjs.replace(_b,r'''</div>${doneSection()}`;''')
 appjs=appjs.replace(_a,r'''  return `<div class="muted" style="margin:0 2px 10px;font-weight:600">[ عدد الإجراءات - ${data.tasks.length} ] — غير منجزة: ${open} — بانتظار الاعتماد: ${data.tasks.filter(isPendingT).length}</div><div class="card"><div class="toolbar"><h2 class="tkh2">إجراءات المكتب</h2>''')
 
+# مطابقة الحاضر مع الموظف حتى لو أُضيف بعد اسمه مكان الحضور (مثل «خبراء الرقعي» أو «شئون»)
+_a="function sesIsMine(s,sid,nm){if(s.whoId)return s.whoId===sid;return !!nm&&whoKey(s.who)===whoKey(nm);}"
+assert appjs.count(_a)==1, ('sesIsMine', appjs.count(_a))
+appjs=appjs.replace(_a,"function whoStaffId(s){if(s.whoId&&data.staff.some(x=>x.id===s.whoId))return s.whoId;const k=whoKey(s.who);if(!k)return '';let best=null,bl=0,tie=false;data.staff.forEach(x=>{const sk=whoKey(staffFull(x));if(!sk)return;if(k===sk||k.startsWith(sk+' ')){if(sk.length>bl){best=x;bl=sk.length;tie=false;}else if(sk.length===bl)tie=true;}});return best&&!tie?best.id:'';}\nfunction sesIsMine(s,sid,nm){if(s.whoId)return s.whoId===sid;if(!nm)return false;if(whoKey(s.who)===whoKey(nm))return true;return !!sid&&whoStaffId(s)===sid;}")
+_a="ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const w=whoLabel(x.s);m[w]=(m[w]||0)+1;});"
+assert appjs.count(_a)==1, ('attend', appjs.count(_a))
+appjs=appjs.replace(_a,"ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const id=whoStaffId(x.s);const st=id?data.staff.find(z=>z.id===id):null;const w=st?staffFull(st):whoLabel(x.s);m[w]=(m[w]||0)+1;});")
+
+# ترتيب الجلسات: وقت مكتوب بدقيقة من رقم واحد (مثل 9:5 AM) كان يُرتَّب في آخر اليوم
+_a=r"""const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?/);if(!m)return '99:99';let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2];};"""
+assert appjs.count(_a)==1, ('timeKey', appjs.count(_a))
+appjs=appjs.replace(_a,r"""const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{1,2})\s*([AaPp][Mm])?/);if(!m)return '99:99';let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2].padStart(2,'0');};""")
+
+# الطباعة: الجداول العريضة كانت تخرج عن عرض الورقة (أعمدة مقصوصة يساراً). كل جدول مطبوع يلتزم عرض الصفحة ويلتف نصه
+_T='.pdoc table:not(.pwrap):not(.rtab):not(.ntab):not(.acksig)'
+_PRINT_FIT=('<style id="printFit">@media print{'
+ +_T+'{table-layout:auto!important;width:100%!important;max-width:100%!important;font-size:8.5pt!important}'
+ +'body.p-land '+_T+'{font-size:9.5pt!important}'
+ +_T+' th,'+_T+' td{white-space:normal!important;min-width:0!important;max-width:none!important;overflow-wrap:anywhere;word-break:normal}'
+ +_T+' td[style*="nowrap"]{white-space:nowrap!important;overflow-wrap:normal}'
+ +_T+' td *{white-space:normal!important;max-width:none!important;min-width:0!important}'
+ +'.pdoc .tablewrap,.pdoc .scroll{overflow:visible!important;width:auto!important;max-width:100%!important}'
+ +'}</style></head>')
+assert html.count('</head>')==1, ('print fit', html.count('</head>'))
+html=html.replace('</head>',_PRINT_FIT,1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
