@@ -1108,6 +1108,16 @@ for _a,_b in [("Object.assign({},x,{status:st,doneAt:st==='منجز'?kwNow():'',
     assert appjs.count(_a)==1,_a[:60]
     appjs=appjs.replace(_a,_b)
 
+# الصلاحيات: خمس درجات (مالك، مدير، موظف إدخال وتعديل، موظف إدخال فقط، عرض فقط)
+for _a,_b in [("ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (إدخال)',viewer:'عرض فقط'};","ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (إدخال وتعديل)',staff_lim:'موظف (إدخال فقط)',viewer:'عرض فقط'};\nconst uRole=u=>u&&u.role==='staff'&&limIds().includes(u.id)?'staff_lim':(u&&u.role);\nasync function setLim(uidv,on){let ids=limIds().slice();const has=ids.includes(uidv);if(on===has)return true;ids=on?ids.concat([uidv]):ids.filter(x=>x!==uidv);return await write('meta','limited',{id:'limited',ids});}"),
+  ("const roleOpts=()=>Object.entries(ROLE_AR).filter(([k])=>isOwner?k!=='owner':['staff','viewer'].includes(k));","const roleOpts=()=>Object.entries(ROLE_AR).filter(([k])=>isOwner?k!=='owner':['staff','staff_lim','viewer'].includes(k));"),
+  ("${roleOpts().map(([k,l])=>`<option value=\"${k}\"${u.role===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[u.role]||u.role)}","${roleOpts().map(([k,l])=>`<option value=\"${k}\"${uRole(u)===k?' selected':''}>${l}</option>`).join('')}</select>`:esc(ROLE_AR[uRole(u)]||u.role)}"),
+  ("try{await rest('profiles?id=eq.'+s.dataset.uid,{method:'PATCH',body:{role:s.value}});logAudit('تغيير صلاحية','meta',s.dataset.uid,{name:s.value});","try{await rest('profiles?id=eq.'+s.dataset.uid,{method:'PATCH',body:{role:s.value==='staff_lim'?'staff':s.value}});await setLim(s.dataset.uid,s.value==='staff_lim');logAudit('تغيير صلاحية','meta',s.dataset.uid,{name:ROLE_AR[s.value]||s.value});"),
+  ("const r=await adminFn({action:'create',login:v.login,password:v.password,name:v.name,role:v.role,staffId:sid});","const r=await adminFn({action:'create',login:v.login,password:v.password,name:v.name,role:v.role==='staff_lim'?'staff':v.role,staffId:sid});if(v.role==='staff_lim'&&r&&r.id)await setLim(r.id,true);"),
+  ("limBlock()+(()=>{const no=data.staff","`<p class=\"muted\" style=\"margin-top:10px\">موظف (إدخال وتعديل): يضيف ويعدّل كل البيانات. موظف (إدخال فقط): يضيف البيانات ويرحّل الجلسات ويعدّلها، ولا يعدّل القضايا ودرجات التقاضي والأحكام والإجراءات إلا ما أدخله هو. الحذف للمالك والمدير فقط.</p>`+(()=>{const no=data.staff")]:
+    assert appjs.count(_a)==1,_a[:60]
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
