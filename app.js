@@ -648,23 +648,23 @@ function allSessions(){
 }
 function optList(vals,cur){return vals.map(o=>`<option${o===cur?' selected':''}>${esc(o)}</option>`).join('');}
 function hearOpts(field){const set=new Set();for(const c in HEAR)for(const d of HEAR[c]){const v=d.info&&d.info[field];if(v)set.add(v);}return [...set].sort();}
-function caseRowsHtml(){
+function caseRowsHtml(){if(caseFilter.cno==null)caseFilter.cno='';
   let list=data.cases; if(caseClient) list=list.filter(k=>caseHasClient(k,caseClient));
   const f=caseFilter, low=x=>srchNorm(x);
-  list=filt(list).filter(k=>(!f.code||low(k.code).includes(low(f.code)))&&(!f.file||low(k.fileNo).includes(low(f.file)))&&(!f.opp||low(caseClientName(k)+' '+k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))&&(!f.subj||low(k.subject+' '+caseClientName(k)).includes(low(f.subj)))&&(!f.status||k.status===f.status));
+  list=filt(list).filter(k=>(!f.code||low(k.code).includes(low(f.code)))&&(!f.file||low(k.fileNo).includes(low(f.file)))&&(!f.opp||low(caseClientName(k)+' '+k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))&&(!f.subj||low(k.subject+' '+caseClientName(k)).includes(low(f.subj)))&&(!f.status||k.status===f.status)&&(!f.cno||(HEAR[k.code]||[]).some(d=>low(((d.info||{}).no||'')+' '+((d.info||{}).auto||'')).includes(low(f.cno)))));
   const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;const _t0=today();const _sk={};list.forEach(k=>{let nx='',ls='';(HEAR[k.code]||[]).forEach(d=>(d.sessions||[]).forEach(x=>{const dt=x.date||'';if(!dt)return;if(dt>=_t0){if(!nx||dt<nx)nx=dt;}else if(dt>ls)ls=dt;}));_sk[k.id]={nx,ls};});list=list.slice().sort((a,b)=>{const A=_sk[a.id],B=_sk[b.id];return _sr(a)-_sr(b)||(!!B.nx-!!A.nx)||(A.nx&&B.nx?A.nx.localeCompare(B.nx):0)||(B.ls||b.start||'').localeCompare(A.ls||a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true});});
   const rows=list.map(k=>{
     const degs=HEAR[k.code]||[];
-    return `<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td>${esc(k.code)}</td><td>${esc(k.fileNo)}</td><td><b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td>${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td>${nextSesCell(k.code)}</td></tr>`;
+    return `<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td class="cfile">${esc(k.fileNo||'—')}</td><td><b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td class="ccno">${taskCaseNo(k)}</td><td>${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td>${nextSesCell(k.code)}</td><td class="ccode">${esc(k.code)}</td></tr>`;
   }).join('');
-  return (rows||empty(10));
+  return (rows||empty(11));
 }
 function casesView(){
   const fi=k=>`<input class="kf" data-k="${k}" value="${esc(caseFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
   const c=caseClient?clientMap[caseClient]:null;
   return `<div class="card"><div class="toolbar"><h2>${c?`قضايا الموكل — ${esc(clientCode(c))} ${esc(c.name)}`:`القضايا (${data.cases.length})`}</h2><div>${c?'<button class="sec" data-act="goback">✕ إغلاق</button> <button class="sec" data-act="allcases">كل القضايا</button> ':''}${canWrite&&db?`<button class="primary" data-act="newcase">+ إضافة قضية</button>`:''}</div></div>
-  <div class="tablewrap"><table><thead><tr><th></th><th>كود القضية</th><th>رقم الملف</th><th>الموكل / الخصم</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th></tr>
-  <tr><th></th><th>${fi('code')}</th><th>${fi('file')}</th><th>${fi('opp')}</th><th>${fi('subj')}</th><th><select class="kf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(CASE_STATUS,caseFilter.status)}</select></th><th></th><th></th><th></th><th></th></tr></thead><tbody id="caseBody">${caseRowsHtml()}</tbody></table></div></div>`;
+  <div class="tablewrap"><table><thead><tr><th></th><th>رقم الملف</th><th>الموكل / الخصم</th><th>رقم القضية / الآلي</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th><th>كود القضية</th></tr>
+  <tr><th></th><th>${fi('file')}</th><th>${fi('opp')}</th><th>${fi('cno')}</th><th>${fi('subj')}</th><th><select class="kf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(CASE_STATUS,caseFilter.status)}</select></th><th></th><th></th><th></th><th></th><th>${fi('code')}</th></tr></thead><tbody id="caseBody">${caseRowsHtml()}</tbody></table></div></div>`;
 }
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('kf'))return;caseFilter[e.target.dataset.k]=e.target.value;const b=$('#caseBody');if(b)b.innerHTML=caseRowsHtml();});
 document.addEventListener('change',e=>{if(!e.target.classList||!e.target.classList.contains('kf')||e.target.tagName!=='SELECT')return;caseFilter[e.target.dataset.k]=e.target.value;const b=$('#caseBody');if(b)b.innerHTML=caseRowsHtml();});
@@ -2608,7 +2608,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='8acabfc160';try{document.getElementById('appVer').textContent='الإصدار: 0.0171';}catch(e){}
+APP_V='51ec8ba48c';try{document.getElementById('appVer').textContent='الإصدار: 0.0172';}catch(e){}
 bootAuth();
 
 // تحديث تقني
