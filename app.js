@@ -1729,7 +1729,7 @@ function navBadges(){
   const todayS=allSessions().filter(x=>x.s.date===t0).length;
   const sid=myStaffId(); const mine=sid?data.tasks.filter(t=>t.staffId===sid&&taskStatus(t)!=='منجز').length:0;
   const set=(tab,n,red)=>{const b=document.querySelector('nav [data-tab="'+tab+'"]');if(!b)return;let s=b.querySelector('.nb');if(!n){if(s)s.remove();return;}if(!s){s=document.createElement('span');s.className='nb';b.appendChild(s);}s.textContent=n;s.classList.toggle('red',!!red);};
-  set('tasks',late,true); set('hear',todayS,false); set('mine',mine,false);
+  {const op=data.tasks.filter(t=>!isDoneT(t)).length;set('tasks',op,late>0);const tb=document.querySelector('nav [data-tab="tasks"]');if(tb)tb.title=op?('غير منجزة: '+op+(late?' — متأخرة: '+late:'')):'';} set('hear',todayS,false); set('mine',mine,false);
 }
 
 // ===== عقد أتعاب سريع =====
@@ -2808,7 +2808,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='bd43a154ca';try{document.getElementById('appVer').textContent='الإصدار: 0.0194';}catch(e){}
+APP_V='5cb439aa91';try{document.getElementById('appVer').textContent='الإصدار: 0.0195';}catch(e){}
 bootAuth();
 
 // تحديث تقني

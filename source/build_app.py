@@ -1305,6 +1305,11 @@ for _a,_b in _DAILY_PATCHES:
     assert appjs.count(_a)==1, ('daily patch', appjs.count(_a), _a[:80])
     appjs=appjs.replace(_a,_b)
 
+# عدد الإجراءات غير المنجزة على تبويب الإجراءات (أحمر إذا وُجد متأخر)
+_a="set('tasks',late,true);"
+assert appjs.count(_a)==1, ('tasks badge', appjs.count(_a))
+appjs=appjs.replace(_a,"{const op=data.tasks.filter(t=>!isDoneT(t)).length;set('tasks',op,late>0);const tb=document.querySelector('nav [data-tab=\"tasks\"]');if(tb)tb.title=op?('غير منجزة: '+op+(late?' — متأخرة: '+late:'')):'';}")
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
