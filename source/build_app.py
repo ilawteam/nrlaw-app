@@ -175,7 +175,7 @@ ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
 '''
 MC_JS=r"""
-function mcTables(root){if(!root)return;root.querySelectorAll('table').forEach(t=>{if(t.closest('.nprint,.rtab,.phdr,#printArea'))return;const thead=t.tHead;if(!thead)return;const rows=[...thead.rows];const lab=rows.find(r=>!r.querySelector('input,select'))||rows[0];if(!lab)return;const ht=c=>[...c.childNodes].map(n=>n.nodeName==='BR'?' ':n.textContent).join('').replace(/\s+/g,' ').trim();const heads=[...lab.cells].map(ht);if(heads.length<3)return;t.classList.add('mc');rows.forEach(r=>{const f=!!r.querySelector('input,select');r.classList.toggle('mfilter',f);r.classList.toggle('mhead',!f);if(f)[...r.cells].forEach((c,i)=>{c.dataset.label=heads[i]||'';if(!c.querySelector('input,select'))c.classList.add('mempty');});});[...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{let i=0;[...r.cells].forEach(c=>{const sp=c.colSpan||1;if(!c.hasAttribute('data-label'))c.dataset.label=sp>1?'':(heads[i]||'');if(!c.textContent.trim()&&!c.querySelector('button,a,img,input'))c.classList.add('mempty');i+=sp;});}));});}
+function mcTables(root){if(!root)return;root.querySelectorAll('table').forEach(t=>{if(t.closest('.nprint,.rtab,.phdr,#printArea'))return;const thead=t.tHead;if(!thead)return;const rows=[...thead.rows];const lab=rows.find(r=>!r.querySelector('input,select'))||rows[0];if(!lab)return;const ht=c=>[...c.childNodes].map(n=>n.nodeName==='BR'?' ':n.textContent).join('').replace(/\s+/g,' ').trim();const heads=[...lab.cells].map(ht);if(heads.length<3)return;t.classList.add('mc');rows.forEach(r=>{const f=!!r.querySelector('input,select');r.classList.toggle('mfilter',f);r.classList.toggle('mhead',!f);if(f)[...r.cells].forEach((c,i)=>{c.dataset.label=heads[i]||'';if(!c.querySelector('input,select'))c.classList.add('mempty');});});[...t.tBodies].forEach(b=>[...b.rows].forEach(r=>{let i=0;[...r.cells].forEach(c=>{const sp=c.colSpan||1;if(!c.hasAttribute('data-label'))c.dataset.label=sp>1?'':(heads[i]||'');{const tx=c.textContent.trim();if((!tx||tx==='—'||tx==='-')&&!c.querySelector('button,a,img,input,select'))c.classList.add('mempty');const lb=(c.dataset.label||'').trim(),ch=[...c.children];if(lb&&ch.length&&ch.every(e=>e.tagName==='BUTTON'&&!e.classList.contains('ebtn'))&&[...c.childNodes].every(n=>n.nodeType!==3||!n.textContent.trim())&&ch[0].textContent.trim().startsWith(lb))c.classList.add('mact');}i+=sp;});}));});}
 ['view','panel'].forEach(id=>{const el=document.getElementById(id);if(el){mcTables(el);let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;mcTables(el);});}).observe(el,{childList:true,subtree:true});}});
 """
 MC_CSS=r"""
@@ -1436,7 +1436,15 @@ appjs+=r"""
     hear:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     tasks:'<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/>',
     cases:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-    more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+    more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+    mine:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 11.5l2 2 4-4"/>',
+    staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.6a6.5 6.5 0 0 1 3.5 5.4"/>',
+    clients:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17a3.5 3.5 0 0 1 7 0M15 9.5h3M15 13.5h3"/>',
+    acc:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M15.5 15h2.5"/>',
+    rep:'<path d="M6 20V11M12 20V5M18 20v-6M3 20h18"/>',
+    admin:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    analytics:'<path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+    dot:'<circle cx="12" cy="12" r="3"/>'};
   const svg=k=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>';
   const MAIN=['home','hear','tasks','cases'];
   const lab=t=>{const b=hn.querySelector('[data-tab="'+t+'"]');return b?String((b.firstChild&&b.firstChild.textContent)||b.textContent).trim():t;};
@@ -1446,8 +1454,8 @@ appjs+=r"""
     +'<button data-act="bmore" class="bmore" aria-label="المزيد">'+svg('more')+'<span class="bl">المزيد</span><i class="bdot"></i></button>';
   const sh=document.createElement('div');sh.id='bsheet';
   sh.innerHTML='<div class="bsback" data-act="bmoreclose"></div><nav class="bspanel" aria-label="المزيد"><div class="bsgrab"></div>'
-    +OTHER.map(t=>'<button data-tab="'+t+'"><span class="bl">'+lab(t)+'</span><span class="bchev">‹</span></button>').join('')
-    +'<button data-act="analytics"><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button></nav>';
+    +OTHER.map(t=>'<button data-tab="'+t+'"><span class="bic">'+svg(IC[t]?t:'dot')+'</span><span class="bl">'+lab(t)+'</span><span class="bchev">‹</span></button>').join('')
+    +'<button data-act="analytics"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button></nav>';
   document.body.appendChild(sh);document.body.appendChild(bn);
   const close=()=>sh.classList.remove('show');
   ACT_H.bmore=()=>{sh.classList.toggle('show');};
@@ -1588,6 +1596,47 @@ _PRO=('<style id="phonePro">.mfbtn{display:none}'
  '}</style>')
 assert html.count('</head>')==1
 html=html.replace('</head>',_PRO+'</head>')
+_PRO2=('<style id="phonePro2">@media screen and (max-width:700px){'
+ # no visible scroll bars on the phone
+ 'html,body,#overlay,#panel,.bspanel{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar,#overlay::-webkit-scrollbar,#panel::-webkit-scrollbar,.bspanel::-webkit-scrollbar{display:none;width:0;height:0}'
+ # a lone tile at the end of a 2-column row fills the row
+ '.kpis>.kpi:last-child:nth-child(odd){grid-column:1/-1}'
+ '.stats{display:grid!important;grid-template-columns:1fr 1fr;gap:10px!important;margin:0 0 12px!important}'
+ '.stats>.stat{margin:0!important;background:var(--card)!important;border:1px solid #EADFCC!important;border-radius:16px!important;padding:12px 14px!important;box-shadow:0 1px 3px rgba(60,40,10,.05);min-width:0}'
+ '.stats>.stat b{font-size:22px}.stats>.stat:last-child:nth-child(odd){grid-column:1/-1}'
+ # hearings roll box: full-width buttons, date picker on one line
+ 'main .card:has(>[data-act=rollprint]){flex-direction:column!important;align-items:stretch!important;gap:10px!important}'
+ 'main .card:has(>[data-act=rollprint])>button{width:100%;min-height:44px}'
+ 'main .card:has(>[data-act=rollprint])>label{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;white-space:nowrap;margin:0}'
+ 'main .card:has(>[data-act=rollprint])>label input{flex:1 1 auto;width:auto!important;min-width:0}'
+ # window top bar: a clean solid bar, back on the right and close on the left
+ '#panel>.navtop{margin:0 -14px 12px!important;padding:max(10px,env(safe-area-inset-top)) 14px 10px!important;border-bottom:1px solid #EADFCC!important;box-shadow:0 2px 8px rgba(60,40,10,.05);gap:6px 10px!important;background:var(--card)!important;z-index:6}'
+ '#panel>.navtop>.navbtns{order:-1;width:100%;justify-content:space-between;margin:0!important;flex-wrap:nowrap!important}'
+ '#panel>.navtop>.navbtns>[data-act=close]{margin-inline-start:auto}'
+ '#panel>.navtop>.navcrumb{width:100%;font-size:12px}#panel>.navtop>.navcrumb:empty{display:none}'
+ '#panel>.navtop+*{margin-top:0!important}'
+ # label / value blocks read as tidy rows
+ '.kv{display:block!important;font-size:14.5px!important}#panel>.kv{background:var(--card);border:1px solid #EADFCC;border-radius:16px;padding:2px 14px!important}'
+ '.kv>div{position:relative;padding:9px 0 9px 0;padding-inline-start:36%;border-bottom:1px solid #F1EADC;min-height:22px;word-break:break-word}'
+ '.kv>div:last-child{border-bottom:0}'
+ '.kv>div>span:first-child{position:absolute;inset-inline-start:0;top:10px;width:34%;font-size:12.5px;line-height:1.4;color:#6B7280}'
+ # procedures grouped by court: group name reads as a section title
+ 'table.mc tr.tgrp{background:transparent!important;border:0!important;box-shadow:none!important;padding:14px 4px 6px!important;margin:0!important}'
+ 'table.mc tr.tgrp td{background:none!important;border:0!important;padding:0!important;color:#6B5222!important;font-size:14.5px!important;font-weight:800!important;text-align:start!important}'
+ # record cards: buttons that name themselves sit side by side at the bottom
+ 'table.mc td.mact{display:inline-block!important;width:auto!important;padding-inline-start:0!important;border-bottom:0!important;margin-inline-end:8px;padding-top:10px!important;padding-bottom:4px!important;min-height:0}'
+ 'table.mc td.mact::before{display:none!important}'
+ # More sheet: an icon before each item
+ '#bsheet button{justify-content:flex-start!important;gap:12px}#bsheet .bl{flex:1 1 auto}'
+ '#bsheet .bic{width:34px;height:34px;border-radius:10px;background:#F3E7CF;color:#8A6A2E;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}'
+ '#bsheet .bic svg{width:19px;height:19px}#bsheet button.active .bic{background:#E9D6AE}'
+ # empty notes: lighter
+ '.empty{padding:22px 14px!important}'
+ # forms in windows: the save button stays in reach at the bottom
+ '#panel form>div:last-child:has(>button.primary[type=submit]){position:sticky;bottom:0;z-index:4;display:flex;gap:8px;background:var(--card);margin:14px -14px 0!important;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important;border-top:1px solid #EADFCC;box-shadow:0 -2px 8px rgba(60,40,10,.05)}'
+ '#panel form>div:last-child>button.primary[type=submit]{flex:1 1 auto;min-height:48px;font-size:16px!important}'
+ '}</style>')
+html=html.replace('</head>',_PRO2+'</head>',1)
 _MCF=("var MCF_OPEN={};function mcFT(t){try{const th=t.tHead;if(!th)return;const fr=[...th.rows].find(r=>r.querySelector('input,select'));if(!fr)return;"
  "const host=t.closest('.tablewrap,.scroll')||t;const pv=host.previousElementSibling;if(pv&&pv.classList&&pv.classList.contains('mfbtn'))return;"
  "const key=(typeof tab!=='undefined'?tab:'')+'|'+([...th.rows[0].cells].map(c=>c.textContent.trim()).join(',').slice(0,60));"
