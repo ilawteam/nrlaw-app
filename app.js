@@ -2450,19 +2450,23 @@ function navChanged(){const title=navTitle();if(!title||!navOpen())return;
     if(top&&top.title===title){NAV.stack.pop();NAV.cur=top;}
     else NAV.cur={title,op:NAV.cur?NAV.cur.op:null};}
   NAV.dirty=false;navDecorate();}
-function navDecorate(){const p=document.getElementById('panel');if(!p)return;
-  p.querySelectorAll(':scope > .navcrumb').forEach(x=>x.remove());p.querySelectorAll('.navbk').forEach(x=>x.remove());
-  if(!NAV.stack.length)return;
+function navDecorate(){const p=document.getElementById('panel');if(!p||!p.firstElementChild)return;
+  const old=p.querySelector(':scope > .navtop');
+  // أعد الأزرار التي نقلناها سابقاً إلى مكانها قبل إعادة البناء (حتى لا تضيع)
+  if(old){old.querySelectorAll('.navmv').forEach(b=>{b.classList.remove('navmv');});old.remove();}
+  p.querySelectorAll('.navbk').forEach(x=>x.remove());
   const short=s=>s.length>34?s.slice(0,32)+'…':s;
+  const top=document.createElement('div');top.className='navtop';
   const cr=document.createElement('div');cr.className='navcrumb';
-  cr.innerHTML=NAV.stack.map((x,i)=>`<a href="#" data-act="navjump" data-i="${i}">${esc(short(x.title))}</a><span>›</span>`).join('')+`<b>${esc(short(NAV.cur?NAV.cur.title:navTitle()))}</b>`;
-  p.prepend(cr);
-  const tb=p.querySelector('.toolbar');if(!tb)return;
-  const hasOwnBack=[...tb.querySelectorAll('button')].some(b=>/رجوع/.test(b.textContent)&&!b.classList.contains('navbk'));
-  const cl=tb.querySelector('[data-act=close]');
-  if(!hasOwnBack){const bk=document.createElement('button');bk.className='primary navbk';bk.dataset.act='navback';bk.textContent='→ رجوع';
-    if(cl){cl.parentNode.insertBefore(bk,cl);}else tb.appendChild(bk);}
-  if(cl){cl.textContent='✕';cl.title='إغلاق كل النوافذ';}}
+  if(NAV.stack.length)cr.innerHTML=NAV.stack.map((x,i)=>`<a href="#" data-act="navjump" data-i="${i}">${esc(short(x.title))}</a><span>›</span>`).join('')+`<b>${esc(short(NAV.cur?NAV.cur.title:navTitle()))}</b>`;
+  const bx=document.createElement('div');bx.className='navbtns';
+  const tb=p.querySelector('.toolbar');
+  const own=tb?[...tb.querySelectorAll('button')].filter(b=>/رجوع/.test(b.textContent)):[];
+  const cl=p.querySelector('[data-act=close]');
+  if(own.length){own.forEach(b=>{b.classList.add('navmv');bx.appendChild(b);});}
+  else if(NAV.stack.length){const bk=document.createElement('button');bk.className='primary navbk';bk.dataset.act='navback';bk.textContent='→ رجوع';bx.appendChild(bk);}
+  if(cl){cl.classList.add('navmv');cl.textContent=NAV.stack.length||own.length?'✕':'✕ إغلاق';cl.title='إغلاق';bx.appendChild(cl);}
+  top.append(cr,bx);p.prepend(top);}
 function navGo(i){if(NAV.dirty&&!confirm('لم تحفظ التعديلات، هل تريد الرجوع؟'))return false;
   const prev=NAV.stack[i];if(!prev)return false;NAV.stack.length=i;NAV.cur=prev;NAV.going=true;NAV.dirty=false;
   if(!navReplay(prev.op)){NAV.going=false;return false;}setTimeout(()=>{NAV.going=false;},3000);return true;}
@@ -2477,7 +2481,7 @@ window.addEventListener('popstate',()=>{if(NAV.ignorePop){NAV.ignorePop=false;re
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#panel form'))NAV.dirty=true;},true);
 document.addEventListener('submit',e=>{if(e.target.closest&&e.target.closest('#panel'))NAV.dirty=false;},true);
 setTimeout(()=>{const p=document.getElementById('panel'),o=document.getElementById('overlay');if(!p||!o)return;
-  let tmr=null;new MutationObserver(()=>{clearTimeout(tmr);tmr=setTimeout(()=>{const t=navTitle();if(NAV.going||!NAV.cur||t!==NAV.cur.title||!p.querySelector(':scope > .navcrumb')&&NAV.stack.length)navChanged();},30);}).observe(p,{childList:true});
+  let tmr=null;new MutationObserver(()=>{clearTimeout(tmr);tmr=setTimeout(()=>{const t=navTitle();if(NAV.going||!NAV.cur||t!==NAV.cur.title)navChanged();else if(!p.querySelector(':scope > .navtop'))navDecorate();},30);}).observe(p,{childList:true});
   new MutationObserver(()=>{if(!navOpen()){NAV.stack=[];NAV.cur=null;NAV.dirty=false;if(NAV.pushed>0){const n=NAV.pushed;NAV.pushed=0;NAV.ignorePop=true;history.go(-n);}}}).observe(o,{attributes:true,attributeFilter:['class']});},0);
 
 function helloName(){const sid=(typeof myStaffId==='function')?myStaffId():'';const s=sid&&data.staff.find(x=>x.id===sid);if(s)return staffFull(s);const p=AUTH.profile||{};let n=p.name||'';if(!n||/@/.test(n))n=String(p.email||'').split('@')[0];return n;}
@@ -2660,7 +2664,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='71416d86a8';try{document.getElementById('appVer').textContent='الإصدار: 0.0178';}catch(e){}
+APP_V='2ca5ec1fef';try{document.getElementById('appVer').textContent='الإصدار: 0.0180';}catch(e){}
 bootAuth();
 
 // تحديث تقني
