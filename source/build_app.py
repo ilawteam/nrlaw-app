@@ -1121,7 +1121,7 @@ for _a,_b in [("ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (
 # القضايا: المتداولة أولاً ثم المنتهية، والأحدث أولاً داخل كل مجموعة
 _a="list=list.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));\n  const rows=list.slice(0,400)"
 assert appjs.count(_a)==1
-appjs=appjs.replace(_a,"const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;list=list.slice().sort((a,b)=>_sr(a)-_sr(b)||(b.start||'').localeCompare(a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true}));\n  const rows=list.slice(0,400)")
+appjs=appjs.replace(_a,"const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;const _t0=today();const _sk={};list.forEach(k=>{let nx='',ls='';(HEAR[k.code]||[]).forEach(d=>(d.sessions||[]).forEach(x=>{const dt=x.date||'';if(!dt)return;if(dt>=_t0){if(!nx||dt<nx)nx=dt;}else if(dt>ls)ls=dt;}));_sk[k.id]={nx,ls};});list=list.slice().sort((a,b)=>{const A=_sk[a.id],B=_sk[b.id];return _sr(a)-_sr(b)||(!!B.nx-!!A.nx)||(A.nx&&B.nx?A.nx.localeCompare(B.nx):0)||(B.ls||b.start||'').localeCompare(A.ls||a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true});});\n  const rows=list.slice(0,400)")
 
 # القضايا: عرض كل القضايا (التقسيم إلى 100 صف مع «عرض الكل» يتولاه نظام الصفحات)
 for _a,_b in [("const rows=list.slice(0,400).map(k=>{\n    const degs=HEAR[k.code]||[];","const rows=list.map(k=>{\n    const degs=HEAR[k.code]||[];"),

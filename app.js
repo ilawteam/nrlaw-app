@@ -652,7 +652,7 @@ function caseRowsHtml(){
   let list=data.cases; if(caseClient) list=list.filter(k=>caseHasClient(k,caseClient));
   const f=caseFilter, low=x=>srchNorm(x);
   list=filt(list).filter(k=>(!f.code||low(k.code).includes(low(f.code)))&&(!f.file||low(k.fileNo).includes(low(f.file)))&&(!f.opp||low(caseClientName(k)+' '+k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))&&(!f.subj||low(k.subject+' '+caseClientName(k)).includes(low(f.subj)))&&(!f.status||k.status===f.status));
-  const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;list=list.slice().sort((a,b)=>_sr(a)-_sr(b)||(b.start||'').localeCompare(a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true}));
+  const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;const _t0=today();const _sk={};list.forEach(k=>{let nx='',ls='';(HEAR[k.code]||[]).forEach(d=>(d.sessions||[]).forEach(x=>{const dt=x.date||'';if(!dt)return;if(dt>=_t0){if(!nx||dt<nx)nx=dt;}else if(dt>ls)ls=dt;}));_sk[k.id]={nx,ls};});list=list.slice().sort((a,b)=>{const A=_sk[a.id],B=_sk[b.id];return _sr(a)-_sr(b)||(!!B.nx-!!A.nx)||(A.nx&&B.nx?A.nx.localeCompare(B.nx):0)||(B.ls||b.start||'').localeCompare(A.ls||a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true});});
   const rows=list.map(k=>{
     const degs=HEAR[k.code]||[];
     return `<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td>${esc(k.code)}</td><td>${esc(k.fileNo)}</td><td><b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td>${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td>${nextSesCell(k.code)}</td></tr>`;
@@ -2608,7 +2608,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='84bc62ae49';try{document.getElementById('appVer').textContent='الإصدار: 0.0170';}catch(e){}
+APP_V='8acabfc160';try{document.getElementById('appVer').textContent='الإصدار: 0.0171';}catch(e){}
 bootAuth();
 
 // تحديث تقني
