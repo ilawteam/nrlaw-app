@@ -352,7 +352,7 @@ function banner(){
 const dis=()=>canWrite&&db?'':' disabled';
 
 
-let homeDay='today', homeFollow='unrolled', homeTasks='open';
+let homeDay='today', homeFollow='unrolled', homeTasks='open', homeDecide='all';
 function dayStr(off){return new Date(Date.now()+KW_OFF+off*86400000).toISOString().slice(0,10);}
 function homeData(){
   const t0=today();
@@ -374,10 +374,43 @@ function homeData(){
   const openT=data.tasks.filter(t=>t.status!=='منجز');
   return {unrolled,appeal,noDeg,openT,experts};
 }
+// قضايا تحتاج قراراً: متداولة وليس لها جلسة قادمة (قراءة فقط)
+const DEC_GL={judged:'صدر حكم',reserved:'محجوزة للحكم',other:'قرار آخر',nos:'بلا جلسات'};
+function decideData(){
+  const t0=today(), out=[];
+  const JW=/حكمت|رفض|قبول|انتهاء|إلزام|الزام|الطلبات|قطعي|حُكم فيها|حكم فيها|إعفاء|اعفاء|اعتبار|جواز|كأن لم تكن|كان لم تكن/;
+  const junk=v=>{const s=(((v&&v.result)||'')+' '+((v&&v.text)||'')).trim();return /^تابع/.test(s)?'follow':/الجلس[ـ]*ات\s+تاريخ الجلسة/.test(s)?'lms':'';};
+  data.cases.filter(k=>k.status==='متداولة').forEach(k=>{
+    const degs=(HEAR[k.code]||[]).filter(d=>d&&d.info);
+    let s=null,d=null,fut=false;
+    degs.forEach(g=>(g.sessions||[]).forEach(z=>{if(!z||!z.date)return;if(z.date>=t0)fut=true;if(!s||z.date>s.date||(z.date===s.date&&g.deg>d.deg)){s=z;d=g;}}));
+    if(fut)return;
+    const v=d&&d.verdict, vj=v?junk(v):'';
+    const vreal=v&&!vj&&(String(v.result||'').trim()||String(v.text||'').trim());
+    const dec=String((s&&s.decision)||'').trim();
+    const g=!s?'nos':(vreal||(JW.test(dec)&&!/^مد أجل/.test(dec)))?'judged':/حكم/.test(dec)?'reserved':'other';
+    const days=s?Math.round((Date.parse(t0)-Date.parse(s.date))/86400000):null;
+    out.push({k,d,s,v,vj,g,days});
+  });
+  // قضايا قد تكون مكررة: نفس الموكل ونفس المحكمة ونفس رقم القضية
+  const seen={};
+  out.forEach(x=>{if(!x.d)return;const n=String(x.d.info.no||'').match(/\d+/g)||[];const num=n.filter(t=>!/^(19|20)\d\d$/.test(t))[0];if(!num)return;const key=x.k.clientId+'|'+(x.d.info.court||'')+'|'+num;(seen[key]=seen[key]||[]).push(x);});
+  Object.values(seen).forEach(a=>{if(a.length>1)a.forEach(x=>{x.dup=a.filter(y=>y!==x).map(y=>y.k.fileNo||y.k.code).join('، ');});});
+  const ord={judged:0,reserved:1,other:2,nos:3};
+  out.sort((a,b)=>ord[a.g]-ord[b.g]||((b.s&&b.s.date)||'').localeCompare((a.s&&a.s.date)||''));
+  return out;
+}
+function decideList(DEC,seg){
+  const G=[['all','الكل'],['judged','صدر حكم'],['reserved','محجوزة للحكم'],['other','قرار آخر'],['nos','بلا جلسات']];
+  const cnt=g=>g==='all'?DEC.length:DEC.filter(x=>x.g===g).length;
+  const L=DEC.filter(x=>homeDecide==='all'||x.g===homeDecide);
+  const item=x=>`<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k)}</b> <span class="tag">${DEC_GL[x.g]}</span><span class="subj">${esc(x.k.subject)}</span><small>الخصم: ${esc(x.k.opponent||'—')} — ملف ${esc(x.k.fileNo||'—')}${x.d?' — '+esc(x.d.info.level||'')+' — '+esc(x.d.info.court||''):''}</small>${x.s?`<br><small class="muted">آخر قرار: ${esc(String(x.s.decision||'—').slice(0,120))}</small>`:''}${x.v&&!x.vj&&(x.v.result||x.v.text)?`<br><small>الحكم: ${esc((String(x.v.result||'')+' '+String(x.v.text||'')).trim().slice(0,120))}</small>`:''}${x.vj?`<br><small class="overdue">خانة الحكم فيها ${x.vj==='follow'?'ملاحظة متابعة':'نص منسوخ من صفحة النظام'} وليست حكماً</small>`:''}${x.dup?`<br><small class="overdue">قد تكون مكررة مع ملف ${esc(x.dup)}</small>`:''}</div><div style="text-align:left">${x.s?`<button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>آخر جلسة ${esc(x.s.date)}</small><br><small class="muted">منذ ${x.days} يوم</small>`:`<button class="sec" data-act="opencase" data-id="${esc(x.k.id)}">${esc(x.k.code)}</button><br><small>${esc(x.k.start||'')}</small>`}</div></div>`;
+  return `<div class="muted" style="margin:2px 0 6px">قضايا متداولة ليس لها جلسة قادمة. افتح القضية لتسجيل الحكم أو الطعن أو جلسة جديدة، أو لإنهائها.</div>`+seg('decide',homeDecide,G.map(([v,l])=>[v,l+' ('+cnt(v)+')']))+(L.map(item).join('')||'<div class="empty">لا توجد سجلات</div>');
+}
 function homeView(){
   if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ التحميل...</div></div>`;
-  const H=homeData(); const t0=today();
-  const KTIP={'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة','f-appeal':'أحكام صدرت خلال آخر 30 يوماً في قضايا ما زالت «متداولة» — قرّر الطعن أو أنهِ القضية','f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','t-open':'إجراءات حالتها ليست «منجز»'};
+  const H=homeData(); const t0=today(); const DEC=decideData();
+  const KTIP={'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة','f-appeal':'أحكام صدرت خلال آخر 30 يوماً في قضايا ما زالت «متداولة» — قرّر الطعن أو أنهِ القضية','f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','f-decide':'قضايا متداولة ليس لها جلسة قادمة: صدر فيها حكم، أو محجوزة للحكم، أو بلا جلسات — قرّر الإقفال أو الطعن أو الجلسة التالية','t-open':'إجراءات حالتها ليست «منجز»'};
   const kpi=(cls,n,label,act)=>`<button class="kpi ${cls}" data-act="${act}" title="${KTIP[act]||''}"><span>${label}</span><b>${n}</b></button>`;
   const days={yesterday:dayStr(-1),today:t0,tomorrow:dayStr(1)};
   const daySes=allSessions().filter(x=>x.s.date===days[homeDay]).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
@@ -400,16 +433,18 @@ function homeView(){
   const tl={open:H.openT,done:doneToday,late:lateT}[homeTasks];
   const taskList=tl.map(t=>`<div class="item"><div><b>${esc(t.title)}</b><br><small>${esc(caseClientName(t))}${crTag(t)} — ${esc(staffName(t.staffId))}</small></div><div><small class="${t.due&&t.due<t0&&t.status!=='منجز'?'overdue':''}">${esc(t.due||'')}</small></div></div>`).join('')||'<div class="empty">لا توجد إجراءات</div>';
   const seg=(name,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="seg" data-k="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  if(homeFollow==='decide') follow=decideList(DEC,seg);
   return `<div class="kpis">
     ${kpi('red',H.unrolled.length,'جلسات غير مرحّلة','f-unrolled')}
     ${kpi('blue',H.appeal.length,'أحكام صدرت: هل تود الطعن؟','f-appeal')}
     ${kpi('red',deadlines().filter(x=>!x.ours&&x.a.left<=7).length,'طعون تنتهي مواعيدها خلال 7 أيام','f-appeal')}
     ${kpi('',H.noDeg.length,'قضايا بدون درجات تقاضٍ','f-nodeg')}
+    ${kpi('blue',DEC.length,'قضايا تحتاج قراراً','f-decide')}
     ${kpi('red',H.openT.length,'إجراءات غير منجزة','t-open')}
   </div>
   <div class="cols">
     <div class="card"><h2>ملخص الجلسات</h2>${seg('day',homeDay,[['yesterday','الأمس'],['today','اليوم'],['tomorrow','غداً']])}<div class="muted" style="margin-bottom:6px">${esc(days[homeDay])} — ${daySes.length} جلسة</div><div class="scroll">${sesList}</div></div>
-    <div class="card"><h2>متابعة الأعمال غير المنجزة</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class="scroll">${follow}</div></div>
+    <div class="card"><h2>متابعة الأعمال غير المنجزة</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')'],['decide','تحتاج قراراً ('+DEC.length+')']])}<div class="scroll">${follow}</div></div>
   </div>
   ${(window.__ANALYTICS=`<div class="cols">
     <div class="card"><div class="toolbar"><h2>عدد القضايا لكل محكمة</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(cs,cmax,x=>x)}</div>
@@ -2598,7 +2633,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(a==='close'){$('#overlay').classList.remove('show');return;}
-  if(a==='seg'){const k=t.dataset.k,v=t.dataset.v;if(k==='day')homeDay=v;if(k==='follow')homeFollow=v;if(k==='tasks')homeTasks=v;renderQueued='force';render();return;}
+  if(a==='seg'){const k=t.dataset.k,v=t.dataset.v;if(k==='day')homeDay=v;if(k==='follow')homeFollow=v;if(k==='tasks')homeTasks=v;if(k==='decide')homeDecide=v;renderQueued='force';render();return;}
   if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();return;}
   if(a==='t-open'){homeTasks='open';renderQueued='force';render();return;}
   if(a==='hear'){showHear(t.dataset.code);return;}
@@ -2732,7 +2767,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='371caa5c9c';try{document.getElementById('appVer').textContent='الإصدار: 0.0188';}catch(e){}
+APP_V='aba0f7bef1';try{document.getElementById('appVer').textContent='الإصدار: 0.0189';}catch(e){}
 bootAuth();
 
 // تحديث تقني
