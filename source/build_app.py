@@ -1118,6 +1118,11 @@ for _a,_b in [("ROLE_AR={owner:'المالك',admin:'مدير',staff:'موظف (
     assert appjs.count(_a)==1,_a[:60]
     appjs=appjs.replace(_a,_b)
 
+# القضايا: المتداولة أولاً ثم المنتهية، والأحدث أولاً داخل كل مجموعة
+_a="list=list.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));\n  const rows=list.slice(0,400)"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;list=list.slice().sort((a,b)=>_sr(a)-_sr(b)||(b.start||'').localeCompare(a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true}));\n  const rows=list.slice(0,400)")
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
