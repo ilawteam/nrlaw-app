@@ -2440,6 +2440,7 @@ function navChanged(){const title=navTitle();if(!title||!navOpen())return;
   const c=NAV.click&&Date.now()-NAV.click.at<4000?NAV.click:null;
   if(NAV.going){NAV.going=false;NAV.click=null;NAV.dirty=false;navDecorate();return;}
   if(NAV.cur&&title===NAV.cur.title){navDecorate();return;}
+  {const idx=NAV.stack.findIndex(x=>x.title===title);if(idx>=0){const steps=NAV.stack.length-idx;const it=NAV.stack[idx];NAV.stack.length=idx;NAV.cur=it;NAV.click=null;NAV.dirty=false;if(NAV.pushed>steps){NAV.ignorePop=true;NAV.pushed-=steps;history.go(-steps);}navDecorate();return;}}
   if(c){NAV.click=null;
     if(c.wasOpen&&NAV.cur){NAV.stack.push(NAV.cur);navPushHist();}
     else if(!c.wasOpen){NAV.stack=[];if(!NAV.pushed)navPushHist();}
@@ -2658,7 +2659,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='9c660d145b';try{document.getElementById('appVer').textContent='الإصدار: 0.0175';}catch(e){}
+APP_V='8672737a48';try{document.getElementById('appVer').textContent='الإصدار: 0.0176';}catch(e){}
 bootAuth();
 
 // تحديث تقني
