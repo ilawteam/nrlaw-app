@@ -1123,6 +1123,12 @@ _a="list=list.slice().sort((a,b)=>(b.start||'').localeCompare(a.start||''));\n  
 assert appjs.count(_a)==1
 appjs=appjs.replace(_a,"const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;list=list.slice().sort((a,b)=>_sr(a)-_sr(b)||(b.start||'').localeCompare(a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true}));\n  const rows=list.slice(0,400)")
 
+# القضايا: عرض كل القضايا (التقسيم إلى 100 صف مع «عرض الكل» يتولاه نظام الصفحات)
+for _a,_b in [("const rows=list.slice(0,400).map(k=>{\n    const degs=HEAR[k.code]||[];","const rows=list.map(k=>{\n    const degs=HEAR[k.code]||[];"),
+  ("return (rows||empty(10))+(list.length>400?`<tr><td colspan=\"10\" class=\"muted\">يُعرض أحدث 400 من ${list.length}، استخدم البحث.</td></tr>`:'');","return (rows||empty(10));")]:
+    assert appjs.count(_a)==1,_a[:50]
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
