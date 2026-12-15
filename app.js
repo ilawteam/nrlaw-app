@@ -663,7 +663,7 @@ function casesView(){
   const fi=k=>`<input class="kf" data-k="${k}" value="${esc(caseFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
   const c=caseClient?clientMap[caseClient]:null;
   return `<div class="card"><div class="toolbar"><h2>${c?`قضايا الموكل — ${esc(clientCode(c))} ${esc(c.name)}`:`القضايا (${data.cases.length})`}</h2><div>${c?'<button class="sec" data-act="goback">✕ إغلاق</button> <button class="sec" data-act="allcases">كل القضايا</button> ':''}${canWrite&&db?`<button class="primary" data-act="newcase">+ إضافة قضية</button>`:''}</div></div>
-  <div class="tablewrap"><table><thead><tr><th></th><th>رقم الملف</th><th>الموكل / الخصم</th><th>رقم القضية / الآلي</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th><th>كود القضية</th></tr>
+  <div class="tablewrap"><table class="ktab"><thead><tr><th></th><th>رقم الملف</th><th>الموكل / الخصم</th><th>رقم القضية / الآلي</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th><th>كود القضية</th></tr>
   <tr><th></th><th>${fi('file')}</th><th>${fi('opp')}</th><th>${fi('cno')}</th><th>${fi('subj')}</th><th><select class="kf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(CASE_STATUS,caseFilter.status)}</select></th><th></th><th></th><th></th><th></th><th>${fi('code')}</th></tr></thead><tbody id="caseBody">${caseRowsHtml()}</tbody></table></div></div>`;
 }
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('kf'))return;caseFilter[e.target.dataset.k]=e.target.value;const b=$('#caseBody');if(b)b.innerHTML=caseRowsHtml();});
@@ -2608,7 +2608,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='51ec8ba48c';try{document.getElementById('appVer').textContent='الإصدار: 0.0172';}catch(e){}
+APP_V='196c70606f';try{document.getElementById('appVer').textContent='الإصدار: 0.0173';}catch(e){}
 bootAuth();
 
 // تحديث تقني
