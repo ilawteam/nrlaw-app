@@ -1379,6 +1379,15 @@ appjs+=r"""
 new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(document.documentElement,{childList:true,subtree:true});})();
 """
 
+
+# --- Statement (إفادة) text on its own line under the button, in every actions table ---
+_a="'+ إفادة':'عرض'}</button> `+(last?"
+assert appjs.count(_a)==1, appjs.count(_a)
+appjs=appjs.replace(_a,"'+ إفادة':'عرض'}</button><div class=\"trline\">`+(last?")
+_b=":'<span class=\"muted\">لا توجد</span>');}"
+assert appjs.count(_b)==1, appjs.count(_b)
+appjs=appjs.replace(_b,":'<span class=\"muted\">لا توجد</span>')+'</div>';}")
+html=html.replace('</head>','<style id="trLine">.trep .trbtn{display:inline-block}.trline{margin-top:4px;white-space:normal;line-height:1.35}.trline>.muted{white-space:nowrap}.trline .trtxt{max-width:100%}.pdoc .trline{margin-top:0}</style></head>',1)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
