@@ -415,13 +415,13 @@ function homeView(){
   </div>
   <div class="cols">
     <div class="card"><h2>ملخص الجلسات</h2>${seg('day',homeDay,[['yesterday','الأمس'],['today','اليوم'],['tomorrow','غداً']])}<div class="muted" style="margin-bottom:6px">${esc(days[homeDay])} — ${daySes.length} جلسة</div><div class="scroll">${sesList}</div></div>
-    <div class="card"><h2>متابعة الأعمال غير المنجزة${ro()?'':' <button class="sec" style="padding:2px 10px;font-size:12px" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class="scroll">${follow}</div></div>
+    <div class="card homeFollowCard"><h2>متابعة الأعمال غير المنجزة${ro()?'':' <button class="sec" style="padding:2px 10px;font-size:12px" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class="scroll">${follow}</div></div>
   </div>
   ${(window.__ANALYTICS=`<div class="cols">
     <div class="card"><div class="toolbar"><h2>عدد القضايا لكل محكمة</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(cs,cmax,x=>x)}</div>
     <div class="card"><div class="toolbar"><h2>حالة القضايا</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(ss,smax,x=>x,'r')}<h3 style="margin-top:18px">أهم الموكلين (بعدد القضايا)</h3>${bars(ts,tmax,id=>clientName(id))}</div>
   </div>`,'')}
-  <div class="card"><h2>إجراءات وإنجازات الموظفين</h2>${seg('tasks',homeTasks,[['done','إنجازات اليوم'],['open','غير منجزة'],['late','متأخرة']])}<div class="scroll">${taskList}</div></div>`;
+  <div class="card homeTasksCard"><h2>إجراءات وإنجازات الموظفين</h2>${seg('tasks',homeTasks,[['done','إنجازات اليوم'],['open','غير منجزة'],['late','متأخرة']])}<div class="scroll">${taskList}</div></div>`;
 }
 
 
@@ -929,6 +929,7 @@ function taskCaseOpts(cid,sel){if(!cid)return '<option value="">اختر الم�
 document.addEventListener('change',e=>{const s=e.target;if(!s||s.name!=='clientId')return;const f=s.closest('form[data-form="task"]');if(!f)return;const c=f.querySelector('select[name="caseSel"]');if(c)c.innerHTML=taskCaseOpts(s.value,'');});
 function degLastDate(d){let m=String((d.info||{}).date||'');(d.sessions||[]).forEach(s=>{if((s.date||'')>m)m=s.date;});if(d.verdict&&(d.verdict.date||'')>m)m=d.verdict.date;return m;}
 function degsNewest(arr){return (arr||[]).slice().sort((a,b)=>(b.deg||0)-(a.deg||0)||degLastDate(b).localeCompare(degLastDate(a)));}
+function homeJump(id){const go=()=>{const el=[...document.querySelectorAll('#view .'+id)].find(x=>x.offsetParent);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-off,behavior:'smooth'});};setTimeout(go,60);setTimeout(go,400);}
 function caseNo3(k){const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
   const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');
   return `<div class="cn1">${i.no?esc(i.no):'<span class="muted">بلا رقم</span>'}</div>${i.auto?`<div class="cn2 muted">${esc(i.auto)}</div>`:''}${ct?`<div class="cn3 muted">${esc(ct)}</div>`:''}`;}
@@ -1007,7 +1008,7 @@ function finDash(){
   ${segBtns('period',finPeriod,[['yesterday','بالأمس'],['today','اليوم'],['week','أسبوعي'],['month','شهري']])}
   <div class="cols"><div class="card"><h2>الإيرادات</h2>${vt(rev)}</div><div class="card"><h2>المصروفات</h2>${vt(exp)}</div></div>
   <div class="cols"><div class="card"><h2>الإحصائيات</h2>${segBtns('stat',finStatTab,[['type','نوع العقد'],['status','حالة العقد'],['top','أهم الموكلين']])}${stat}</div>
-  <div class="card"><h2>متابعة الأعمال غير المنجزة</h2>${segBtns('follow',finFollow,[['pay','دفعات غير محصلة'],['nocase','عقود بدون قضايا'],['chq','شيكات غير محصلة']])}<div class="scroll">${follow||'<div class="empty">لا توجد سجلات</div>'}</div></div></div>`;
+  <div class="card homeFollowCard"><h2>متابعة الأعمال غير المنجزة</h2>${segBtns('follow',finFollow,[['pay','دفعات غير محصلة'],['nocase','عقود بدون قضايا'],['chq','شيكات غير محصلة']])}<div class="scroll">${follow||'<div class="empty">لا توجد سجلات</div>'}</div></div></div>`;
 }
 ACT_H.chqok=async t=>{const x=data.tx.find(y=>y.id===t.dataset.id);if(x&&await write('tx',x.id,Object.assign({},x,{chqStatus:'محصل',chqCollected:today()})))flash('تم تسجيل تحصيل الشيك');};
 function finClientRows(){
@@ -2701,8 +2702,8 @@ document.addEventListener('click',async e=>{
   }
   if(a==='close'){$('#overlay').classList.remove('show');return;}
   if(a==='seg'){const k=t.dataset.k,v=t.dataset.v;if(k==='day')homeDay=v;if(k==='follow')homeFollow=v;if(k==='tasks')homeTasks=v;renderQueued='force';render();return;}
-  if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();return;}
-  if(a==='t-open'){homeTasks='open';renderQueued='force';render();return;}
+  if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();homeJump('homeFollowCard');return;}
+  if(a==='t-open'){homeTasks='open';renderQueued='force';render();homeJump('homeTasksCard');return;}
   if(a==='hear'){showHear(t.dataset.code);return;}
   if(a==='editclient'){editClient(t.dataset.id);return;}
   if(a==='newstaff'){editStaff('');return;}
@@ -2834,7 +2835,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='fc895dfceb';try{document.getElementById('appVer').textContent='الإصدار: 0.0233';}catch(e){}
+APP_V='40e32b88da';try{document.getElementById('appVer').textContent='الإصدار: 0.0234';}catch(e){}
 bootAuth();
 
 // تحديث تقني

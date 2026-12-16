@@ -1731,14 +1731,13 @@ function degsNewest(arr){return (arr||[]).slice().sort((a,b)=>(b.deg||0)-(a.deg|
 """+_a,1)
 
 # المربعات الأساسية في الرئيسية: الانتقال مباشرة إلى القائمة المعنية
-for _a,_b in [("<div class=\"card\"><h2>متابعة الأعمال غير المنجزة","<div class=\"card\" id=\"homeFollowCard\"><h2>متابعة الأعمال غير المنجزة"),
-  ("<div class=\"card\"><h2>إجراءات وإنجازات الموظفين</h2>","<div class=\"card\" id=\"homeTasksCard\"><h2>إجراءات وإنجازات الموظفين</h2>"),
-  ("if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();return;}\n  if(a==='t-open'){homeTasks='open';renderQueued='force';render();return;}",
+appjs=appjs.replace("<div class=\"card\"><h2>متابعة الأعمال غير المنجزة","<div class=\"card homeFollowCard\"><h2>متابعة الأعمال غير المنجزة").replace("<div class=\"card\"><h2>إجراءات وإنجازات الموظفين</h2>","<div class=\"card homeTasksCard\"><h2>إجراءات وإنجازات الموظفين</h2>")
+for _a,_b in [("if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();return;}\n  if(a==='t-open'){homeTasks='open';renderQueued='force';render();return;}",
    "if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();homeJump('homeFollowCard');return;}\n  if(a==='t-open'){homeTasks='open';renderQueued='force';render();homeJump('homeTasksCard');return;}")]:
     assert appjs.count(_a)==1,_a[:50]
     appjs=appjs.replace(_a,_b)
 _a="function caseNo3(k){"
-appjs=appjs.replace(_a,"""function homeJump(id){const go=()=>{const el=document.getElementById(id);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-off,behavior:'smooth'});};setTimeout(go,60);setTimeout(go,400);}
+appjs=appjs.replace(_a,"""function homeJump(id){const go=()=>{const el=[...document.querySelectorAll('#view .'+id)].find(x=>x.offsetParent);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-off,behavior:'smooth'});};setTimeout(go,60);setTimeout(go,400);}
 """+_a,1)
 
 import hashlib as _h
