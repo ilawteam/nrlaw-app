@@ -1387,7 +1387,7 @@ function adminView(){
     body=`<div class="kv"><div><span>آخر نسخة احتياطية: </span><b>${m.at?esc(fmtAt(m.at)):'لم تُؤخذ بعد'}</b></div><div><span>بواسطة: </span>${esc(byName(m.by)||'—')}</div><div><span>منذ: </span>${days==null?'—':days+' يوم'}</div></div>
     <p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) ومعها سجل الحركات كاملاً وإقرارات السرية، في ملف JSON واحد. السجل والإقرارات للأرشفة فقط ولا يغيّرهما الاسترجاع. احفظه في مجلد آمن خارج الجهاز (مثل OneDrive) مرة كل ثلاثة أيام على الأقل (يظهر تنبيه في أعلى النظام إذا مرّت 3 أيام دون نسخة).</p>
     <button class="primary" data-act="backup">تنزيل نسخة احتياطية الآن</button>${restoreBlock()}<hr style="margin:16px 0"><h3>تاريخ التوقف عن النظام القديم</h3><form class="grid2" data-form="settings" style="max-width:520px"><label>من هذا التاريخ يصبح هذا النظام هو المرجع الوحيد<input type="date" name="lmsCutoff" value="${esc(lmsCutoff())}"></label><button class="primary" type="submit">حفظ</button></form>
-<hr style="margin:16px 0"><h3>مواعيد الطعن (بالأيام من تاريخ الحكم)</h3><p class="muted">تُستخدم لحساب «آخر موعد للطعن» في الصفحة الرئيسية. القيم الافتراضية: الاستئناف المدني والتجاري والأسرة 30 يوماً (م 141 مرافعات)، والمستعجل 15 يوماً، والتمييز 30 يوماً (م 153 مرافعات)، والاستئناف الجزائي 20 يوماً. راجعها وعدّلها حسب ما تعتمده في المكتب. الحساب تقريبي: لا يراعي بدء الميعاد من الإعلان في الأحكام الغيابية ولا امتداده بسبب العطلات.</p>
+<hr style="margin:16px 0"><h3>مواعيد الطعن (بالأيام، يبدأ العدّ من اليوم التالي لتاريخ الحكم)</h3><p class="muted">تُستخدم لحساب «آخر موعد للطعن» في الصفحة الرئيسية. يبدأ العدّ من اليوم التالي لصدور الحكم، فاليوم التالي هو اليوم الأول (مثال: حكم صادر في 1 ديسمبر والمدة 30 يوماً ← آخر يوم للطعن 31 ديسمبر). القيم الافتراضية: الاستئناف المدني والتجاري والأسرة 30 يوماً (م 141 مرافعات)، والمستعجل 15 يوماً، والتمييز 30 يوماً (م 153 مرافعات)، والاستئناف الجزائي 20 يوماً. راجعها وعدّلها حسب ما تعتمده في المكتب. الحساب تقريبي: لا يراعي بدء الميعاد من الإعلان في الأحكام الغيابية ولا امتداده بسبب العطلات.</p>
 <form class="grid" data-form="settings" style="max-width:720px"><input type="hidden" name="lmsCutoff" value="${esc(lmsCutoff())}">${(()=>{const S=dlSettings();return `<label>استئناف مدني/تجاري/أسرة<input type="number" name="dl_civil" value="${S.civil}"></label><label>استئناف مستعجل<input type="number" name="dl_urgent" value="${S.urgent}"></label><label>استئناف جزائي<input type="number" name="dl_crim" value="${S.crim}"></label><label>تمييز<input type="number" name="dl_cass" value="${S.cass}"></label>`;})()}<button class="primary" type="submit">حفظ المواعيد</button></form>${isOwner?`<hr style="margin:16px 0"><h3>تنظيف سجل الحركات</h3><p class="muted">يحذف حركات السجل الأقدم من 6 أشهر (500 في كل ضغطة) حتى لا تمتلئ القاعدة. خذ نسخة احتياطية قبلها.</p><button class="sec" data-act="pruneaudit">حذف الحركات الأقدم من 6 أشهر</button>`:''}`;
   }
   return `<div class="card"><div class="toolbar"><h2>السجلات والنسخ الاحتياطي</h2></div><div class="seg">${tabs.map(([v,l])=>`<button class="${adminTab===v?'on':''}" data-act="admintab" data-v="${v}">${l}</button>`).join('')}</div>${body}</div>`;
@@ -1654,16 +1654,18 @@ function appealInfo(d){
   else if(/مستعجل/.test(ty)){kind='استئناف (مستعجل)';days=S.urgent;}
   else if(/جنح|جنايات|جزائ/.test(ty)){kind='استئناف جزائي';days=S.crim;}
   else {kind='استئناف';days=S.civil;}
-  const due=addDays(d.verdict.date,Number(days)||30);
+  const n=Number(days)||30;
+  const start=addDays(d.verdict.date,1);   // اليوم الأول للميعاد = اليوم التالي لتاريخ الحكم
+  const due=addDays(start,n-1);            // آخر يوم = اليوم رقم n بدءاً من اليوم التالي للحكم
   const left=Math.round((Date.parse(due)-Date.parse(today()))/86400000);
-  return {kind,days,due,left};
+  return {kind,days,start,due,left};
 }
 function deadlines(){
   const out=[];
   for(const code in HEAR){const degs=HEAR[code];const k=caseOfCode(code);if(!k||k.status!=='متداولة')continue;const last=degs[degs.length-1];const a=appealInfo(last);if(!a||a.left<0)continue;out.push({k,d:last,a,ours:['لصالحنا','Win'].includes((last.verdict||{}).result)});}
   return out.sort((x,y)=>x.a.due.localeCompare(y.a.due));
 }
-const dlBadge=a=>`<span class="tag" style="background:${a.left<=3?'#fde2e2':a.left<=7?'#fff3d6':'#e6f2fd'};color:${a.left<=3?'#b42318':'#334'}" title="محسوب من تاريخ الحكم (${a.days} يوماً). تحقّق من تاريخ بدء الميعاد (النطق أو الإعلان) ومن العطلات.">آخر موعد ${esc(a.kind)}: ${esc(a.due)} (${a.left===0?'اليوم':'باقي '+a.left+' يوم'})</span>`;
+const dlBadge=a=>`<span class="tag" style="background:${a.left<=3?'#fde2e2':a.left<=7?'#fff3d6':'#e6f2fd'};color:${a.left<=3?'#b42318':'#334'}" title="يبدأ العدّ من اليوم التالي لتاريخ الحكم (${esc(a.start)}) والمدة ${a.days} يوماً. تحقّق من تاريخ بدء الميعاد (النطق أو الإعلان) ومن العطلات.">آخر موعد ${esc(a.kind)}: ${esc(a.due)} (${a.left===0?'اليوم':'باقي '+a.left+' يوم'})</span>`;
 
 // ===== ترحيل الجلسة =====
 ACT_H.roll=t=>{
@@ -2835,7 +2837,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='5fb4adfb4b';try{document.getElementById('appVer').textContent='الإصدار: 0.0235';}catch(e){}
+APP_V='61833bd1cc';try{document.getElementById('appVer').textContent='الإصدار: 0.0236';}catch(e){}
 bootAuth();
 
 // تحديث تقني
