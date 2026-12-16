@@ -1719,6 +1719,17 @@ _a="<td class=\"ksubj\" title=\"${esc(k.subject)}\">${esc(k.subject)}</td>"
 assert appjs.count(_a)==1
 appjs=appjs.replace(_a,"<td class=\"ksubj\" title=\"${esc(k.subject)}\"><div class=\"ksd\">${esc(k.subject)}</div></td>")
 
+# درجات التقاضي: الأحدث أولاً
+for _a,_b in [("const degs=(HEAR[code]||[]).filter(d=>onlyDeg==null||d.deg===onlyDeg);","const degs=degsNewest(HEAR[code]).filter(d=>onlyDeg==null||d.deg===onlyDeg);"),
+  ("if(caseTab==='details'){\n    const degs=HEAR[k.code]||[];","if(caseTab==='details'){\n    const degs=degsNewest(HEAR[k.code]);")]:
+    assert appjs.count(_a)==1,_a[:50]
+    appjs=appjs.replace(_a,_b)
+_a="function caseNo3(k){"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"""function degLastDate(d){let m=String((d.info||{}).date||'');(d.sessions||[]).forEach(s=>{if((s.date||'')>m)m=s.date;});if(d.verdict&&(d.verdict.date||'')>m)m=d.verdict.date;return m;}
+function degsNewest(arr){return (arr||[]).slice().sort((a,b)=>(b.deg||0)-(a.deg||0)||degLastDate(b).localeCompare(degLastDate(a)));}
+"""+_a,1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
