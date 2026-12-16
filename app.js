@@ -2611,7 +2611,7 @@ FORM_H.taskdone=async(f,v)=>{const id=f.dataset.id;const cur=live.tasks[id];if(!
   if(isAdmin)Object.assign(obj,{pendingApproval:false,doneAt:n,approvedBy:myId||'',approvedAt:n});else Object.assign(obj,{pendingApproval:true,doneAt:''});
   if(!(await write('tasks',id,obj)))return;flash(isAdmin?'تم إنجاز الإجراء واعتماده':'أُرسل طلب الإنجاز للاعتماد');$('#overlay').classList.remove('show');renderQueued='force';render();};
 ACT_H.doneok=async b=>{if(!isAdmin)return;const cur=live.tasks[b.dataset.id];if(!cur)return;const n=kwNow();
-  if(await write('tasks',cur.id,Object.assign({},cur,{status:'منجز',pendingApproval:false,doneAt:n,approvedBy:myId||'',approvedAt:n}))){flash('تم اعتماد الإنجاز');renderQueued='force';render();}};
+  if(await write('tasks',cur.id,Object.assign({},cur,{status:'منجز',pendingApproval:false,doneAt:n,approvedBy:myId||'',approvedAt:n}))){flash('تم اعتماد الإنجاز');if(b.closest&&b.closest('#panel'))$('#overlay').classList.remove('show');renderQueued='force';render();}};
 ACT_H.taskreturn=b=>{if(!isAdmin)return;const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;
   $('#panel').innerHTML=`<div class="toolbar"><h2>إرجاع الإجراء إلى الجارية</h2><button class="sec" data-act="close">إغلاق</button></div>
   <div class="trhead"><b>${esc(t.title||'')}</b><br><small class="muted">أوكل إلى ${esc(staffName(t.staffId))}${t.doneNote?' — إفادة الإنجاز: '+esc(t.doneNote):''}</small></div>
@@ -2834,7 +2834,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='3d819f95c7';try{document.getElementById('appVer').textContent='الإصدار: 0.0232';}catch(e){}
+APP_V='fc895dfceb';try{document.getElementById('appVer').textContent='الإصدار: 0.0233';}catch(e){}
 bootAuth();
 
 // تحديث تقني
