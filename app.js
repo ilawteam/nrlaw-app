@@ -661,7 +661,7 @@ function caseRowsHtml(){if(caseFilter.cno==null)caseFilter.cno='';
   const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;const _t0=today();const _sk={};list.forEach(k=>{let nx='',ls='';(HEAR[k.code]||[]).forEach(d=>(d.sessions||[]).forEach(x=>{const dt=x.date||'';if(!dt)return;if(dt>=_t0){if(!nx||dt<nx)nx=dt;}else if(dt>ls)ls=dt;}));_sk[k.id]={nx,ls};});list=list.slice().sort((a,b)=>{const A=_sk[a.id],B=_sk[b.id];return _sr(a)-_sr(b)||(!!B.nx-!!A.nx)||(A.nx&&B.nx?A.nx.localeCompare(B.nx):0)||(B.ls||b.start||'').localeCompare(A.ls||a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true});});
   const rows=list.map((k,_i)=>{
     const degs=HEAR[k.code]||[];
-    return `<tr><td><button class="sec ebtn" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td class="kno">${_i+1}</td><td class="cfile">${esc(k.fileNo||'—')}<div class="kcode">${esc(k.code)}</div></td><td class="kcl"><b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td class="ccno">${caseNo3(k)}</td><td class="ksubj" title="${esc(k.subject)}">${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec kdeg" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td class="knext">${caseSesDecCell(k.code)}</td></tr>`;
+    return `<tr><td><button class="sec ebtn" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td class="kno">${_i+1}</td><td class="cfile">${esc(k.fileNo||'—')}<div class="kcode">${esc(k.code)}</div></td><td class="kcl"><b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td class="ccno">${caseNo3(k)}</td><td class="ksubj" title="${esc(k.subject)}"><div class="ksd">${esc(k.subject)}</div></td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec kdeg" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td class="knext">${caseSesDecCell(k.code)}</td></tr>`;
   }).join('');
   return (rows||empty(11));
 }
@@ -2822,7 +2822,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='cedd32f7a7';try{document.getElementById('appVer').textContent='الإصدار: 0.0226';}catch(e){}
+APP_V='e0fe985a61';try{document.getElementById('appVer').textContent='الإصدار: 0.0227';}catch(e){}
 bootAuth();
 
 // تحديث تقني
