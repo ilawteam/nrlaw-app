@@ -147,8 +147,12 @@ DOCS_JS=r'''
 // ===== ملفات المستندات (التوكيل): رفع إلى حاوية خاصة في Supabase، عرض داخل التطبيق، وطباعة =====
 const DOC_BUCKET='docs', DOC_MAX=20*1024*1024, POA_FTYPES=['application/pdf','image/jpeg','image/png','image/webp'];
 async function storageUp(path,file){const r=await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token()),'Content-Type':file.type,'x-upsert':'false'},body:file});if(!r.ok){let m='';try{m=(await r.json()).message||'';}catch(e){}throw new Error(m||('خطأ '+r.status));}return path;}
-async function storageGet(path){const r=await fetch(SB_URL+'/storage/v1/object/authenticated/'+DOC_BUCKET+'/'+path,{cache:'no-store',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});if(!r.ok)throw new Error('تعذر تحميل الملف ('+r.status+')');return r.blob();}
-async function storageDel(path){try{await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});}catch(e){}}
+// الملف يُنزَّل مرة واحدة في الجلسة ويبقى في ذاكرة التطبيق فقط (لا يُحفظ على الجهاز)، بحد أقصى 60 م.ب
+const DOC_MEM=new Map();let DOC_MEM_SZ=0;
+async function storageGet(path){const hit=DOC_MEM.get(path);if(hit){DOC_MEM.delete(path);DOC_MEM.set(path,hit);return hit;}
+  const r=await fetch(SB_URL+'/storage/v1/object/authenticated/'+DOC_BUCKET+'/'+path,{cache:'no-store',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});if(!r.ok)throw new Error('تعذر تحميل الملف ('+r.status+')');
+  const b=await r.blob();DOC_MEM.set(path,b);DOC_MEM_SZ+=b.size;while(DOC_MEM_SZ>60*1024*1024&&DOC_MEM.size>1){const k=DOC_MEM.keys().next().value;DOC_MEM_SZ-=DOC_MEM.get(k).size;DOC_MEM.delete(k);}return b;}
+async function storageDel(path){const c=DOC_MEM.get(path);if(c){DOC_MEM_SZ-=c.size;DOC_MEM.delete(path);}try{await fetch(SB_URL+'/storage/v1/object/'+DOC_BUCKET+'/'+path,{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+(await token())}});}catch(e){}}
 const docExt=t=>t==='application/pdf'?'pdf':t==='image/png'?'png':t==='image/webp'?'webp':'jpg';
 async function uploadDoc(file,prefix){if(!file)return null;if(!POA_FTYPES.includes(file.type))throw new Error('الملف يجب أن يكون PDF أو صورة (JPG / PNG)');if(file.size>DOC_MAX)throw new Error('حجم الملف أكبر من 20 ميجابايت');
   const path=prefix+'/'+Date.now()+'-'+uid()+'.'+docExt(file.type);await storageUp(path,file);return {path,name:file.name,type:file.type};}

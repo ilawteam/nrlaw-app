@@ -100,10 +100,13 @@ const listeners={};     // col -> [cb]
 const cache={};         // col -> {id:data}
 const syncedAt={};      // col -> آخر وقت تحديث
 function fire(col){const m=cache[col]||{};const docs=Object.keys(m).map(id=>SNAP(id,m[id]));(listeners[col]||[]).forEach(f=>{try{f({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]});}catch(e){console.error(e);}});}
+// سجلات داخلية في meta تكتبها دوال الإشعارات والتذكير على الخادم (ntf- و rmd- و ntfburst-) ولا يستخدمها التطبيق: لا تُنزَّل
+const SKIP_Q=col=>col==='meta'?'&id=not.like.ntf*&id=not.like.rmd-*':'';
+const SKIP_ID=(col,id)=>col==='meta'&&/^(ntf|rmd-)/.test(String(id||''));
 async function fetchAll(col,since){
   let out=[],from=0;const step=1000;
   while(true){
-    const q='select=id,data,updated_at&order=updated_at.asc'+(since?'&updated_at=gt.'+encodeURIComponent(since):'');
+    const q='select=id,data,updated_at&order=updated_at.asc'+(since?'&updated_at=gt.'+encodeURIComponent(since):'')+SKIP_Q(col);
     const {data}=await rest(tbl(col)+'?'+q,{headers:{'Range-Unit':'items','Range':from+'-'+(from+step-1)}});
     out=out.concat(data||[]); if(!data||data.length<step)break; from+=step;
   }
@@ -117,7 +120,7 @@ async function syncCol(col,full){
 }
 async function pruneDeleted(col){
   let ids=[],from=0;const step=1000;
-  while(true){const {data}=await rest(tbl(col)+'?select=id',{headers:{'Range-Unit':'items','Range':from+'-'+(from+step-1)}});ids=ids.concat((data||[]).map(r=>r.id));if(!data||data.length<step)break;from+=step;}
+  while(true){const {data}=await rest(tbl(col)+'?select=id'+SKIP_Q(col),{headers:{'Range-Unit':'items','Range':from+'-'+(from+step-1)}});ids=ids.concat((data||[]).map(r=>r.id));if(!data||data.length<step)break;from+=step;}
   const set=new Set(ids);const m=cache[col]||{};let ch=false;Object.keys(m).forEach(id=>{if(!set.has(id)){delete m[id];ch=true;}});return ch;
 }
 function makeQuery(col,st){
@@ -148,8 +151,13 @@ const SBDB={collection:col=>makeQuery(col),doc:path=>{const p=path.split('/');re
 // ---------- التحديث اللحظي (Realtime) مع مزامنة احتياطية ----------
 const started={};let ws=null,wsRef=0,hb=null,pollT=null;
 async function startSync(col){if(started[col]){fire(col);return;}started[col]=true;await syncCol(col,true);fire(col);ensureRealtime();ensurePoll();}
-function ensurePoll(){if(pollT)return;pollT=setInterval(async()=>{if(document.hidden||LOCK.locked)return;for(const col of Object.keys(started)){try{if(await syncCol(col))fire(col);}catch(e){}}},20000);
-  setInterval(async()=>{if(document.hidden||LOCK.locked)return;for(const col of Object.keys(started)){try{if(await pruneDeleted(col))fire(col);}catch(e){}}},180000);}
+// المزامنة الاحتياطية: كل 20 ثانية فقط إذا انقطع التحديث اللحظي، وكل دقيقتين إذا كان يعمل (التغييرات تصل لحظياً أصلاً)
+let RT_OK=false,lastPoll=0,lastPrune=0,hiddenSince=0;
+function ensurePoll(){if(pollT)return;pollT=setInterval(async()=>{if(document.hidden||LOCK.locked)return;const now=Date.now();
+    if(now-lastPoll>=(RT_OK?120000:19000)){lastPoll=now;for(const col of Object.keys(started)){try{if(await syncCol(col))fire(col);}catch(e){}}}
+    if(now-lastPrune>=(RT_OK?900000:180000)){lastPrune=now;for(const col of Object.keys(started)){try{if(await pruneDeleted(col))fire(col);}catch(e){}}}
+  },20000);lastPoll=lastPrune=Date.now();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){hiddenSince=Date.now();return;}if(hiddenSince&&Date.now()-hiddenSince>20000&&!LOCK.locked){lastPoll=Date.now();resyncAll();}hiddenSince=0;});}
 async function ensureRealtime(){
   if(ws&&ws.readyState<=1)return;
   try{
@@ -157,10 +165,10 @@ async function ensureRealtime(){
     ws=new WebSocket(SB_URL.replace('https','wss')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SB_KEY)+'&vsn=1.0.0');
     ws.onopen=()=>{wsRef++;ws.send(JSON.stringify({topic:'realtime:office',event:'phx_join',ref:String(wsRef),join_ref:String(wsRef),payload:{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[{event:'*',schema:'public'}]},access_token:tok}}));
       clearInterval(hb);hb=setInterval(async()=>{if(ws.readyState!==1)return;wsRef++;ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(wsRef)}));try{const t=await token();ws.send(JSON.stringify({topic:'realtime:office',event:'access_token',payload:{access_token:t},ref:String(++wsRef)}));}catch(e){}},25000);};
-    ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}if(m.event!=='postgres_changes')return;const d=(m.payload&&m.payload.data)||{};
+    ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}if(m.event==='phx_reply'&&m.topic==='realtime:office'&&m.payload&&m.payload.status==='ok'){RT_OK=true;return;}if(m.event==='phx_error'||m.event==='phx_close'||(m.event==='system'&&m.payload&&m.payload.status==='error')){RT_OK=false;return;}if(m.event!=='postgres_changes')return;RT_OK=true;const d=(m.payload&&m.payload.data)||{};
       const col=Object.keys(TABLE).find(k=>TABLE[k]===d.table)||d.table;if(!started[col])return;const c=cache[col]=cache[col]||{};
-      if(d.type==='DELETE'){const id=(d.old_record||{}).id;if(id){delete c[id];fire(col);}}else if(d.record){c[d.record.id]=d.record.data;if(d.record.updated_at&&(!syncedAt[col]||d.record.updated_at>syncedAt[col]))syncedAt[col]=d.record.updated_at;fire(col);}};
-    ws.onclose=()=>{clearInterval(hb);setTimeout(()=>{if(AUTH.refresh&&!LOCK.locked)ensureRealtime();},5000);};
+      if(d.record&&SKIP_ID(col,d.record.id))return;if(d.type==='DELETE'){const id=(d.old_record||{}).id;if(id){delete c[id];fire(col);}}else if(d.record){c[d.record.id]=d.record.data;if(d.record.updated_at&&(!syncedAt[col]||d.record.updated_at>syncedAt[col]))syncedAt[col]=d.record.updated_at;fire(col);}};
+    ws.onclose=()=>{RT_OK=false;clearInterval(hb);setTimeout(()=>{if(AUTH.refresh&&!LOCK.locked)ensureRealtime();},5000);};
   }catch(e){}
 }
 async function resyncAll(){for(const col of Object.keys(started)){try{await syncCol(col);fire(col);}catch(e){}}}
