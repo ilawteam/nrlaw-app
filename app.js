@@ -653,18 +653,18 @@ function caseRowsHtml(){if(caseFilter.cno==null)caseFilter.cno='';
   const f=caseFilter, low=x=>srchNorm(x);
   list=filt(list).filter(k=>(!f.code||low(k.code).includes(low(f.code)))&&(!f.file||low(k.fileNo).includes(low(f.file)))&&(!f.opp||low(caseClientName(k)+' '+k.opponent+' '+(k.opponents||[]).map(o=>o.name).join(' ')).includes(low(f.opp)))&&(!f.subj||low(k.subject+' '+caseClientName(k)).includes(low(f.subj)))&&(!f.status||k.status===f.status)&&(!f.cno||(HEAR[k.code]||[]).some(d=>low(((d.info||{}).no||'')+' '+((d.info||{}).auto||'')).includes(low(f.cno)))));
   const _sr=k=>k.status==='متداولة'?0:k.status==='منتهية'?2:1;const _t0=today();const _sk={};list.forEach(k=>{let nx='',ls='';(HEAR[k.code]||[]).forEach(d=>(d.sessions||[]).forEach(x=>{const dt=x.date||'';if(!dt)return;if(dt>=_t0){if(!nx||dt<nx)nx=dt;}else if(dt>ls)ls=dt;}));_sk[k.id]={nx,ls};});list=list.slice().sort((a,b)=>{const A=_sk[a.id],B=_sk[b.id];return _sr(a)-_sr(b)||(!!B.nx-!!A.nx)||(A.nx&&B.nx?A.nx.localeCompare(B.nx):0)||(B.ls||b.start||'').localeCompare(A.ls||a.start||'')||String(b.code).localeCompare(String(a.code),undefined,{numeric:true});});
-  const rows=list.map(k=>{
+  const rows=list.map((k,_i)=>{
     const degs=HEAR[k.code]||[];
-    return `<tr><td><button class="sec ebtn" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td class="cfile">${esc(k.fileNo||'—')}</td><td><b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td class="ccno">${taskCaseNo(k)}</td><td>${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td>${nextSesCell(k.code)}</td><td class="ccode">${esc(k.code)}</td></tr>`;
+    return `<tr><td><button class="sec ebtn" data-act="opencase" data-id="${esc(k.id)}" title="فتح">✎</button></td><td class="kno">${_i+1}</td><td class="cfile">${esc(k.fileNo||'—')}</td><td><b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small></td><td class="ccno">${taskCaseNo(k)}</td><td>${esc(k.subject)}</td><td><span class="tag">${esc(k.status)}</span></td><td>${esc(k.start)}</td><td>${esc(k.end)}</td><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${degs.length} درجة</button></td><td class="knext">${caseSesDecCell(k.code)}</td><td class="ccode">${esc(k.code)}</td></tr>`;
   }).join('');
-  return (rows||empty(11));
+  return (rows||empty(12));
 }
 function casesView(){
   const fi=k=>`<input class="kf" data-k="${k}" value="${esc(caseFilter[k])}" placeholder="بحث" style="width:100%;padding:5px 8px;font-size:13px">`;
   const c=caseClient?clientMap[caseClient]:null;
   return `<div class="card"><div class="toolbar"><h2>${c?`قضايا الموكل — ${esc(clientCode(c))} ${esc(c.name)}`:`القضايا (${data.cases.length})`}</h2><div>${c?'<button class="sec" data-act="goback">✕ إغلاق</button> <button class="sec" data-act="allcases">كل القضايا</button> ':''}${canWrite&&db?`<button class="primary" data-act="newcase">+ إضافة قضية</button>`:''}</div></div>
-  <div class="tablewrap"><table class="ktab"><thead><tr><th></th><th>رقم الملف</th><th>الموكل / الخصم</th><th>رقم القضية / الآلي</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة</th><th>كود القضية</th></tr>
-  <tr><th></th><th>${fi('file')}</th><th>${fi('opp')}</th><th>${fi('cno')}</th><th>${fi('subj')}</th><th><select class="kf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(CASE_STATUS,caseFilter.status)}</select></th><th></th><th></th><th></th><th></th><th>${fi('code')}</th></tr></thead><tbody id="caseBody">${caseRowsHtml()}</tbody></table></div></div>`;
+  <div class="tablewrap"><table class="ktab"><thead><tr><th></th><th class="kno">م</th><th>رقم الملف</th><th>الموكل / الخصم</th><th>رقم القضية / الآلي</th><th>موضوع القضية</th><th>حالة القضية</th><th>تاريخ البدء</th><th>تاريخ الانتهاء</th><th>درجات التقاضي</th><th>الجلسة القادمة / القرار</th><th>كود القضية</th></tr>
+  <tr><th></th><th></th><th>${fi('file')}</th><th>${fi('opp')}</th><th>${fi('cno')}</th><th>${fi('subj')}</th><th><select class="kf" data-k="status" style="width:100%;padding:5px 8px;font-size:13px"><option value="">الكل</option>${optList(CASE_STATUS,caseFilter.status)}</select></th><th></th><th></th><th></th><th></th><th>${fi('code')}</th></tr></thead><tbody id="caseBody">${caseRowsHtml()}</tbody></table></div></div>`;
 }
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('kf'))return;caseFilter[e.target.dataset.k]=e.target.value;const b=$('#caseBody');if(b)b.innerHTML=caseRowsHtml();});
 document.addEventListener('change',e=>{if(!e.target.classList||!e.target.classList.contains('kf')||e.target.tagName!=='SELECT')return;caseFilter[e.target.dataset.k]=e.target.value;const b=$('#caseBody');if(b)b.innerHTML=caseRowsHtml();});
@@ -1712,6 +1712,10 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 // ===== الجلسة القادمة لكل قضية =====
 let _nsCache=null,_nsAt=0;
 function nextSesMap(){if(_nsCache&&Date.now()-_nsAt<2000)return _nsCache;const t0=today(),m={};allSessions().forEach(x=>{if(x.s.date>=t0){const c=m[x.code];if(!c||sesKey(x.s)<sesKey(c.s))m[x.code]=x;}});_nsCache=m;_nsAt=Date.now();return m;}
+function caseDecision(code){const t0=today();let ls=null,lv=null;(HEAR[code]||[]).forEach(d=>{(d.sessions||[]).forEach(s=>{if(s.date&&s.date<=t0&&String(s.decision||'').trim()&&(!ls||sesKey(s)>sesKey(ls.s)))ls={s,d};});if(d.verdict&&(d.verdict.result||d.verdict.text)&&(!lv||String(d.verdict.date||'')>String(lv.v.date||'')))lv={v:d.verdict,d};});
+  if(lv&&(!ls||String(lv.v.date||'')>=ls.s.date)){const t=[lv.v.result,lv.v.text].filter(Boolean).join(' — ');return `<div class="kdec kver" title="${esc(t)}"><b>الحكم${lv.v.date?' ('+esc(lv.v.date)+')':''}:</b> ${esc(t)}</div>`;}
+  if(ls)return `<div class="kdec" title="${esc(ls.s.decision)}"><b>القرار (${esc(ls.s.date)}):</b> ${esc(ls.s.decision)}</div>`;return '';}
+function caseSesDecCell(code){return nextSesCell(code)+caseDecision(code);}
 function nextSesCell(code){const x=nextSesMap()[code];if(!x)return '<span class="muted">—</span>';return `<button class="sec" data-act="hear" data-code="${esc(code)}" data-deg="${x.d.deg}" title="${esc((x.d.info||{}).court||'')}">${esc(x.s.date)}</button>`;}
 function clientNextSes(cid){const m=nextSesMap();let best=null;data.cases.forEach(k=>{if(k.clientId!==cid)return;const x=m[k.code];if(x&&(!best||sesKey(x.s)<sesKey(best.s)))best=x;});return best?`<button class="sec" data-act="hear" data-code="${esc(best.code)}" data-deg="${best.d.deg}">${esc(best.s.date)} — ${esc(best.code)}</button>`:'<span class="muted">—</span>';}
 
@@ -2809,7 +2813,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='e12457753d';try{document.getElementById('appVer').textContent='الإصدار: 0.0214';}catch(e){}
+APP_V='f5605b24cf';try{document.getElementById('appVer').textContent='الإصدار: 0.0216';}catch(e){}
 bootAuth();
 
 // تحديث تقني
