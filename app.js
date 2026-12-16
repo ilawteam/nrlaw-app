@@ -238,7 +238,7 @@ function restoreDraft(){if(!DRAFT)return;const ov=document.getElementById('overl
   try{flash('أُعيدت الشاشة التي كنت تعمل عليها كما تركتها');}catch(e){}}
 
 // ---------- التحديث التلقائي: كل مستخدم ينتقل للإصدار الجديد دون تدخل ----------
-var APP_V='';const HANDOFF='nrlaw.handoff';let NEW_V='';
+var APP_V='',APP_NUM_S='';const HANDOFF='nrlaw.handoff';let NEW_V='';
 async function checkUpdate(){
   if(!APP_V)return;
   try{if(!NEW_V){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APP_V)NEW_V=j.v;}}catch(e){return;}
@@ -1912,6 +1912,7 @@ function paintWelcome(){
     ${ready&&list.length?`<div class="wlist"><div class="wlh">${myName&&mineS.length?'جلساتك اليوم':'جلسات اليوم'}</div>${list.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="witem"><span>${esc(x.s.time||'')}</span><b>${esc(k?caseClientName(k):x.code)}</b><small>${esc(i.court||'')}${i.hall?' — '+esc(i.hall):''}</small></div>`;}).join('')}${(myName&&mineS.length?mineS:todayS).length>5?`<div class="muted" style="text-align:center">و${(myName&&mineS.length?mineS:todayS).length-5} جلسات أخرى</div>`:''}</div>`:(ready?'<div class="muted" style="margin:6px 0 2px">لا توجد جلسات اليوم</div>':'<div class="muted">جارٍ تحميل البيانات…</div>')}
     ${pushSupported()&&!PUSH_ON&&(typeof Notification==='undefined'||Notification.permission!=='denied')?`<button class="sec big" data-act="pushwelcome" style="font-size:16px;padding:12px;border-radius:12px">🔔 فعّل الإشعارات لتصلك الإضافات والتعديلات</button>`:''}
     <button class="primary big" data-wgo="home">ابدأ العمل</button>
+    ${APP_NUM_S?`<div class="wver"><span>نظام إدارة المكتب</span><i></i><span>الإصدار <bdi>${esc(APP_NUM_S)}</bdi></span></div>`:''}
     ${!sid&&ready?'<div class="muted" style="font-size:12px">لتظهر لك جلساتك وإجراءاتك الخاصة، اربط حسابك باسمك من «أعمالي».</div>':''}
   </div>`;
 }
@@ -2837,7 +2838,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='61833bd1cc';try{document.getElementById('appVer').textContent='الإصدار: 0.0236';}catch(e){}
+APP_V='64c52cb26f';APP_NUM_S='0.0237';try{document.getElementById('appVer').textContent='الإصدار: 0.0237';}catch(e){}
 bootAuth();
 
 // تحديث تقني

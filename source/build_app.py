@@ -1754,6 +1754,16 @@ for _a,_b in [
     assert appjs.count(_a)==1,'MISSING: '+_a[:60]
     appjs=appjs.replace(_a,_b)
 
+# رقم الإصدار في الصفحة الترحيبية بعد الدخول: سطر صغير هادئ أسفل زر «ابدأ العمل»
+for _a,_b in [
+  ("var APP_V='';","var APP_V='',APP_NUM_S='';"),
+  ('<button class="primary big" data-wgo="home">ابدأ العمل</button>',
+   '<button class="primary big" data-wgo="home">ابدأ العمل</button>\n    ${APP_NUM_S?`<div class="wver"><span>نظام إدارة المكتب</span><i></i><span>الإصدار <bdi>${esc(APP_NUM_S)}</bdi></span></div>`:\'\'}'),
+]:
+    assert appjs.count(_a)==1,'MISSING: '+_a[:60]
+    appjs=appjs.replace(_a,_b)
+html=html.replace('</head>','<style id="wVer">#welcome .wver{align-self:center;display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:4px 14px;border:1px solid #e3e9f1;border-radius:999px;background:rgba(255,255,255,.75);color:#8a96a6;font-size:12px;line-height:1.6}#welcome .wver i{width:3px;height:3px;border-radius:50%;background:#c3ccd8;display:inline-block}#welcome .wver bdi{font-variant-numeric:tabular-nums;letter-spacing:.3px;color:#6b7a8c;font-weight:600}</style></head>',1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
@@ -1768,7 +1778,7 @@ _v=_h.sha256((appjs+html+_num).encode()).hexdigest()[:10]
 # رقم الإصدار الظاهر للمستخدم (يُرفع يدوياً في source/VERSION مع كل تحديث: 0.0001 ثم 0.0002 ...)
 APP_NUM=_num
 # البصمة الداخلية _v تبقى لاكتشاف التحديث تلقائياً حتى لو نُسي رفع الرقم
-appjs=appjs.replace('bootAuth();\n',"APP_V='"+_v+"';try{document.getElementById('appVer').textContent='الإصدار: "+APP_NUM+"';}catch(e){}\nbootAuth();\n",1)
+appjs=appjs.replace('bootAuth();\n',"APP_V='"+_v+"';APP_NUM_S='"+APP_NUM+"';try{document.getElementById('appVer').textContent='الإصدار: "+APP_NUM+"';}catch(e){}\nbootAuth();\n",1)
 open(OUT+'/version.json','w',encoding='utf-8').write('{"v":"'+_v+'","n":"'+APP_NUM+'"}\n')
 import hashlib
 v=hashlib.sha256(appjs.encode()).hexdigest()[:10]
