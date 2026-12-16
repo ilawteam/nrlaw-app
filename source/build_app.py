@@ -1740,6 +1740,20 @@ _a="function caseNo3(k){"
 appjs=appjs.replace(_a,"""function homeJump(id){const go=()=>{const el=[...document.querySelectorAll('#view .'+id)].find(x=>x.offsetParent);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-off));};setTimeout(go,60);setTimeout(go,400);}
 """+_a,1)
 
+# مواعيد الطعن: يبدأ العدّ من اليوم التالي لتاريخ الحكم (اليوم التالي = اليوم الأول)، وينتهي الميعاد بانتهاء آخر يوم فيه
+for _a,_b in [
+  ("  const due=addDays(d.verdict.date,Number(days)||30);",
+   "  const n=Number(days)||30;\n  const start=addDays(d.verdict.date,1);   // اليوم الأول للميعاد = اليوم التالي لتاريخ الحكم\n  const due=addDays(start,n-1);            // آخر يوم = اليوم رقم n بدءاً من اليوم التالي للحكم"),
+  ("  return {kind,days,due,left};","  return {kind,days,start,due,left};"),
+  ("title=\"محسوب من تاريخ الحكم (${a.days} يوماً). تحقّق من تاريخ بدء الميعاد (النطق أو الإعلان) ومن العطلات.\"",
+   "title=\"يبدأ العدّ من اليوم التالي لتاريخ الحكم (${esc(a.start)}) والمدة ${a.days} يوماً. تحقّق من تاريخ بدء الميعاد (النطق أو الإعلان) ومن العطلات.\""),
+  ("<h3>مواعيد الطعن (بالأيام من تاريخ الحكم)</h3>","<h3>مواعيد الطعن (بالأيام، يبدأ العدّ من اليوم التالي لتاريخ الحكم)</h3>"),
+  ("تُستخدم لحساب «آخر موعد للطعن» في الصفحة الرئيسية. ",
+   "تُستخدم لحساب «آخر موعد للطعن» في الصفحة الرئيسية. يبدأ العدّ من اليوم التالي لصدور الحكم، فاليوم التالي هو اليوم الأول (مثال: حكم صادر في 1 ديسمبر والمدة 30 يوماً ← آخر يوم للطعن 31 ديسمبر). "),
+]:
+    assert appjs.count(_a)==1,'MISSING: '+_a[:60]
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
