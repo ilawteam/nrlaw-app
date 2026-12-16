@@ -302,7 +302,13 @@ const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{1,2})\s*([A
 const sesKey=s=>(s.date||'')+' '+timeKey(s.time);
 const $=s=>document.querySelector(s);
 let tab='home', q='';
-const filt=arr=>q?arr.filter(x=>srchNorm(JSON.stringify(x)).includes(srchNorm(q))):arr;
+function srchExtra(x){const o=[];try{const cl=id=>{const c=clientMap[id];if(c)o.push(c.name||'',clientCode(c)||'');};
+  if(x.clientId)cl(x.clientId);(x.coClients||[]).forEach(cl);
+  const k=x.caseId?data.cases.find(z=>z.id===x.caseId):(x.code&&HEAR[x.code]?x:null);
+  if(k&&k!==x){o.push(k.code||'',k.fileNo||'',k.opponent||'');if(k.clientId)cl(k.clientId);}
+  const code=(k&&k.code)||x.code;(HEAR[code]||[]).forEach(d=>{const i=d.info||{};o.push(i.no||'',i.auto||'',i.court||'');});
+  if(x.staffId)o.push(staffName(x.staffId));if(x.lawyerId)o.push(staffName(x.lawyerId));}catch(e){}return o.join(' ');}
+const filt=arr=>{if(!q)return arr;const nq=srchNorm(q);return arr.filter(x=>srchNorm(JSON.stringify(x)+' '+srchExtra(x)).includes(nq));};
 let clientMap={};
 const clientName=id=>(clientMap[id]||{}).name||'—';
 const staffName=id=>(data.staff.find(s=>s.id===id)||{}).name||'—';
@@ -2813,7 +2819,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='f5605b24cf';try{document.getElementById('appVer').textContent='الإصدار: 0.0216';}catch(e){}
+APP_V='8769684218';try{document.getElementById('appVer').textContent='الإصدار: 0.0217';}catch(e){}
 bootAuth();
 
 // تحديث تقني

@@ -1674,6 +1674,17 @@ for _a,_b in [("<td>${nextSesCell(k.code)}</td><td class=\"ccode\">","<td class=
     assert appjs.count(_a)==1,_a
     appjs=appjs.replace(_a,_b)
 
+# البحث العام: يشمل أسماء الموكلين والخصوم وأرقام القضايا والموظفين، لا الحقول المخزنة فقط
+_a="const filt=arr=>q?arr.filter(x=>srchNorm(JSON.stringify(x)).includes(srchNorm(q))):arr;"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"""function srchExtra(x){const o=[];try{const cl=id=>{const c=clientMap[id];if(c)o.push(c.name||'',clientCode(c)||'');};
+  if(x.clientId)cl(x.clientId);(x.coClients||[]).forEach(cl);
+  const k=x.caseId?data.cases.find(z=>z.id===x.caseId):(x.code&&HEAR[x.code]?x:null);
+  if(k&&k!==x){o.push(k.code||'',k.fileNo||'',k.opponent||'');if(k.clientId)cl(k.clientId);}
+  const code=(k&&k.code)||x.code;(HEAR[code]||[]).forEach(d=>{const i=d.info||{};o.push(i.no||'',i.auto||'',i.court||'');});
+  if(x.staffId)o.push(staffName(x.staffId));if(x.lawyerId)o.push(staffName(x.lawyerId));}catch(e){}return o.join(' ');}
+const filt=arr=>{if(!q)return arr;const nq=srchNorm(q);return arr.filter(x=>srchNorm(JSON.stringify(x)+' '+srchExtra(x)).includes(nq));};""")
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
