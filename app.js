@@ -2593,7 +2593,7 @@ const TASK_ACTIVE_ST=['لم يبدأ','جاري العمل','متوقف','بان
 const canReqDone=t=>canWrite&&db&&(isAdmin||t.staffId===myStaffId());
 let doneOpen=false;const doneFilter={q:'',staff:'',from:'',to:''};
 function taskStCell(t){const st=taskStatus(t);
-  if(isPendingT(t))return `<span class="bd2 y">⏳ بانتظار اعتماد الإنجاز</span><div class="s2">طلبه ${esc(byName(t.doneReqBy)||'')} ${esc(fmtAt(t.doneReqAt||''))}</div>${isAdmin?`<div class="dbtns"><button class="primary" data-act="doneok" data-id="${esc(t.id)}">✓ موافق</button><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div>`:''}`;
+  if(isPendingT(t))return `<span class="bd2 y">⏳ بانتظار اعتماد الإنجاز</span><div class="s2">طلبه ${esc(byName(t.doneReqBy)||'')} ${esc(fmtAt(t.doneReqAt||''))}</div>${isAdmin?`<div class="dbtns"><button class="primary" data-act="doneok" data-id="${esc(t.id)}">✓ موافق</button><button class="sec" data-act="taskview" data-id="${esc(t.id)}">عرض</button><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div>`:''}`;
   if(isDoneT(t))return `<span class="bd2 g">✓ منجز</span>${isAdmin?`<div class="dbtns"><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div>`:''}`;
   return null;}
 ACT_H.taskdone=b=>{const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;
@@ -2623,8 +2623,8 @@ FORM_H.taskreturn=async(f,v)=>{if(!isAdmin)return;const id=f.dataset.id;const cu
   if(!(await write('tasks',id,obj)))return;flash('أُعيد الإجراء إلى الجارية');$('#overlay').classList.remove('show');renderQueued='force';render();};
 ACT_H.taskview=b=>{const t=data.tasks.find(x=>x.id===b.dataset.id);if(!t)return;const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;const r=Array.isArray(t.reports)?t.reports:[];
   const row=(l,v)=>v?`<div><span class="muted">${l}: </span><b>${v}</b></div>`:'';
-  $('#panel').innerHTML=`<div class="toolbar"><h2>إجراء منجز — ${esc(t.title||'')}</h2><button class="sec" data-act="close">إغلاق</button></div>
-  <div class="kv">${row('الموكل',esc(k?caseClientName(k):caseClientName(t)||''))}${row('القضية',k?esc(k.code)+' — '+taskCaseNo(k):'')}${row('أوكل إلى',esc(staffName(t.staffId)))}${row('الأهمية',esc(t.priority||''))}${row('تاريخ البدء',esc(t.start||''))}${row('تاريخ الانتهاء',esc(t.due||''))}${row('طلب الإنجاز',esc((byName(t.doneReqBy)||'')+' '+fmtAt(t.doneReqAt||'')))}${row('اعتمده',esc((byName(t.approvedBy)||'')+' '+fmtAt(t.approvedAt||t.doneAt||'')))}${row('أضافه',esc(byName(t.cby||t.by)||''))}</div>
+  $('#panel').innerHTML=`<div class="toolbar"><h2>${isPendingT(t)?'إجراء بانتظار اعتماد الإنجاز':isDoneT(t)?'إجراء منجز':'الإجراء'} — ${esc(t.title||'')}</h2><div>${isAdmin&&isPendingT(t)?`<button class="primary" data-act="doneok" data-id="${esc(t.id)}">✓ موافق</button> <button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button> `:''}<button class="sec" data-act="close">إغلاق</button></div></div>
+  <div class="kv">${row('الإجراء',esc(t.title||''))}${row('الموكل',esc(k?caseClientName(k):caseClientName(t)||''))}${row('الخصم',k?esc(k.opponent||''):'')}${row('رقم الملف',k?esc(k.fileNo||''):'')}${row('القضية',k?esc(k.code)+' — '+taskCaseNo(k):'')}${row('المحكمة',!k&&t.court?esc(t.court):'')}${row('الحالة',esc(isPendingT(t)?'بانتظار اعتماد الإنجاز':taskStatus(t)))}${row('إفادة الإنجاز',esc(t.doneNote||''))}${row('أوكل إلى',esc(staffName(t.staffId)))}${row('الأهمية',esc(t.priority||''))}${row('تاريخ البدء',esc(t.start||''))}${row('تاريخ الانتهاء',esc(t.due||''))}${row('طلب الإنجاز',esc((byName(t.doneReqBy)||'')+' '+fmtAt(t.doneReqAt||'')))}${row('اعتمده',esc((byName(t.approvedBy)||'')+' '+fmtAt(t.approvedAt||t.doneAt||'')))}${row('أضافه',esc(byName(t.cby||t.by)||''))}</div>
   <h3 style="margin-top:12px">الإفادات</h3><div class="trlist">${r.length?r.slice().reverse().map(x=>`<div class="tritem"><div>${esc(x.text).replace(/\n/g,'<br>')}</div><small class="muted">${esc(byName(x.by)||'')} — ${esc(fmtAt(x.at))}</small></div>`).join(''):'<div class="muted">لا توجد إفادات</div>'}</div>`;
   $('#overlay').classList.add('show');};
 function doneDays(t){const a=Date.parse((t.start||String(t.at||'').slice(0,10))+'T00:00:00'),b=Date.parse(String(t.doneAt||t.approvedAt||'').slice(0,10)+'T00:00:00');if(isNaN(a)||isNaN(b))return '';const d=Math.max(0,Math.round((b-a)/864e5));return d===0?'نفس اليوم':d===1?'يوم':d===2?'يومان':d+(d<=10?' أيام':' يوماً');}
@@ -2641,7 +2641,7 @@ document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList
 document.addEventListener('input',e=>{if(!e.target.classList||!e.target.classList.contains('dnf'))return;doneFilter[e.target.dataset.k]=e.target.value;const b=$('#doneBody');if(b)b.innerHTML=doneRows().html;});
 document.addEventListener('change',e=>{if(!e.target.classList||!e.target.classList.contains('dnf'))return;doneFilter[e.target.dataset.k]=e.target.value;const b=$('#doneBody');if(b)b.innerHTML=doneRows().html;});
 function doneBanner(){if(!isAdmin)return '';const p=data.tasks.filter(isPendingT);if(!p.length)return '';
-  return `<div class="tackadm" style="background:#FFFBEB;border-color:#E0B100"><b>⏳ ${p.length} ${p.length===1?'إجراء ينتظر':'إجراءات تنتظر'} اعتماد الإنجاز</b>${p.map(t=>`<div class="tackrow"><div><b>${esc(t.title||'')}</b> — ${esc(staffName(t.staffId))}<br><small class="muted">إفادة الإنجاز: ${esc(t.doneNote||'')}</small></div><div class="tackbtns"><button class="primary" data-act="doneok" data-id="${esc(t.id)}">✓ موافق</button><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div></div>`).join('')}</div>`;}
+  return `<div class="tackadm" style="background:#FFFBEB;border-color:#E0B100"><b>⏳ ${p.length} ${p.length===1?'إجراء ينتظر':'إجراءات تنتظر'} اعتماد الإنجاز</b>${p.map(t=>`<div class="tackrow"><div><b>${esc(t.title||'')}</b> — ${esc(staffName(t.staffId))}<br><small class="muted">إفادة الإنجاز: ${esc(t.doneNote||'')}</small></div><div class="tackbtns"><button class="primary" data-act="doneok" data-id="${esc(t.id)}">✓ موافق</button><button class="sec" data-act="taskview" data-id="${esc(t.id)}">عرض الإجراء</button><button class="sec" data-act="taskreturn" data-id="${esc(t.id)}">إرجاع</button></div></div>`).join('')}</div>`;}
 {const _tb=tackBanner;tackBanner=function(){let a='';try{a=_tb();}catch(e){}let b='';try{b=doneBanner();}catch(e){}return a+b;};}
 
 // ===== منع شريط التمرير الأفقي في كل الجداول: تضييق تدريجي ثم تصغير الجدول ليتسع للعرض =====
@@ -2834,7 +2834,7 @@ hearLoaded=true;
 
 function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
 function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='f6ef8814dc';try{document.getElementById('appVer').textContent='الإصدار: 0.0230';}catch(e){}
+APP_V='3f0e9b88d0';try{document.getElementById('appVer').textContent='الإصدار: 0.0231';}catch(e){}
 bootAuth();
 
 // تحديث تقني
