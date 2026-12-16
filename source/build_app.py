@@ -1737,7 +1737,7 @@ for _a,_b in [("if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='fo
     assert appjs.count(_a)==1,_a[:50]
     appjs=appjs.replace(_a,_b)
 _a="function caseNo3(k){"
-appjs=appjs.replace(_a,"""function homeJump(id){const go=()=>{const el=[...document.querySelectorAll('#view .'+id)].find(x=>x.offsetParent);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-off,behavior:'smooth'});};setTimeout(go,60);setTimeout(go,400);}
+appjs=appjs.replace(_a,"""function homeJump(id){const go=()=>{const el=[...document.querySelectorAll('#view .'+id)].find(x=>x.offsetParent);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-off));};setTimeout(go,60);setTimeout(go,400);}
 """+_a,1)
 
 import hashlib as _h
