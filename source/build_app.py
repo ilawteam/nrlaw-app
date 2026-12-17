@@ -1843,6 +1843,9 @@ appjs=appjs[:_i]+"""function hearView(){
   ${main}${past}`;
 }
 """+appjs[_j:]
+# قائمة التقارير: إلغاء سبع خانات بطلب المكتب (17-12-2026): القضايا، الأحكام، الموكل، المحاكم، الإنابات، توزيع القضايا، ملخص المكتب
+_rk=appjs.index('const REPORTS=[');_rj=appjs.index('];',_rk)+1
+appjs=appjs[:_rj]+".filter(r=>!['casesr','verdicts','clientr','courts','attend','dist','summary'].includes(r[0]))"+appjs[_rj:]
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
