@@ -1846,6 +1846,11 @@ appjs=appjs[:_i]+"""function hearView(){
 # قائمة التقارير: إلغاء سبع خانات بطلب المكتب (17-12-2026): القضايا، الأحكام، الموكل، المحاكم، الإنابات، توزيع القضايا، ملخص المكتب
 _rk=appjs.index('const REPORTS=[');_rj=appjs.index('];',_rk)+1
 appjs=appjs[:_rj]+".filter(r=>!['casesr','verdicts','clientr','courts','attend','dist','summary'].includes(r[0]))"+appjs[_rj:]
+# قائمة التقارير: المربعات في وسط الصفحة فوق التقرير بدل العمود الأيمن (17-12-2026)
+_old='''<div class="cols" style="grid-template-columns:260px 1fr"><div class="card" style="padding:10px">${REPORTS.map(([v,l,d])=>`<button class="kpi${repTab===v?' blue':''}" style="width:100%;margin-bottom:8px;display:block;text-align:right" data-act="reptab" data-v="${v}">'''
+_new='''<div><div class="card" style="padding:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">${REPORTS.map(([v,l,d])=>`<button class="kpi${repTab===v?' blue':''}" style="flex:0 1 240px;min-width:180px;margin:0;display:block;text-align:right" data-act="reptab" data-v="${v}">'''
+assert appjs.count(_old)==1,'MISSING reports layout'
+appjs=appjs.replace(_old,_new)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
