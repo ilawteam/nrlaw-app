@@ -1851,6 +1851,19 @@ _old='''<div class="cols" style="grid-template-columns:260px 1fr"><div class="ca
 _new='''<div><div class="card" style="padding:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px">${REPORTS.map(([v,l,d])=>`<button class="kpi${repTab===v?' blue':''}" style="flex:0 1 240px;min-width:180px;margin:0;display:block;text-align:right" data-act="reptab" data-v="${v}">'''
 assert appjs.count(_old)==1,'MISSING reports layout'
 appjs=appjs.replace(_old,_new)
+# رول الجلسات المطبوع: مسافة واضحة بين كل قضية والتي تليها، وإطار أغمق حول كل قضية (17-12-2026)
+_a="if(s.date!==day){day=s.date;dn=0;rows+=`<tr class=\"rday\">"
+_b="if(s.date!==day){if(day)rows+='<tr class=\"rsep\"><td colspan=\"9\"></td></tr>';day=s.date;dn=0;rows+=`<tr class=\"rday\">"
+assert appjs.count(_a)==1,'MISSING roll day row'
+appjs=appjs.replace(_a,_b)
+_a="<td colspan=\"9\">${esc(wday(day))} ${esc(day)}</td></tr>`;}"
+_b="<td colspan=\"9\">${esc(wday(day))} ${esc(day)}</td></tr>`;}else rows+='<tr class=\"rsep\"><td colspan=\"9\"></td></tr>';"
+assert appjs.count(_a)==1,'MISSING roll day end'
+appjs=appjs.replace(_a,_b)
+_a=" .rtab tr.rt td{border-top:1px solid #777}.rtab tr.rbt td{border-bottom:1px solid #777}"
+_b=" .rtab tr.rt td{border-top:1.5px solid #333}.rtab tr.rbt td{border-bottom:1.5px solid #333}\n .rtab tr.rsep td,.pdoc .rtab tr.rsep td{height:3.5mm;padding:0!important;border:0!important;background:#fff!important;min-width:0}"
+assert html.count(_a)==1,'MISSING roll css'
+html=html.replace(_a,_b)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

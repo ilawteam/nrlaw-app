@@ -2009,7 +2009,7 @@ function rollPrintHtml(list,from,to,extra){
   const sl=s=>s?`<td class="nw">${esc(s.who||'')}</td><td class="nw">${esc(s.type||'')}</td><td class="nw">${esc(String(s.date||'').split('-').reverse().join('-'))}</td><td class="nw">${esc(s.time||'')}</td><td>${esc(s.decision||'')}</td>`:'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
   let rows='',day='',n=0,dn=0;
   list.forEach(r=>{const s=r.x.s,k=r.k||{},i=r.i||{};
-    if(s.date!==day){day=s.date;dn=0;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}
+    if(s.date!==day){if(day)rows+='<tr class="rsep"><td colspan="9"></td></tr>';day=s.date;dn=0;rows+=`<tr class="rday"><td colspan="9">${esc(wday(day))} ${esc(day)}</td></tr>`;}else rows+='<tr class="rsep"><td colspan="9"></td></tr>';
     n++;dn++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
     const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=i.oppRole||k.role||'';const role=i.clientRole||OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=dn%2?'rb':'';
@@ -2862,7 +2862,7 @@ function degRoles(k,d){k=k||{};if(d===undefined)d=degsNewest(HEAR[k.code]||[])[0
   if(!c)c=OPP_ROLE[o]||'';return {c,o};}
 function crTxt(k,d){const r=k&&k.code?degRoles(k,d).c:(k&&k.role?OPP_ROLE[k.role]:'');return r?' ('+r+')':'';}
 function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const R=degRoles(k,d);return (R.c?' <span class="muted crole">('+esc(R.c)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(R.o?' <span class="muted">('+esc(R.o)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='5e2eac641e';APP_NUM_S='0.0242';try{document.getElementById('appVer').textContent='الإصدار: 0.0242';}catch(e){}
+APP_V='1abf64fe72';APP_NUM_S='0.0243';try{document.getElementById('appVer').textContent='الإصدار: 0.0243';}catch(e){}
 bootAuth();
 
 // تحديث تقني
