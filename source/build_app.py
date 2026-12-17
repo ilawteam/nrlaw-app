@@ -1864,6 +1864,19 @@ _a=" .rtab tr.rt td{border-top:1px solid #777}.rtab tr.rbt td{border-bottom:1px 
 _b=" .rtab tr.rt td{border-top:1.5px solid #333}.rtab tr.rbt td{border-bottom:1.5px solid #333}\n .rtab tr.rsep td,.pdoc .rtab tr.rsep td{height:3.5mm;padding:0!important;border:0!important;background:#fff!important;min-width:0}"
 assert html.count(_a)==1,'MISSING roll css'
 html=html.replace(_a,_b)
+# رأس الصفحات بعد الأولى في كل المطبوعات: الشعار قبل «مكتب المحامية نادية الرويعي» والاسم بخط عريض أسود (17-12-2026)
+import base64 as _b64, io as _io
+from PIL import Image as _Img
+_lg=_Img.open(os.path.join(OUT,'icons','logo.png')).convert('RGBA')
+_lg=_lg.resize((round(_lg.width*110/_lg.height),110),_Img.LANCZOS)
+_bf=_io.BytesIO();_lg.quantize(64,method=_Img.Quantize.FASTOCTREE).save(_bf,'PNG',optimize=True)
+_lw,_lh=_lg.size
+_svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="%.2fmm" height="7mm" viewBox="0 0 %d %d"><image width="%d" height="%d" xlink:href="data:image/png;base64,%s"/></svg>'%(7*_lw/_lh,_lw,_lh,_lw,_lh,_b64.b64encode(_bf.getvalue()).decode())
+_logo_uri='data:image/svg+xml,'+_svg.replace('%','%25').replace('#','%23').replace('"','%27').replace('<','%3C').replace('>','%3E')
+_a="const run=cfg.run?'@top-right{content:'+q('مكتب المحامية نادية الرويعي')+';font-size:8pt;color:#666;font-family:Tahoma,Arial,sans-serif;vertical-align:bottom;padding-bottom:2.5mm}"
+_b="const run=cfg.run?'@top-right{content:url(\""+_logo_uri+"\") \"  \" '+q('مكتب المحامية نادية الرويعي')+';direction:rtl;text-align:right;font-size:9pt;font-weight:700;color:#000;font-family:Tahoma,Arial,sans-serif;vertical-align:bottom;padding-bottom:2mm}"
+assert appjs.count(_a)==1,'MISSING running header'
+appjs=appjs.replace(_a,_b)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
