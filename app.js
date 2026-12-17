@@ -870,16 +870,24 @@ function hearView(){
   if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ تحميل الجلسات...</div></div>`;
   const t0=today();
   const list=allSessions();
-  const up=list.filter(x=>x.s.date>=t0).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s)));
-  const rowsOf=arr=>arr.map(x=>{const k=caseOfCode(x.code);const info=x.d.info||{};return `<tr><td>${esc(x.s.date)}</td><td>${esc(x.s.time)}</td><td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</td><td><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button></td><td>${esc(info.court||'')}${info.hall?` <span class="muted">(${esc(info.hall)})</span>`:''}</td><td>${esc(info.no||'')}</td><td>${autoLink(info.auto)}</td><td>${esc(x.s.type)}</td><td>${esc(x.s.who)}</td><td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td></tr>`;}).join('')||empty(11);
+  const up=list.filter(x=>(x.s.date||'')>=t0).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s)));
+  const todayN=up.filter(x=>x.s.date===t0).length;
+  const rowsOf=arr=>arr.map(x=>{const k=caseOfCode(x.code);const info=x.d.info||{};return `<tr><td>${esc(x.s.date)}${x.s.date===t0?' <span class="tag">اليوم</span>':''}</td><td>${esc(x.s.time)}</td><td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</td><td><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button></td><td>${esc(info.court||'')}${info.hall?` <span class="muted">(${esc(info.hall)})</span>`:''}</td><td>${esc(info.no||'')}</td><td>${autoLink(info.auto)}</td><td>${esc(x.s.type)}</td><td>${esc(x.s.who)}</td><td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td></tr>`;}).join('')||empty(11);
   const head='<thead><tr><th>التاريخ</th><th>الوقت</th><th>الموكل</th><th>القضية</th><th>المحكمة</th><th>رقم القضية</th><th>الرقم الآلي</th><th>النوع</th><th>الحضور</th><th>القرار</th><th></th></tr></thead>';
-  let searched='';
-  if(q){const f=list.filter(x=>{const k=caseOfCode(x.code);return srchNorm(JSON.stringify(x)).includes(srchNorm(q))||(k&&srchNorm(caseClientName(k)).includes(srchNorm(q)));}).sort((a,b)=>b.s.date.localeCompare(a.s.date));
-    searched=`<div class="card"><h2>نتائج البحث (${f.length})</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(f.slice(0,300))}</tbody></table></div></div>`;}
-  return `<div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))} ${esc(nextWorkDay())} للمندوب (${rollRows(nextWorkDay()).length} جلسة):</b><button class="primary" data-act="rollprint">🖨 طباعة الرول مرتباً حسب المحكمة والقاعة</button><button class="sec" data-act="rollcopy">نسخ الرول لإرساله في واتساب</button>${ro()?'':'<button class="sec" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}<label style="flex-direction:row;align-items:center;gap:6px">أو يوم<input type="date" id="rollDate" style="width:auto"></label></div><div class="stats"><div class="stat">قضايا لها درجات تقاضٍ<b>${Object.keys(HEAR).length}</b></div><div class="stat">إجمالي الجلسات<b>${list.length}</b></div><div class="stat">الجلسات القادمة<b>${up.length}</b></div></div>
-  <div class="muted noprint" style="margin:10px 0">كل الجلسات محفوظة في القاعدة المشتركة؛ ما يضيفه أي مستخدم يظهر هنا فوراً. اضغط الرقم الآلي لنسخه وفتح استعلام وزارة العدل.</div>
-  ${searched}
-  <div class="card"><h2>الجلسات القادمة</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(up)}</tbody></table></div></div>`;
+  let main,past='';
+  if(q){
+    const qq=srchNorm(q);
+    const hit=x=>{const k=caseOfCode(x.code);return srchNorm(JSON.stringify(x)).includes(qq)||(k&&srchNorm(caseClientName(k)).includes(qq));};
+    const upF=up.filter(hit);
+    const pF=list.filter(x=>!((x.s.date||'')>=t0)&&hit(x)).sort((a,b)=>sesKey(b.s).localeCompare(sesKey(a.s)));
+    main=`<div class="card"><h2>الجلسات الحالية والقادمة — نتائج البحث (${upF.length})</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(upF)}</tbody></table></div></div>`;
+    past=`<div class="card"><h2>الجلسات السابقة — نتائج البحث (${pF.length})</h2>${pF.length>300?'<div class="muted" style="margin-bottom:8px">تظهر أحدث 300 جلسة؛ ضيّق البحث لرؤية الأقدم.</div>':''}<div class="tablewrap"><table>${head}<tbody>${rowsOf(pF.slice(0,300))}</tbody></table></div></div>`;
+  }else{
+    main=`<div class="card"><h2>الجلسات الحالية والقادمة (${up.length})</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(up)}</tbody></table></div></div>`;
+  }
+  return `<div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))} ${esc(nextWorkDay())} للمندوب (${rollRows(nextWorkDay()).length} جلسة):</b><button class="primary" data-act="rollprint">🖨 طباعة الرول مرتباً حسب المحكمة والقاعة</button><button class="sec" data-act="rollcopy">نسخ الرول لإرساله في واتساب</button>${ro()?'':'<button class="sec" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}<label style="flex-direction:row;align-items:center;gap:6px">أو يوم<input type="date" id="rollDate" style="width:auto"></label></div><div class="stats"><div class="stat">قضايا لها درجات تقاضٍ<b>${Object.keys(HEAR).length}</b></div><div class="stat">جلسات اليوم<b>${todayN}</b></div><div class="stat">الجلسات القادمة<b>${up.length}</b></div></div>
+  <div class="muted noprint" style="margin:10px 0">تعرض القائمة جلسات اليوم والقادمة فقط. للجلسات السابقة اكتب في البحث أعلى الصفحة اسم الموكل أو رقم القضية. اضغط الرقم الآلي لنسخه وفتح استعلام وزارة العدل.</div>
+  ${main}${past}`;
 }
 
 const TASK_STATUS=['جاري العمل','لم يبدأ','منجز','متوقف'];
@@ -2854,7 +2862,7 @@ function degRoles(k,d){k=k||{};if(d===undefined)d=degsNewest(HEAR[k.code]||[])[0
   if(!c)c=OPP_ROLE[o]||'';return {c,o};}
 function crTxt(k,d){const r=k&&k.code?degRoles(k,d).c:(k&&k.role?OPP_ROLE[k.role]:'');return r?' ('+r+')':'';}
 function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const R=degRoles(k,d);return (R.c?' <span class="muted crole">('+esc(R.c)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(R.o?' <span class="muted">('+esc(R.o)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='52412b1ba2';APP_NUM_S='0.0239';try{document.getElementById('appVer').textContent='الإصدار: 0.0239';}catch(e){}
+APP_V='9e9511aaa4';APP_NUM_S='0.0240';try{document.getElementById('appVer').textContent='الإصدار: 0.0240';}catch(e){}
 bootAuth();
 
 // تحديث تقني
