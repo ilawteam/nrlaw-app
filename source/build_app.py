@@ -1768,6 +1768,54 @@ for _a,_b in [
     appjs=appjs.replace(_a,_b)
 html=html.replace('</head>','<style id="wVer">#welcome .wver{align-self:center;display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:4px 14px;border:1px solid #e3e9f1;border-radius:999px;background:rgba(255,255,255,.75);color:#8a96a6;font-size:12px;line-height:1.6}#welcome .wver i{width:3px;height:3px;border-radius:50%;background:#c3ccd8;display:inline-block}#welcome .wver bdi{font-variant-numeric:tabular-nums;letter-spacing:.3px;color:#6b7a8c;font-weight:600}</style></head>',1)
 
+
+# صفة الموكل وصفة الخصم تُعرض من درجة التقاضي الحالية (أحدث درجة، أو الدرجة المعروضة)، لا من بيانات القضية الأولى.
+# الرجوع إلى صفة الخصم المسجلة في القضية فقط إذا لم تُسجَّل للدرجة أي صفة.
+_ROLE_FN="""function degRoles(k,d){k=k||{};if(d===undefined)d=degsNewest(HEAR[k.code]||[])[0];const i=(d&&d.info)||{};
+  let o=String(i.oppRole||'').trim(),c=String(i.clientRole||'').trim();
+  if(!o&&!c)o=String(k.role||'').trim();else if(!o)o=OPP_ROLE[c]||'';
+  if(!c)c=OPP_ROLE[o]||'';return {c,o};}
+function crTxt(k,d){const r=k&&k.code?degRoles(k,d).c:(k&&k.role?OPP_ROLE[k.role]:'');return r?' ('+r+')':'';}
+function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const R=degRoles(k,d);return (R.c?' <span class="muted crole">('+esc(R.c)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(R.o?' <span class="muted">('+esc(R.o)+')</span>':'')+'</span>':'');}catch(e){return '';}}"""
+for _a,_b,_n in [
+  ("""function crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}
+function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class="muted crole">('+esc(r)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(k.role?' <span class="muted">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}""",_ROLE_FN,1),
+  # نافذة الجلسات: السطر العلوي من الدرجة المعروضة (أو أحدث درجة)
+  ("""<h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(caseClientName(k))+(OPP_ROLE[k.role]?' ('+esc(OPP_ROLE[k.role])+')':''):''}</h2>""",
+   """<h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(caseClientName(k))+crTxt(k,degs[0]):''}</h2>""",1),
+  ("""${k?`<div class="muted" style="margin-bottom:10px">${esc(k.subject)} — الخصم: ${esc(k.opponent)}${k.role?' ('+esc(k.role)+')':''}</div>`:''}""",
+   """${k?`<div class="muted" style="margin-bottom:10px">${esc(k.subject)} — الخصم: ${esc(k.opponent)}${(R0=>R0.o?' ('+esc(R0.o)+')':'')(degRoles(k,degs[0]))}</div>`:''}""",1),
+  # بيانات الدرجة داخل نافذة الجلسات وجدول الدرجات في القضية
+  ("""<div><span>صفة الموكل: </span>${esc(i.clientRole||OPP_ROLE[i.oppRole||(k||{}).role]||'')}</div><div><span>صفة الخصم: </span>${esc(i.oppRole||(k||{}).role||'')}</div>""",
+   """<div><span>صفة الموكل: </span>${esc(degRoles(k,d).c)}</div><div><span>صفة الخصم: </span>${esc(degRoles(k,d).o)}</div>""",1),
+  ("""<td>${esc(i.clientRole||OPP_ROLE[i.oppRole||k.role]||'')}</td><td>${esc(i.oppRole||k.role||'')}</td>""",
+   """<td>${esc(degRoles(k,d).c)}</td><td>${esc(degRoles(k,d).o)}</td>""",1),
+  # قائمة القضايا وبطاقة القضية
+  ("""<b>${esc(caseClientName(k))}</b>${k.role&&OPP_ROLE[k.role]?` <span class="muted">(${esc(OPP_ROLE[k.role])})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${k.role?` <span class="muted">(${esc(k.role)})</span>`:''}</small>""",
+   """<b>${esc(caseClientName(k))}</b>${(R0=>`${R0.c?` <span class="muted">(${esc(R0.c)})</span>`:''}<br><small><span class="muted">الخصم:</span> ${esc(k.opponent)}${R0.o?` <span class="muted">(${esc(R0.o)})</span>`:''}</small>`)(degRoles(k))}""",1),
+  ("""${coClientsHtml(k)}${OPP_ROLE[k.role]?' <span class="muted">('+esc(OPP_ROLE[k.role])+')</span>':''}""",
+   """${coClientsHtml(k)}${degRoles(k).c?' <span class="muted">('+esc(degRoles(k).c)+')</span>':''}""",1),
+  ("""<div><span>الخصم: </span>${esc(k.opponent||'')}${k.role?' <span class="muted">('+esc(k.role)+')</span>':''}""",
+   """<div><span>الخصم: </span>${esc(k.opponent||'')}${degRoles(k).o?' <span class="muted">('+esc(degRoles(k).o)+')</span>':''}""",1),
+  # نسخ بيانات القضية
+  ("""`الخصم: ${k.opponent||''} (${k.role||''})`""","""`الخصم: ${k.opponent||''} (${degRoles(k).o})`""",1),
+  # جدول الإجراءات: أحدث درجة بدل آخر عنصر في القائمة
+  ("""const ds=k?(HEAR[k.code]||[]):[];const i=(ds[ds.length-1]||{}).info||{};const orole=k?(i.oppRole||k.role||''):'';const crole=k?(i.clientRole||OPP_ROLE[orole]||''):'';""",
+   """const R0=k?degRoles(k):{c:'',o:''};const orole=R0.o;const crole=R0.c;""",1),
+  # القوائم المرتبطة بجلسة: صفة الدرجة التي فيها الجلسة
+  ("""${crTag(x.k)}""","""${crTag(x.k,x.d)}""",3),
+  ("""${esc(k?caseClientName(k):'—')}${k?crTag(k):''}""","""${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}""",2),
+  ("""<div class="item"><div><b>${esc(k?caseClientName(k):'')}${k?crTag(k):''}</b>""","""<div class="item"><div><b>${esc(k?caseClientName(k):'')}${k?crTag(k,x.d):''}</b>""",1),
+  ("""${r.k?crTag(r.k):''}""","""${r.k?crTag(r.k,r.x.d):''}""",2),
+  ("""caseClientName(k)+crTxt(k),k.opponent||'',x.s.type""","""caseClientName(k)+crTxt(k,x.d),k.opponent||'',x.s.type""",1),
+  ("""r.push([d.verdict.date,code,caseClientName(k)+crTxt(k),""","""r.push([d.verdict.date,code,caseClientName(k)+crTxt(k,d),""",1),
+  ("""<h2>ترحيل جلسة — ${esc(code)} — ${esc(k?caseClientName(k):'')}${k?crTag(k):''}</h2>""","""<h2>ترحيل جلسة — ${esc(code)} — ${esc(k?caseClientName(k):'')}${k?crTag(k,d):''}</h2>""",1),
+  ("""<h2>تعديل جلسة — ${esc(code)} — ${esc(k?caseClientName(k):'')}${k?crTag(k):''}</h2>""","""<h2>تعديل جلسة — ${esc(code)} — ${esc(k?caseClientName(k):'')}${k?crTag(k,d):''}</h2>""",1),
+  ("""n.map(([k,d])=>`<tr><td>${esc(k.code)}</td><td>${esc(caseClientName(k))}${crTag(k)}</td>""","""n.map(([k,d])=>`<tr><td>${esc(k.code)}</td><td>${esc(caseClientName(k))}${crTag(k,d)}</td>""",1),
+]:
+    assert appjs.count(_a)==_n,'COUNT %d!=%d: %s'%(appjs.count(_a),_n,_a[:70])
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
