@@ -1816,6 +1816,33 @@ function crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?
     assert appjs.count(_a)==_n,'COUNT %d!=%d: %s'%(appjs.count(_a),_n,_a[:70])
     appjs=appjs.replace(_a,_b)
 
+# قسم الجلسات: القائمة تعرض جلسات اليوم والقادمة فقط؛ الجلسات السابقة لا تظهر إلا عند البحث (17-12-2026)
+_i=appjs.index('function hearView(){');_j=appjs.index('\n}\n',_i)+3
+assert 'الجلسات القادمة' in appjs[_i:_j]
+appjs=appjs[:_i]+"""function hearView(){
+  if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ تحميل الجلسات...</div></div>`;
+  const t0=today();
+  const list=allSessions();
+  const up=list.filter(x=>(x.s.date||'')>=t0).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s)));
+  const todayN=up.filter(x=>x.s.date===t0).length;
+  const rowsOf=arr=>arr.map(x=>{const k=caseOfCode(x.code);const info=x.d.info||{};return `<tr><td>${esc(x.s.date)}${x.s.date===t0?' <span class="tag">اليوم</span>':''}</td><td>${esc(x.s.time)}</td><td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</td><td><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button></td><td>${esc(info.court||'')}${info.hall?` <span class="muted">(${esc(info.hall)})</span>`:''}</td><td>${esc(info.no||'')}</td><td>${autoLink(info.auto)}</td><td>${esc(x.s.type)}</td><td>${esc(x.s.who)}</td><td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td></tr>`;}).join('')||empty(11);
+  const head='<thead><tr><th>التاريخ</th><th>الوقت</th><th>الموكل</th><th>القضية</th><th>المحكمة</th><th>رقم القضية</th><th>الرقم الآلي</th><th>النوع</th><th>الحضور</th><th>القرار</th><th></th></tr></thead>';
+  let main,past='';
+  if(q){
+    const qq=srchNorm(q);
+    const hit=x=>{const k=caseOfCode(x.code);return srchNorm(JSON.stringify(x)).includes(qq)||(k&&srchNorm(caseClientName(k)).includes(qq));};
+    const upF=up.filter(hit);
+    const pF=list.filter(x=>!((x.s.date||'')>=t0)&&hit(x)).sort((a,b)=>sesKey(b.s).localeCompare(sesKey(a.s)));
+    main=`<div class="card"><h2>الجلسات الحالية والقادمة — نتائج البحث (${upF.length})</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(upF)}</tbody></table></div></div>`;
+    past=`<div class="card"><h2>الجلسات السابقة — نتائج البحث (${pF.length})</h2>${pF.length>300?'<div class="muted" style="margin-bottom:8px">تظهر أحدث 300 جلسة؛ ضيّق البحث لرؤية الأقدم.</div>':''}<div class="tablewrap"><table>${head}<tbody>${rowsOf(pF.slice(0,300))}</tbody></table></div></div>`;
+  }else{
+    main=`<div class="card"><h2>الجلسات الحالية والقادمة (${up.length})</h2><div class="tablewrap"><table>${head}<tbody>${rowsOf(up)}</tbody></table></div></div>`;
+  }
+  return `<div class="card noprint" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>رول ${esc(wday(nextWorkDay()))} ${esc(nextWorkDay())} للمندوب (${rollRows(nextWorkDay()).length} جلسة):</b><button class="primary" data-act="rollprint">🖨 طباعة الرول مرتباً حسب المحكمة والقاعة</button><button class="sec" data-act="rollcopy">نسخ الرول لإرساله في واتساب</button>${ro()?'':'<button class="sec" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}<label style="flex-direction:row;align-items:center;gap:6px">أو يوم<input type="date" id="rollDate" style="width:auto"></label></div><div class="stats"><div class="stat">قضايا لها درجات تقاضٍ<b>${Object.keys(HEAR).length}</b></div><div class="stat">جلسات اليوم<b>${todayN}</b></div><div class="stat">الجلسات القادمة<b>${up.length}</b></div></div>
+  <div class="muted noprint" style="margin:10px 0">تعرض القائمة جلسات اليوم والقادمة فقط. للجلسات السابقة اكتب في البحث أعلى الصفحة اسم الموكل أو رقم القضية. اضغط الرقم الآلي لنسخه وفتح استعلام وزارة العدل.</div>
+  ${main}${past}`;
+}
+"""+appjs[_j:]
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
