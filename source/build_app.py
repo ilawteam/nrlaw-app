@@ -2112,6 +2112,13 @@ _LZ=r"""
 """
 assert appjs.count('bootAuth();\n')==1
 appjs=appjs.replace('bootAuth();\n',_LZ+'bootAuth();\n',1)
+# قائمة الطعون تشمل كل القضايا غير المنتهية، والدرجة المنتهية التي لم يُسجَّل حكمها (يُحسب الميعاد من تاريخ انتهائها) (20-12-2026)
+_EV="function effVerdictDeg(d){if(!d)return d;if(d.verdict&&d.verdict.date)return d;const i=d.info||{};if(!d.verdict&&i.end&&(i.status==='منتهية'))return Object.assign({},d,{verdict:{date:i.end,result:'',text:'انتهت الدرجة ولم يُسجَّل الحكم في التطبيق',missing:true}});return d;}\n"
+_r1("function deadlines(){",_EV+"function deadlines(){")
+_r1("for(const code in HEAR){const degs=HEAR[code];const k=caseOfCode(code);if(!k||k.status!=='متداولة')continue;const last=degs[degs.length-1];const a=appealInfo(last);",
+    "for(const code in HEAR){const degs=HEAR[code];const k=caseOfCode(code);if(!k||k.status==='منتهية')continue;const last=effVerdictDeg(degs[degs.length-1]);const a=appealInfo(last);")
+_r1("if(last.verdict&&k.status==='متداولة'&&((last.verdict.date||'')>=dayStr(-30)||(()=>{const a=appealInfo(last);return !!(a&&a.left>=0);})())) appeal.push({k,d:last,v:last.verdict});",
+    "{const ld=effVerdictDeg(last);if(ld.verdict&&k.status!=='منتهية'&&((ld.verdict.date||'')>=dayStr(-30)||(()=>{const a=appealInfo(ld);return !!(a&&a.left>=0);})())) appeal.push({k,d:ld,v:ld.verdict});}")
 # البند 8 (20-12-2026): كل طبقات التنسيق تُدمج في ورقة واحدة #appCss بنفس الترتيب، وتُحذف القواعد التي تلغيها قاعدة لاحقة
 # مطابقة دائماً (نفس المحدِّد ونفس @media ونفس الخاصية). لا تغيير في الشكل. التفاصيل في source/cssmerge.py
 import sys as _sys

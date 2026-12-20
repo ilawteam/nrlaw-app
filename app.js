@@ -395,7 +395,7 @@ function homeData(){
     const ses=(last.sessions||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
     const st=last.info.status||'';
     if(k.status==='متداولة'&&st!=='منتهية'&&ses.length&&ses[0].date<=t0) unrolled.push({k,d:last,s:ses[0]});
-    if(last.verdict&&k.status==='متداولة'&&((last.verdict.date||'')>=dayStr(-30)||(()=>{const a=appealInfo(last);return !!(a&&a.left>=0);})())) appeal.push({k,d:last,v:last.verdict});
+    {const ld=effVerdictDeg(last);if(ld.verdict&&k.status!=='منتهية'&&((ld.verdict.date||'')>=dayStr(-30)||(()=>{const a=appealInfo(ld);return !!(a&&a.left>=0);})())) appeal.push({k,d:ld,v:ld.verdict});}
     // متابعة خبراء - وقف - شطب (تلقائياً): قضايا غير منتهية آخر جلسة فيها وقف أو شطب، أو فيها مرحلة خبراء لم تنتهِ (جلسات خبراء/قرار خبير أو تقرير/إدارة الخبراء) ولم تُحجز للحكم أو للتقرير
     if(k.status!=='منتهية'&&st!=='منتهية'&&!last.verdict&&!last.info.end){const s0=ses[0]||{};const txt=(s0.decision||'')+' '+(s0.type||'');const expert=ses.some(z=>/خبراء/.test(z.type||'')||/خبير|خبراء|تقرير/.test(z.decision||''))||/خبراء/.test(last.info.level||'');const judging=/للحكم|حجز(ت)?\s*(لل|ل)?(حكم|تقرير)|حجز/.test(s0.decision||'');const m=judging?'':/شطب/.test(txt)?'شطب':/وقف|موقوف/.test(txt)?'وقف':expert?'خبراء':'';if(m)experts.push({k,d:last,s:s0,m});}
   }
@@ -1703,9 +1703,10 @@ function appealInfo(d){
   const left=Math.round((Date.parse(due)-Date.parse(today()))/86400000);
   return {kind,days,start,due,left};
 }
+function effVerdictDeg(d){if(!d)return d;if(d.verdict&&d.verdict.date)return d;const i=d.info||{};if(!d.verdict&&i.end&&(i.status==='منتهية'))return Object.assign({},d,{verdict:{date:i.end,result:'',text:'انتهت الدرجة ولم يُسجَّل الحكم في التطبيق',missing:true}});return d;}
 function deadlines(){
   const out=[];
-  for(const code in HEAR){const degs=HEAR[code];const k=caseOfCode(code);if(!k||k.status!=='متداولة')continue;const last=degs[degs.length-1];const a=appealInfo(last);if(!a||a.left<0)continue;out.push({k,d:last,a,ours:['لصالحنا','Win'].includes((last.verdict||{}).result)});}
+  for(const code in HEAR){const degs=HEAR[code];const k=caseOfCode(code);if(!k||k.status==='منتهية')continue;const last=effVerdictDeg(degs[degs.length-1]);const a=appealInfo(last);if(!a||a.left<0)continue;out.push({k,d:last,a,ours:['لصالحنا','Win'].includes((last.verdict||{}).result)});}
   return out.sort((x,y)=>x.a.due.localeCompare(y.a.due));
 }
 const dlBadge=a=>`<span class="tag" style="background:${a.left<=3?'#fde2e2':a.left<=7?'#fff3d6':'#e6f2fd'};color:${a.left<=3?'#b42318':'#334'}" title="يبدأ العدّ من اليوم التالي لتاريخ الحكم (${esc(a.start)}) والمدة ${a.days} يوماً. تحقّق من تاريخ بدء الميعاد (النطق أو الإعلان) ومن العطلات.">آخر موعد ${esc(a.kind)}: ${esc(a.due)} (${a.left===0?'اليوم':'باقي '+a.left+' يوم'})</span>`;
@@ -2980,7 +2981,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='38ba8be6e5';APP_NUM_S='0.0254';try{document.getElementById('appVer').textContent='الإصدار: 0.0254';}catch(e){}
+APP_V='80d2fcb048';APP_NUM_S='0.0255';try{document.getElementById('appVer').textContent='الإصدار: 0.0255';}catch(e){}
 bootAuth();
 
 // تحديث تقني
