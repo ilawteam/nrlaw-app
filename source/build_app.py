@@ -2154,6 +2154,10 @@ _TTW=("<style>@media screen and (min-width:701px){"
  "table.ttab td.trep{white-space:normal!important;min-width:110px!important;max-width:170px!important}"
  "table.ttab td.tst select{width:auto!important;max-width:none!important;min-width:0!important}table.ttab td.tst{min-width:0!important;width:1%;max-width:none!important}table.ttab td.tst .tack{display:block;font-size:11px;white-space:nowrap!important;max-width:none;line-height:1.45;margin-top:3px}table.ttab td.tst .tack .tk{display:block}"
  "table.ttab th{white-space:normal!important}"
+ "table.ttab,table.dtab{font-size:14.5px!important;line-height:1.55}table.ttab tbody td,table.dtab tbody td{padding-top:9px!important;padding-bottom:9px!important}"
+ "table.ttab td.tcl>div.muted,table.dtab td.tcl>div.muted{font-size:13.5px!important}table.ttab .trole,table.dtab .trole{font-size:13px!important}"
+ "table.ttab td.tcno .cn2,table.dtab td.tcno .cn2{font-size:13.5px!important}table.ttab td.tcno .cn3,table.dtab td.tcno .cn3{font-size:12.5px!important}"
+ "table.ttab td.tst .tack{font-size:12px!important}table.ttab td.tst select{font-size:14px!important}table.ttab thead th{font-size:13.5px}"
  "}</style>")
 html=html.replace('</head>',_TTW+'</head>',1)
 
