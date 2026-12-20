@@ -2144,7 +2144,7 @@ html=html.replace('</head>',_TCLW+'</head>',1)
 
 # 20-12-2026: جدول الإجراءات — خانات صغيرة بقدر محتواها، أسطر لا تنكسر، وخانتا الموكل والإجراء أعرض
 _TTW=("<style>@media screen and (min-width:701px){"
- "table.ttab thead tr:nth-child(2) select{width:100%!important;max-width:none!important}"
+ "table.ttab thead tr:nth-child(2) select{width:100%!important;max-width:none!important}table.ttab thead tr:nth-child(2) select[data-k=pri]{min-width:70px!important;width:70px!important}"
  "table.ttab thead tr:nth-child(2) .dtwrap{width:96px!important;min-width:96px!important;max-width:96px!important}table.ttab thead tr:nth-child(2) .dtwrap .dttxt{width:100%!important;min-width:0!important}table.ttab thead tr:nth-child(2) input.tkf[data-k=title]{width:100%!important}"
  "table.ttab td,table.ttab th{white-space:nowrap!important;padding-left:5px!important;padding-right:5px!important}"
  "table.ttab td.tcl{min-width:210px!important}table.ttab td.tcl>div:first-child{white-space:nowrap!important;font-weight:700}"
@@ -2152,7 +2152,7 @@ _TTW=("<style>@media screen and (min-width:701px){"
  "table.ttab td.ttl{min-width:200px!important;max-width:300px!important;white-space:normal!important}"
  "table.ttab td:nth-child(4) .tct{white-space:normal!important;max-width:190px;font-size:12px}"
  "table.ttab td.trep{white-space:normal!important;min-width:110px!important;max-width:170px!important}"
- "table.ttab td.tst select{width:auto!important;max-width:none!important;min-width:0!important}table.ttab td.tst .tack{display:block;font-size:11px;white-space:nowrap}"
+ "table.ttab td.tst select{width:auto!important;max-width:none!important;min-width:0!important}table.ttab td.tst{min-width:150px!important;max-width:none!important;overflow:visible}table.ttab td.tst .tack{display:block;font-size:11px;white-space:normal!important;max-width:170px;line-height:1.4}"
  "table.ttab th{white-space:normal!important}"
  "}</style>")
 html=html.replace('</head>',_TTW+'</head>',1)
