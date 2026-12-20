@@ -182,9 +182,10 @@ async function ensureRealtime(){
     ws=new WebSocket(SB_URL.replace('https','wss')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SB_KEY)+'&vsn=1.0.0');
     ws.onopen=()=>{wsRef++;ws.send(JSON.stringify({topic:'realtime:office',event:'phx_join',ref:String(wsRef),join_ref:String(wsRef),payload:{config:{broadcast:{self:false},presence:{key:''},postgres_changes:[{event:'*',schema:'public'}]},access_token:tok}}));
       clearInterval(hb);hb=setInterval(async()=>{if(ws.readyState!==1)return;wsRef++;ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(wsRef)}));try{const t=await token();ws.send(JSON.stringify({topic:'realtime:office',event:'access_token',payload:{access_token:t},ref:String(++wsRef)}));}catch(e){}},25000);};
+    // 20-12-2026: التحديث اللحظي لا يقدّم وقت آخر مزامنة، حتى لا تضيع تغييرات فاتت أثناء انقطاع الاتصال (تلتقطها المزامنة الدورية)
     ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}if(m.event==='phx_reply'&&m.topic==='realtime:office'&&m.payload&&m.payload.status==='ok'){RT_OK=true;return;}if(m.event==='phx_error'||m.event==='phx_close'||(m.event==='system'&&m.payload&&m.payload.status==='error')){RT_OK=false;return;}if(m.event!=='postgres_changes')return;RT_OK=true;const d=(m.payload&&m.payload.data)||{};
       const col=Object.keys(TABLE).find(k=>TABLE[k]===d.table)||d.table;if(!started[col])return;const c=cache[col]=cache[col]||{};
-      if(d.record&&SKIP_ID(col,d.record.id))return;if(d.type==='DELETE'){const id=(d.old_record||{}).id;if(id){delete c[id];fire(col);}}else if(d.record){c[d.record.id]=d.record.data;if(d.record.updated_at&&(!syncedAt[col]||d.record.updated_at>syncedAt[col]))syncedAt[col]=d.record.updated_at;fire(col);}};
+      if(d.record&&SKIP_ID(col,d.record.id))return;if(d.type==='DELETE'){const id=(d.old_record||{}).id;if(id){delete c[id];fire(col);}}else if(d.record){c[d.record.id]=d.record.data;fire(col);}};
     ws.onclose=()=>{RT_OK=false;clearInterval(hb);setTimeout(()=>{if(AUTH.refresh&&!LOCK.locked)ensureRealtime();},5000);};
   }catch(e){}
 }
@@ -2981,7 +2982,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='80d2fcb048';APP_NUM_S='0.0255';try{document.getElementById('appVer').textContent='الإصدار: 0.0255';}catch(e){}
+APP_V='12a4cbd77f';APP_NUM_S='0.0256';try{document.getElementById('appVer').textContent='الإصدار: 0.0256';}catch(e){}
 bootAuth();
 
 // تحديث تقني
