@@ -2119,6 +2119,22 @@ _r1("for(const code in HEAR){const degs=HEAR[code];const k=caseOfCode(code);if(!
     "for(const code in HEAR){const degs=HEAR[code];const k=caseOfCode(code);if(!k||k.status==='منتهية')continue;const last=effVerdictDeg(degs[degs.length-1]);const a=appealInfo(last);")
 _r1("if(last.verdict&&k.status==='متداولة'&&((last.verdict.date||'')>=dayStr(-30)||(()=>{const a=appealInfo(last);return !!(a&&a.left>=0);})())) appeal.push({k,d:last,v:last.verdict});",
     "{const ld=effVerdictDeg(last);if(ld.verdict&&k.status!=='منتهية'&&((ld.verdict.date||'')>=dayStr(-30)||(()=>{const a=appealInfo(ld);return !!(a&&a.left>=0);})())) appeal.push({k,d:ld,v:ld.verdict});}")
+# 20-12-2026: رقم القضية يُعرض دائماً «الرقم - السنة»: الرقم على اليمين والسنة على اليسار، في كل الصفحات والنوافذ والطباعة
+# (عرض فقط، لا يغيّر البيانات). الصيغ القديمة: 4281-2026 و 4281/2026 و 2026-4281 (السنة أولاً) تُعرض كلها 4281 - 2026
+_CNO=r"""function cnoParse(v){const s=String(v==null?'':v).trim();const m=s.match(/^(\d+)\s*[-\/]\s*(\d+)$/);if(!m)return null;const isY=x=>x.length===4&&+x>=1990&&+x<=2100;let n=m[1],y=m[2];if(isY(n)&&!isY(y)){n=m[2];y=m[1];}else if(!isY(y))return null;return {n,y};}
+function cnoT(v){const p=cnoParse(v);return p?'\u200F'+p.n+' - '+p.y:String(v==null?'':v);}
+function cnoH(v){const p=cnoParse(v);return p?'<span class="cno" dir="rtl">'+p.n+' - '+p.y+'</span>':esc(v==null?'':v);}
+"""
+_r1("function noField(no){",_CNO+"function noField(no){")
+_r1("function noField(no){no=String(no||'').trim();const m=no.match(/^(\d+)-((?:19|20)\d\d)$/);",
+    "function noField(no){no=String(no||'').trim();const _p=cnoParse(no);const m=_p?[no,_p.n,_p.y]:null;")
+for _a,_b,_n in [("${esc(n.i.no||'')}","${cnoH(n.i.no)}",4),("${esc(r.i.no||'')}","${cnoH(r.i.no)}",1),("${esc(i.no||'')}","${cnoH(i.no)}",3),
+    ("${esc(info.no||'')}","${cnoH(info.no)}",1),("${i.no?esc(i.no):","${i.no?cnoH(i.no):",2),("${i.no?` — رقم ${esc(i.no)}`:''}","${i.no?` — رقم ${cnoH(i.no)}`:''}",1),
+    ("رقم ${i.no||''} — آلي","رقم ${cnoT(i.no)} — آلي",1),("${i.no?(' — رقم القضية '+i.no):''}","${i.no?(' — رقم القضية '+cnoT(i.no)):''}",1),
+    ("i.level||'',i.no||'',i.auto||''","i.level||'',cnoT(i.no),i.auto||''",1),("(d.info||{}).no||'',","cnoT((d.info||{}).no),",1)]:
+    assert appjs.count(_a)==_n,('CNO',_a,appjs.count(_a))
+    appjs=appjs.replace(_a,_b)
+
 # البند 8 (20-12-2026): كل طبقات التنسيق تُدمج في ورقة واحدة #appCss بنفس الترتيب، وتُحذف القواعد التي تلغيها قاعدة لاحقة
 # مطابقة دائماً (نفس المحدِّد ونفس @media ونفس الخاصية). لا تغيير في الشكل. التفاصيل في source/cssmerge.py
 import sys as _sys
