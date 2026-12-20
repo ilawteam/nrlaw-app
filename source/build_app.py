@@ -1928,7 +1928,7 @@ appjs=appjs.replace(_a,_a+"window.dropFocus&&window.dropFocus();")
 # خانات البحث (20-12-2026): اقتراحات تظهر أثناء الكتابة في كل خانة بحث، من القيم المعروضة أصلاً (بلا أي طلب للخادم)
 _SUG_JS=r"""
 (function(){try{
- const SEL='input.cf,input.kf,input.tkf,input.dnf[type=text],#finClientQ,#auditQ';
+ const SEL='input.sf,input.cf,input.kf,input.tkf,input.dnf[type=text],#finClientQ,#auditQ';
  const N=x=>{try{if(typeof normAr==='function')return normAr(String(x||''));}catch(e){}return String(x||'').toLowerCase();};
  const esc2=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let box=null,cur=null,items=[],hi=-1,busy=false,tm=0;
@@ -2017,9 +2017,9 @@ _PERF_JS=r"""
  document.addEventListener('change',e=>{if(e.target&&e.target.id==='q')applyQ(e.target);});
  document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='q')GS_IDX=null;});
  // table filters: the letter shows at once, the table is filtered after a short pause in typing
- const FSEL='input.cf,input.kf,input.tkf,input.dnf[type=text],#finClientQ';
+ const FSEL='input.sf,input.cf,input.kf,input.tkf,input.dnf[type=text],#finClientQ,#pickQ,#pickC,#auditQ';
  window.addEventListener('input',e=>{const t=e.target;if(e.__deb||!t||!t.matches||!t.matches(FSEL))return;e.stopImmediatePropagation();clearTimeout(t.__dt);
-  t.__dt=setTimeout(()=>{if(!t.isConnected)return;const ev=new Event('input',{bubbles:true});ev.__deb=true;t.dispatchEvent(ev);},t.value?230:0);},true);
+  t.__dt=setTimeout(()=>{if(!t.isConnected)return;const ev=new Event('input',{bubbles:true});ev.__deb=true;t.dispatchEvent(ev);},!t.value?0:(t.id==='pickQ'||t.id==='pickC')?150:t.id==='auditQ'?200:230);},true);
 }catch(e){}})();
 """
 assert appjs.count('bootAuth();\n')==1
@@ -2027,6 +2027,13 @@ appjs=appjs.replace('bootAuth();\n',_PERF_JS+'bootAuth();\n',1)
 _a="inp.value=v;try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}"
 assert appjs.count(_a)==1,'MISSING sug pick'
 appjs=appjs.replace(_a,"inp.value=v;try{const ev=new Event('input',{bubbles:true});ev.__deb=true;inp.dispatchEvent(ev);}catch(e){}")
+# خانة اختيار الموكل في النماذج: الحرف يظهر فوراً، والقائمة تتحدث بعد توقف قصير، والأسماء مجهزة مسبقاً (20-12-2026)
+_a="items=[...sel.options].filter(o=>o.value&&(!q||srchNorm(o.text).includes(q))).slice(0,60);"
+assert appjs.count(_a)==1,'MISSING cs paint'
+appjs=appjs.replace(_a,"items=[...sel.options].filter(o=>o.value&&(!q||(o.__n||(o.__n=srchNorm(o.text))).includes(q))).slice(0,60);")
+_a="inp.addEventListener('input',()=>{hi=-1;paint();});"
+assert appjs.count(_a)==1,'MISSING cs input'
+appjs=appjs.replace(_a,"let _pt=0;inp.addEventListener('input',()=>{hi=-1;clearTimeout(_pt);_pt=setTimeout(paint,inp.value.trim()?120:0);});")
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
