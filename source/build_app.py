@@ -672,13 +672,13 @@ def _srep(a,b):
     assert a in supa,'MISSING supa: '+a[:80]
     supa=supa.replace(a,b,1)
 # التحديث التلقائي: لا يُطبَّق والتطبيق مقفل (كان يُخرج المستخدم)، بل بعد فتحه حتى تنتقل الجلسة معه
-_srep("  if(!NEW_V)return;\n  const ov=document.getElementById('overlay');const busy","  if(!NEW_V)return;\n  if(LOCK.locked)return;   // التطبيق مقفل: ينتظر التحديث حتى يُفتح ثم ينتقل بالجلسة\n  const ov=document.getElementById('overlay');const busy")
-_srep("if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}","if(!appStarted){appStarted=true;authResolve();setTimeout(checkUpdate,4000);try{initPush();}catch(e){}")
+# (البند 7، 20-12-2026: منطق القفل صار داخل checkUpdate في supa.js)
+_srep("if(!appStarted){appStarted=true;authResolve();try{initPush();}catch(e){}","if(!appStarted){appStarted=true;authResolve();setTimeout(()=>checkUpdate('resume'),4000);try{initPush();}catch(e){}")
 # بعد الدخول: تُمسح كلمة السر من خانات شاشة الدخول فلا تبقى في الصفحة (v2)
 _srep("if(!appStarted){appStarted=true;","if(!appStarted){try{document.querySelectorAll('input[type=password]').forEach(x=>{x.value='';});}catch(e){}appStarted=true;")
 _srep("finishLogin();return true;}catch(e){return false;}\n}","finishLogin();return true;}catch(e){HANDOFF_ERR=(e&&e.message)||'خطأ';return false;}\n}\nvar HANDOFF_ERR='';")
 _srep("  takeHandoff().then(ok=>{if(ok)return;if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock');else showGate('login');","  takeHandoff().then(ok=>{if(ok)return;const hm=HANDOFF_ERR?'تعذّر الإبقاء على الدخول بعد التحديث ('+HANDOFF_ERR+')':'';if(lsGet(LS_CRED)&&lsGet(LS_KEY))showGate('unlock',hm);else showGate('login',hm);")
-supa=supa.replace(_a,"else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}",1)
+supa=supa.replace(_a,"else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate('resume');}",1)
 supa=supa.replace("const {data}=await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;if(data&&data[0]&&data[0].updated_at&&(!syncedAt[col]||data[0].updated_at>syncedAt[col]))syncedAt[col]=data[0].updated_at;fire(col);},",
                   "if(col==='audit'){await rest('audit',{method:'POST',headers:{'Prefer':'return=minimal'},body});return;}\n      await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body});\n      (cache[col]=cache[col]||{})[id]=body.data;fire(col);},")
 assert "return=minimal'},body});\n      (cache" in supa
@@ -2041,6 +2041,18 @@ appjs=appjs.replace(_a,"if(last.verdict&&k.status==='متداولة'&&((last.ver
 _a="'f-appeal':'أحكام صدرت خلال آخر 30 يوماً في قضايا ما زالت «متداولة» — قرّر الطعن أو أنهِ القضية'"
 assert appjs.count(_a)==1,'MISSING appeal tip'
 appjs=appjs.replace(_a,"'f-appeal':'أحكام في قضايا ما زالت «متداولة» لم ينتهِ ميعاد الطعن فيها، أو صدرت خلال آخر 30 يوماً — قرّر الطعن أو أنهِ القضية'")
+# البند 12 (20-12-2026): توحيد عرض وقت الجلسة وحفظه بصيغة واحدة 09:00 AM (القيم الغامضة مثل 9:1 تبقى كما هي)
+_FT="const fmtTime=t=>{const v=String(t||'').trim();const m=v.match(/^(\\d{1,2}):(\\d{2})\\s*([AaPp])\\.?\\s*[Mm]\\.?$/);if(!m)return v;const h=Number(m[1]);if(h<1||h>12)return v;return String(h).padStart(2,'0')+':'+m[2]+' '+m[3].toUpperCase()+'M';};\n"
+_a="const sesKey=s=>"
+assert appjs.count(_a)==1,'MISSING sesKey'
+appjs=appjs.replace(_a,_FT+_a,1)
+import re as _re2
+appjs,_n1=_re2.subn(r"esc\(((?:[a-z]\.)*[a-z])\.time(\|\|'')?\)",lambda m:"esc(fmtTime("+m.group(1)+".time))",appjs)
+appjs,_n2=_re2.subn(r"time:v\.time\b",r"time:fmtTime(v.time)",appjs)
+assert _n1>=20 and _n2>=3,('time',_n1,_n2)
+for _x,_y in [("${r.x.s.time||''}","${fmtTime(r.x.s.time)}"),("' الساعة '+s.time)","' الساعة '+fmtTime(s.time))"),("x.s.date,x.s.time,","x.s.date,fmtTime(x.s.time),")]:
+    assert appjs.count(_x)==1,('MISSING time',_x)
+    appjs=appjs.replace(_x,_y)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
