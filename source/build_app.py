@@ -2034,6 +2034,13 @@ appjs=appjs.replace(_a,"items=[...sel.options].filter(o=>o.value&&(!q||(o.__n||(
 _a="inp.addEventListener('input',()=>{hi=-1;paint();});"
 assert appjs.count(_a)==1,'MISSING cs input'
 appjs=appjs.replace(_a,"let _pt=0;inp.addEventListener('input',()=>{hi=-1;clearTimeout(_pt);_pt=setTimeout(paint,inp.value.trim()?120:0);});")
+# قائمة «هل تود الطعن»: تبقى الأحكام فيها ما دام ميعاد الطعن قائماً حسب مدد الإعدادات، لا 30 يوماً ثابتة (20-12-2026)
+_a="if(last.verdict&&k.status==='متداولة'&&(last.verdict.date||'')>=dayStr(-30)) appeal.push({k,d:last,v:last.verdict});"
+assert appjs.count(_a)==1,'MISSING appeal filter'
+appjs=appjs.replace(_a,"if(last.verdict&&k.status==='متداولة'&&((last.verdict.date||'')>=dayStr(-30)||(()=>{const a=appealInfo(last);return !!(a&&a.left>=0);})())) appeal.push({k,d:last,v:last.verdict});")
+_a="'f-appeal':'أحكام صدرت خلال آخر 30 يوماً في قضايا ما زالت «متداولة» — قرّر الطعن أو أنهِ القضية'"
+assert appjs.count(_a)==1,'MISSING appeal tip'
+appjs=appjs.replace(_a,"'f-appeal':'أحكام في قضايا ما زالت «متداولة» لم ينتهِ ميعاد الطعن فيها، أو صدرت خلال آخر 30 يوماً — قرّر الطعن أو أنهِ القضية'")
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
