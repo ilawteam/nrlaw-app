@@ -1925,6 +1925,60 @@ appjs=appjs.replace(_a,"try{window.dropFocus&&window.dropFocus();}catch(e){}"+_a
 _a="function lockNow(reason){if(LOCK.locked||!appStarted)return;try{"
 assert appjs.count(_a)==1,'MISSING lockNow'
 appjs=appjs.replace(_a,_a+"window.dropFocus&&window.dropFocus();")
+# خانات البحث (20-12-2026): اقتراحات تظهر أثناء الكتابة في كل خانة بحث، من القيم المعروضة أصلاً (بلا أي طلب للخادم)
+_SUG_JS=r"""
+(function(){try{
+ const SEL='input.cf,input.kf,input.tkf,input.dnf[type=text],#finClientQ,#auditQ';
+ const N=x=>{try{if(typeof normAr==='function')return normAr(String(x||''));}catch(e){}return String(x||'').toLowerCase();};
+ const esc2=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let box=null,cur=null,items=[],hi=-1,busy=false,tm=0;
+ function ensure(){if(box)return box;box=document.createElement('div');box.className='sgbox';box.setAttribute('role','listbox');box.style.display='none';document.body.appendChild(box);
+  box.addEventListener('pointerdown',e=>{e.preventDefault();});box.addEventListener('mousedown',e=>{e.preventDefault();});
+  box.addEventListener('click',e=>{const b=e.target.closest('.sgi');if(!b)return;e.preventDefault();pick(items[Number(b.dataset.i)]);});return box;}
+ function hide(){if(box)box.style.display='none';items=[];hi=-1;}
+ function clean(t){t=String(t||'').replace(/\([^)]*\)/g,' ').replace(/^\s*[^:\d]{1,14}:\s*/,'').replace(/\s+/g,' ').trim();return t.length>=2&&/[\p{L}\p{N}]/u.test(t)?t:'';}
+ function pieces(cell,out){let run='';const flush=()=>{const c=clean(run);if(c)out.push(c);run='';};
+  cell.childNodes.forEach(n=>{if(n.nodeType===3){run+=n.textContent;}else if(n.nodeType===1){if(n.tagName==='BR'){flush();return;}if(n.tagName==='BUTTON'||n.tagName==='SELECT'||n.tagName==='INPUT'||n.classList.contains('tack'))return;
+   if(n.tagName==='SPAN'&&/^\s*\(/.test(n.textContent)){return;}
+   if(n.tagName==='SPAN'&&/:\s*$/.test(n.textContent)){return;}
+   if(n.children.length&&n.tagName!=='B'){flush();pieces(n,out);}else if(/^(B|SPAN|A|STRONG|EM|I)$/.test(n.tagName)){run+=' '+n.textContent+' ';}else{flush();const c=clean(n.textContent);if(c)out.push(c);}}});flush();}
+ function source(inp){const out=[];const th=inp.closest('th,td');const tb=inp.closest('table');
+  if(th&&tb&&tb.tHead&&tb.tHead.contains(th)){const i=[...th.parentNode.children].indexOf(th);
+   [...tb.tBodies].forEach(b=>{const rs=b.rows;for(let r=0;r<rs.length&&r<1500;r++){const c=rs[r].cells[i];if(c&&!(c.colSpan>1))pieces(c,out);}});return out;}
+  const card=inp.closest('.card')||document.getElementById('view');const t=card&&card.querySelector('table');
+  if(t)[...t.tBodies].forEach(b=>{const rs=b.rows;for(let r=0;r<rs.length&&r<1500;r++)[...rs[r].cells].forEach(c=>{if(!(c.colSpan>1))pieces(c,out);});});
+  return out;}
+ function place(){if(!box||!cur||!cur.isConnected){hide();return;}const r=cur.getBoundingClientRect();if(!r.width){hide();return;}
+  const vv=window.visualViewport;const vh=vv?vv.height+vv.offsetTop:innerHeight;const vw=document.documentElement.clientWidth;
+  const w=Math.min(vw-16,Math.max(r.width,240));let left=Math.min(Math.max(8,r.right-w),vw-w-8);
+  box.style.width=w+'px';box.style.left=left+'px';const below=vh-r.bottom-8,above=r.top-8;
+  if(below<150&&above>below){box.style.top='';box.style.bottom=(innerHeight-r.top+4)+'px';box.style.maxHeight=Math.min(300,above-4)+'px';}
+  else{box.style.bottom='';box.style.top=(r.bottom+4)+'px';box.style.maxHeight=Math.max(120,Math.min(300,below-4))+'px';}}
+ function show(inp){cur=inp;const q=N(inp.value).trim();if(q.length<1){hide();return;}
+  const seen=new Set(),a=[],b=[];for(const p of source(inp)){const k=N(p);if(seen.has(k)||!k.includes(q)||k===q)continue;seen.add(k);(k.startsWith(q)||k.includes(' '+q)?a:b).push(p);if(a.length>=12)break;}
+  items=a.concat(b).slice(0,10);hi=-1;if(!items.length){hide();return;}ensure();
+  box.innerHTML=items.map((t,i)=>`<button type="button" class="sgi" data-i="${i}">${esc2(t)}</button>`).join('');box.style.display='block';place();}
+ function pick(v){if(!cur||v==null)return;const inp=cur;busy=true;inp.value=v;try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}busy=false;hide();
+  setTimeout(()=>{const x=inp.id?document.getElementById(inp.id):inp;try{(x||inp).blur();}catch(e){}},inp.id==='auditQ'?380:0);}
+ document.addEventListener('input',e=>{const t=e.target;if(busy||!t.matches||!t.matches(SEL))return;clearTimeout(tm);const id=t.id;
+  tm=setTimeout(()=>{const x=id?document.getElementById(id):t;if(x&&x.isConnected&&document.activeElement===x)show(x);else hide();},id==='auditQ'?380:60);});
+ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches(SEL)&&e.target.value.trim())setTimeout(()=>{if(document.activeElement===e.target)show(e.target);},60);});
+ document.addEventListener('focusout',e=>{if(e.target===cur)setTimeout(()=>{if(document.activeElement!==cur)hide();},150);});
+ document.addEventListener('keydown',e=>{if(!box||box.style.display==='none'||e.target!==cur)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=Math.max(0,Math.min(items.length-1,hi+(e.key==='ArrowDown'?1:-1)));[...box.children].forEach((c,i)=>c.classList.toggle('on',i===hi));const el=box.children[hi];el&&el.scrollIntoView({block:'nearest'});}
+  else if(e.key==='Enter'&&hi>=0){e.preventDefault();pick(items[hi]);}else if(e.key==='Escape'){hide();}},true);
+ window.addEventListener('scroll',()=>{if(box&&box.style.display!=='none')place();},true);window.addEventListener('resize',()=>{if(box&&box.style.display!=='none')place();});
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(box&&box.style.display!=='none')place();});
+}catch(e){}})();
+"""
+assert appjs.count('bootAuth();\n')==1
+appjs=appjs.replace('bootAuth();\n',_SUG_JS+'bootAuth();\n',1)
+_SG=('<style id="searchSuggest">.sgbox{position:fixed;z-index:90;background:var(--card,#FFFEFB);border:1px solid #D9CFBD;border-radius:12px;box-shadow:0 8px 24px rgba(60,40,10,.16);overflow:auto;-webkit-overflow-scrolling:touch;direction:rtl;padding:4px 0}'
+ '.sgbox .sgi{display:block;width:100%;text-align:right;background:none;border:0;border-bottom:1px solid #F1EADC;padding:10px 14px;font:inherit;font-size:15px;font-weight:600;color:#111827;cursor:pointer;white-space:normal;line-height:1.45;border-radius:0}'
+ '.sgbox .sgi:last-child{border-bottom:0}.sgbox .sgi:hover,.sgbox .sgi.on{background:#F3E7CF}'
+ '@media print{.sgbox{display:none!important}}</style>')
+assert html.count('</head>')==1
+html=html.replace('</head>',_SG+'</head>')
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
