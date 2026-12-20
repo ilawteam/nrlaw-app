@@ -2181,7 +2181,7 @@ _a="if(t.seenStaff===t.staffId)return `<small class=\"tack seen${late?' late':''
 assert appjs.count(_a)==1
 appjs=appjs.replace(_a,"if(t.seenStaff===t.staffId)return `<small class=\"tack seen${late?' late':''}\"><span class=\"tk\">👁 اطلع ولم يؤكد</span>${tackDT(t.seenAt)}</small>`;")
 _a="function tackState(t){"
-appjs=appjs.replace(_a,"function tackDT(at){const v=String(fmtAt(at||'')).trim();return v?`<span class=\"tk tkd\">${esc(v)}</span>`:'';}\n"+_a,1)
+appjs=appjs.replace(_a,"function tackDT(at){const v=String(fmtAt(at||'')).trim();if(!v)return '';const i=v.lastIndexOf(' ');return i>0?`<span class=\"tk tkd\">${esc(v.slice(0,i))}</span><span class=\"tk tkd\">${esc(v.slice(i+1))}</span>`:`<span class=\"tk tkd\">${esc(v)}</span>`;}\n"+_a,1)
 
 # رقم القضية في جداول الإجراءات: ثلاثة أسطر (الرقم، الآلي، المحكمة)
 assert appjs.count("<td>${taskCaseNo(k)}</td>")==2
