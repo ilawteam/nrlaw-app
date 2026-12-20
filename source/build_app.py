@@ -1877,6 +1877,26 @@ _a="const run=cfg.run?'@top-right{content:'+q('مكتب المحامية ناد�
 _b="const run=cfg.run?'@top-right{content:url(\""+_logo_uri+"\") \"  \" '+q('مكتب المحامية نادية الرويعي')+';direction:rtl;text-align:right;font-size:9pt;font-weight:700;color:#000;font-family:Tahoma,Arial,sans-serif;vertical-align:bottom;padding-bottom:2mm}"
 assert appjs.count(_a)==1,'MISSING running header'
 appjs=appjs.replace(_a,_b)
+# الهاتف (20-12-2026): لا تكبير تلقائي في الآيفون، وبطاقات وخانات بحث لا تتداخل عناوينها مع قيمها في كل الصفحات
+html=html.replace('initial-scale=1,viewport-fit=cover','initial-scale=1,maximum-scale=1,viewport-fit=cover',1)
+assert 'maximum-scale=1' in html,'MISSING viewport'
+_MC='html body table.mc.mc.mc td:nth-child(n):not(.mempty):not(.mact):not([data-label=""]):not(:first-child:has(>.ebtn:only-child))'
+_PF=('<style id="phoneFix3">@media screen and (max-width:700px){'
+ # iOS zooms in when a field under 16px is tapped and stays zoomed: every field is 16px on the phone
+ 'input:not(#_z):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not(.dthid),select:not(#_z),textarea:not(#_z){font-size:16px!important}'
+ 'html,body{max-width:100%;overflow-x:clip}'
+ # card rows: the value always has its own column and the row is as tall as its label (desktop column widths no longer apply)
+ +_MC+'{display:flow-root!important;width:auto!important;min-width:0!important;max-width:none!important;padding-inline-start:34%!important;padding-inline-end:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;min-height:0!important}'
+ +_MC+'::before{position:static!important;float:right;inset:auto!important;top:auto!important;width:47%!important;margin-right:-51.5%;white-space:normal;overflow-wrap:break-word}'
+ +_MC+' *{max-width:100%;min-width:0}'
+ +_MC+' .ksd,'+_MC+' .cn1,'+_MC+' .cn2,'+_MC+' .cn3,'+_MC+'>b,'+_MC+'>span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;max-width:100%!important}'
+ # filter boxes: every box takes its full half of the row, labels read normally
+ 'html body table.mc.mc thead tr.mfilter th:nth-child(n){width:auto!important;min-width:0!important;max-width:none!important;padding:0!important;white-space:normal!important}'
+ 'html body table.mc.mc thead tr.mfilter th:nth-child(n)::before{white-space:normal;writing-mode:horizontal-tb}'
+ 'html body table.mc.mc thead tr.mfilter th:nth-child(n) :is(input,select,.dtwrap,.dttxt,.cswrap){width:100%!important;min-width:0!important;max-width:100%!important}'
+ '}</style>')
+assert html.count('</head>')==1
+html=html.replace('</head>',_PF+'</head>')
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
