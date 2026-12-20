@@ -2135,6 +2135,12 @@ for _a,_b,_n in [("${esc(n.i.no||'')}","${cnoH(n.i.no)}",4),("${esc(r.i.no||'')}
     assert appjs.count(_a)==_n,('CNO',_a,appjs.count(_a))
     appjs=appjs.replace(_a,_b)
 
+# 20-12-2026: اسم الموكل/الخصم في جداول الإجراءات كان سطره الأول لا يلتف (nowrap)، فإذا ضاق العمود أو صُغِّر الجدول ليتسع للشاشة
+# خرج الاسم الطويل فوق عمود «الإجراء». الآن يلتف الاسم، وتبقى الصفة (مدعي/متهم...) كتلة واحدة لا تنقسم
+_TCLW="<style>.ttab td.tcl>div:first-child,.dtab td.tcl>div:first-child,.tcl>div:first-child{white-space:normal!important}.trole{white-space:nowrap}.ttab td.tcl,.dtab td.tcl{overflow-wrap:break-word}</style>"
+assert html.count('</head>')==1
+html=html.replace('</head>',_TCLW+'</head>',1)
+
 # البند 8 (20-12-2026): كل طبقات التنسيق تُدمج في ورقة واحدة #appCss بنفس الترتيب، وتُحذف القواعد التي تلغيها قاعدة لاحقة
 # مطابقة دائماً (نفس المحدِّد ونفس @media ونفس الخاصية). لا تغيير في الشكل. التفاصيل في source/cssmerge.py
 import sys as _sys
