@@ -2053,6 +2053,65 @@ assert _n1>=20 and _n2>=3,('time',_n1,_n2)
 for _x,_y in [("${r.x.s.time||''}","${fmtTime(r.x.s.time)}"),("' الساعة '+s.time)","' الساعة '+fmtTime(s.time))"),("x.s.date,x.s.time,","x.s.date,fmtTime(x.s.time),")]:
     assert appjs.count(_x)==1,('MISSING time',_x)
     appjs=appjs.replace(_x,_y)
+# ===== بنود المراجعة 22-26 (20-12-2026) =====
+def _r1(a,b):
+    global appjs
+    assert appjs.count(a)==1,('MISSING',a[:90],appjs.count(a))
+    appjs=appjs.replace(a,b,1)
+# 22: بطاقة وقائمة واحدة للطعون، مرتبة حسب آخر موعد، وتصبح حمراء إذا كان فيها ما ينتهي خلال 7 أيام
+_r1("""    ${kpi('blue',H.appeal.length,'أحكام صدرت: هل تود الطعن؟','f-appeal')}
+    ${kpi('red',deadlines().filter(x=>!x.ours&&x.a.left<=7).length,'طعون تنتهي مواعيدها خلال 7 أيام','f-appeal')}
+""","""    ${(()=>{const u=deadlines().filter(x=>!x.ours&&x.a.left<=7).length;return kpi(u?'red':'blue',H.appeal.length,'الطعون: هل تود الطعن؟'+(u?' — '+u+' تنتهي خلال 7 أيام':''),'f-appeal');})()}
+""")
+_r1("if(homeFollow==='appeal') follow=H.appeal.map(","if(homeFollow==='appeal') follow=H.appeal.slice().sort((a,b)=>{const x=appealInfo(a.d),y=appealInfo(b.d);const xa=x&&x.left>=0,ya=y&&y.left>=0;if(xa&&ya)return x.due.localeCompare(y.due);if(xa!==ya)return xa?-1:1;return (b.v.date||'').localeCompare(a.v.date||'');}).map(")
+_r1("'f-appeal':'أحكام في قضايا ما زالت «متداولة» لم ينتهِ ميعاد الطعن فيها، أو صدرت خلال آخر 30 يوماً — قرّر الطعن أو أنهِ القضية'","'f-appeal':'كل الأحكام في القضايا «المتداولة» التي لم ينتهِ ميعاد الطعن فيها (أو صدرت خلال آخر 30 يوماً)، مرتبة حسب آخر موعد. تكون البطاقة حمراء إذا كان فيها حكم ضدنا ينتهي ميعاده خلال 7 أيام'")
+# 24: وقت الجلسة يُختار من قائمة (07:30 إلى 02:00 م كل ربع ساعة)، والقيمة القديمة غير الموجودة في القائمة تبقى أول خيار
+_TS="function timeSel(cur){cur=fmtTime(cur||'09:00 AM');const L=[];for(let m=450;m<=840;m+=15){const h=Math.floor(m/60),mi=m%60,h12=((h+11)%12)+1;L.push(String(h12).padStart(2,'0')+':'+String(mi).padStart(2,'0')+' '+(h<12?'AM':'PM'));}if(!L.includes(cur))L.unshift(cur);return `<select name=\"time\">${L.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')}</select>`;}\n"
+_r1("const sesKey=s=>",_TS+"const sesKey=s=>")
+_r1('<label>الوقت<input name="time" value="09:00 AM"></label>','<label>الوقت${timeSel(\'09:00 AM\')}</label>')
+_r1('<label>الوقت<input name="time" value="${esc(s.time||\'09:00 AM\')}"></label>','<label>الوقت${timeSel(s.time||\'09:00 AM\')}</label>')
+_r1('<label>الوقت<input name="time" value="${esc(fmtTime(s.time))}"></label>','<label>الوقت${timeSel(s.time)}</label>')
+# 25: رقم القضية في خانتين (الرقم / السنة). الأرقام القديمة بصيغة أخرى تبقى كما هي في خانة واحدة
+_NF="function noField(no){no=String(no||'').trim();const m=no.match(/^(\\d+)-((?:19|20)\\d\\d)$/);const cy=Number(today().slice(0,4));if(!no||m)return `<label>رقم القضية<input name=\"d_no_n\" inputmode=\"numeric\" pattern=\"[0-9]*\" value=\"${esc(m?m[1]:'')}\"></label><label>سنة القضية<input name=\"d_no_y\" type=\"number\" inputmode=\"numeric\" min=\"1990\" max=\"${cy+1}\" value=\"${esc(m?m[2]:String(cy))}\"></label>`;return `<label>رقم القضية (صيغة قديمة)<input name=\"d_no\" value=\"${esc(no)}\"></label>`;}\n"
+_r1("function degFromForm(v){",_NF+"function degFromForm(v){")
+_r1('<label>رقم القضية<input name="d_no" value="${esc(i.no||\'\')}"></label>','${noField(i.no)}')
+_r1("  const v=Object.fromEntries(new FormData(f).entries());\n","  const v=Object.fromEntries(new FormData(f).entries());\n  if('d_no_n' in v){const n=String(v.d_no_n||'').replace(/\\D/g,''),y=String(v.d_no_y||'').trim();if(n){const cy=Number(today().slice(0,4));if(!/^\\d{4}$/.test(y)||Number(y)<1990||Number(y)>cy+1){flash('اكتب سنة القضية بأربعة أرقام من 1990 إلى '+(cy+1),true);return;}v.d_no=n+'-'+y;}else v.d_no='';delete v.d_no_n;delete v.d_no_y;}\n")
+# 26: نموذج الموكل: الأساسيات ظاهرة، والباقي تحت «المزيد»
+_r1("""      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('civilId','الرقم المدني (يُفضّل إدخاله)')}${sel('title','اللقب',TITLES)}</div>
+      <h3>الاسم باللغة العربية</h3><div class="grid2">${inp('fn1','الاسم الأول','text','ind')}${inp('fn2','الاسم الثاني')}${inp('fn3','الاسم الثالث')}${inp('fn4','الاسم الرابع')}${inp('fam','اسم العائلة','text','ind')}</div>
+      <h3>الاسم باللغة الإنجليزية</h3><div class="grid2">${inp('en1','First name')}${inp('en2','Second name')}${inp('en3','Third name')}${inp('en4','Fourth name')}${inp('enFam','Family name')}</div>
+     </div>
+     <div class="kp" data-k="co">
+      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('coName','الاسم باللغة العربية','text','co')}${inp('enName','الاسم باللغة الإنجليزية')}${inp('cr','رقم السجل التجاري')}</div>
+     </div>
+     <h3>بيانات الاتصال</h3><div class="grid2">${inp('phone','الهاتف','tel','ind')}${inp('email','البريد الإلكتروني','email')}</div>
+     <details style="margin-top:12px"${c.gov||c.area||c.block?' open':''}><summary style="cursor:pointer;color:var(--navy)">للاطلاع على معلومات أخرى</summary>
+      <div class="grid2" style="margin-top:10px">""","""      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('civilId','الرقم المدني (يُفضّل إدخاله)')}</div>
+      <h3>الاسم</h3><div class="grid2">${inp('fn1','الاسم الأول','text','ind')}${inp('fn2','الاسم الثاني')}${inp('fn3','الاسم الثالث')}${inp('fn4','الاسم الرابع')}${inp('fam','اسم العائلة','text','ind')}</div>
+     </div>
+     <div class="kp" data-k="co">
+      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('coName','الاسم باللغة العربية','text','co')}</div>
+     </div>
+     <div class="grid2">${inp('phone','الهاتف','tel','ind')}</div>
+     <details style="margin-top:12px"${c.gov||c.area||c.block||c.title||c.en1||c.enFam||c.enName||c.cr||c.email||c.street||c.homePhone||c.notes?' open':''}><summary style="cursor:pointer;color:var(--navy)">المزيد: اللقب، الاسم بالإنجليزية، البريد، العنوان، الملاحظات</summary>
+      <div class="kp" data-k="ind"><div class="grid2" style="margin-top:10px">${sel('title','اللقب',TITLES)}</div><h3>الاسم باللغة الإنجليزية</h3><div class="grid2">${inp('en1','First name')}${inp('en2','Second name')}${inp('en3','Third name')}${inp('en4','Fourth name')}${inp('enFam','Family name')}</div></div>
+      <div class="kp" data-k="co"><div class="grid2" style="margin-top:10px">${inp('enName','الاسم باللغة الإنجليزية')}${inp('cr','رقم السجل التجاري')}</div></div>
+      <div class="grid2" style="margin-top:10px">${inp('email','البريد الإلكتروني','email')}""")
+# 23: تحميل درجات القضايا المنتهية عند الحاجة فقط
+_LZ=r"""
+(function(){try{
+ const NEED=new Set(['cases','clients','rep','admin','acc','staff']);
+ const done=()=>{try{GS_IDX=null;rebuild();renderQueued='force';render();}catch(e){}};
+ const go=()=>{try{if(!DEG_FULL)ensureAllDeg().then(done).catch(()=>{});}catch(e){}};
+ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-tab]');if(b&&NEED.has(b.dataset.tab))go();},true);
+ document.addEventListener('focusin',e=>{const t=e.target;if(t&&(t.id==='q'||(t.matches&&t.matches('input.sf,input.cf,input.kf,#pickQ,#pickC,#finClientQ'))))go();});
+ const needHear=t=>{const c=t&&t.dataset&&t.dataset.code;if(!c)return false;const k=caseOfCode(c);return !HEAR[c]||!k||k.status==='منتهية';};
+ ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
+ (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
+}catch(e){}})();
+"""
+assert appjs.count('bootAuth();\n')==1
+appjs=appjs.replace('bootAuth();\n',_LZ+'bootAuth();\n',1)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

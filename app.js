@@ -104,17 +104,32 @@ function fire(col){const m=cache[col]||{};const docs=Object.keys(m).map(id=>SNAP
 // سجلات داخلية في meta تكتبها دوال الإشعارات والتذكير على الخادم (ntf- و rmd- و ntfburst-) ولا يستخدمها التطبيق: لا تُنزَّل
 const SKIP_Q=col=>col==='meta'?'&id=not.like.ntf*&id=not.like.rmd-*':'';
 const SKIP_ID=(col,id)=>col==='meta'&&/^(ntf|rmd-)/.test(String(id||''));
-async function fetchAll(col,since){
+async function fetchAll(col,since,extra){
   let out=[],from=0;const step=1000;
   while(true){
-    const q='select=id,data,updated_at&order=updated_at.asc'+(since?'&updated_at=gt.'+encodeURIComponent(since):'')+SKIP_Q(col);
+    const q='select=id,data,updated_at&order=updated_at.asc'+(since?'&updated_at=gt.'+encodeURIComponent(since):'')+SKIP_Q(col)+(extra||'');
     const {data}=await rest(tbl(col)+'?'+q,{headers:{'Range-Unit':'items','Range':from+'-'+(from+step-1)}});
     out=out.concat(data||[]); if(!data||data.length<step)break; from+=step;
   }
   return out;
 }
+// البند 23 (20-12-2026): عند الفتح تُنزَّل درجات القضايا غير المنتهية فقط، وتُنزَّل درجات القضايا المنتهية عند الحاجة (ensureAllDeg)
+let DEG_FULL=false,DEG_FULL_P=null;
+async function activeCaseFilter(){
+  const codes=[];let from=0;
+  while(true){const {data}=await rest('cases?select=code:data->>code&data->>status=neq.'+encodeURIComponent('منتهية'),{headers:{'Range-Unit':'items','Range':from+'-'+(from+999)}});(data||[]).forEach(r=>{if(r&&r.code)codes.push(String(r.code));});if(!data||data.length<1000)break;from+=1000;}
+  if(!codes.length||codes.length>400)return null;   // كثيرة جداً: تُنزَّل كلها كما كان
+  return '&data->>case=in.('+codes.map(c=>encodeURIComponent('"'+c.replace(/"/g,'')+'"')).join(',')+')';
+}
+async function ensureAllDeg(){
+  if(DEG_FULL)return;
+  if(!DEG_FULL_P)DEG_FULL_P=(async()=>{const rows=await fetchAll('degrees',null);const m=cache.degrees||{};rows.forEach(r=>{m[r.id]=r.data;if(!syncedAt.degrees||r.updated_at>syncedAt.degrees)syncedAt.degrees=r.updated_at;});cache.degrees=m;DEG_FULL=true;fire('degrees');})().catch(e=>{DEG_FULL_P=null;throw e;});
+  return DEG_FULL_P;
+}
 async function syncCol(col,full){
-  const rows=await fetchAll(col,full?null:syncedAt[col]);
+  let extra='';
+  if(col==='degrees'&&full&&!DEG_FULL){try{extra=await activeCaseFilter();}catch(e){extra=null;}if(!extra){extra='';DEG_FULL=true;}}
+  const rows=await fetchAll(col,full?null:syncedAt[col],extra);
   const m=full?{}:(cache[col]||{});
   rows.forEach(r=>{m[r.id]=r.data;if(!syncedAt[col]||r.updated_at>syncedAt[col])syncedAt[col]=r.updated_at;});
   cache[col]=m; return rows.length;
@@ -309,6 +324,7 @@ const today=()=>kwNow().slice(0,10);
 // تحويل وقت مثل "01:30 PM" إلى "13:30" للترتيب الصحيح
 const timeKey=t=>{const m=String(t||'').trim().match(/^(\d{1,2}):(\d{1,2})\s*([AaPp][Mm])?/);if(!m)return '99:99';let h=Number(m[1]);const ap=(m[3]||'').toUpperCase();if(ap==='PM'&&h<12)h+=12;if(ap==='AM'&&h===12)h=0;return String(h).padStart(2,'0')+':'+m[2].padStart(2,'0');};
 const fmtTime=t=>{const v=String(t||'').trim();const m=v.match(/^(\d{1,2}):(\d{2})\s*([AaPp])\.?\s*[Mm]\.?$/);if(!m)return v;const h=Number(m[1]);if(h<1||h>12)return v;return String(h).padStart(2,'0')+':'+m[2]+' '+m[3].toUpperCase()+'M';};
+function timeSel(cur){cur=fmtTime(cur||'09:00 AM');const L=[];for(let m=450;m<=840;m+=15){const h=Math.floor(m/60),mi=m%60,h12=((h+11)%12)+1;L.push(String(h12).padStart(2,'0')+':'+String(mi).padStart(2,'0')+' '+(h<12?'AM':'PM'));}if(!L.includes(cur))L.unshift(cur);return `<select name="time">${L.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')}</select>`;}
 const sesKey=s=>(s.date||'')+' '+timeKey(s.time);
 const $=s=>document.querySelector(s);
 let tab='home', q='';
@@ -393,7 +409,7 @@ function homeData(){
 function homeView(){
   if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ التحميل...</div></div>`;
   const H=homeData(); const t0=today();
-  const KTIP={'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة','f-appeal':'أحكام في قضايا ما زالت «متداولة» لم ينتهِ ميعاد الطعن فيها، أو صدرت خلال آخر 30 يوماً — قرّر الطعن أو أنهِ القضية','f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','t-open':'إجراءات حالتها ليست «منجز»'};
+  const KTIP={'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة','f-appeal':'كل الأحكام في القضايا «المتداولة» التي لم ينتهِ ميعاد الطعن فيها (أو صدرت خلال آخر 30 يوماً)، مرتبة حسب آخر موعد. تكون البطاقة حمراء إذا كان فيها حكم ضدنا ينتهي ميعاده خلال 7 أيام','f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','t-open':'إجراءات حالتها ليست «منجز»'};
   const kpi=(cls,n,label,act)=>`<button class="kpi ${cls}" data-act="${act}" title="${KTIP[act]||''}"><span>${label}</span><b>${n}</b></button>`;
   const days={yesterday:dayStr(-1),today:t0,tomorrow:dayStr(1)};
   const daySes=allSessions().filter(x=>x.s.date===days[homeDay]).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
@@ -407,7 +423,7 @@ function homeView(){
   const bars=(arr,max,lab,cls)=>arr.map(([k,v])=>`<div class="bar ${cls||''}"><span title="${esc(lab(k))}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lab(k))}</span><i style="width:${Math.max(4,Math.round(v/max*100))}%"></i><span>${v}</span></div>`).join('')||'<div class="empty">لا توجد بيانات</div>';
   let follow='';
   if(homeFollow==='unrolled') follow=H.unrolled.map(x=>`<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small></div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>آخر جلسة ${esc(x.s.date)}</small>${ro()?'':`<br><button class="primary" style="padding:3px 10px;font-size:12px;margin-top:3px" data-act="roll" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}" data-sid="${esc(x.s.sid||'')}" data-date="${esc(x.s.date)}" data-time="${esc(fmtTime(x.s.time))}">ترحيل</button>`}</div></div>`).join('');
-  if(homeFollow==='appeal') follow=H.appeal.map(x=>`<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small>${esc(x.d.info.level||'')} — الحكم: ${esc(x.v.result)} — ${esc((x.v.text||'').slice(0,90))}</small>${(()=>{const a=appealInfo(x.d);return a&&a.left>=0?'<br>'+dlBadge(a):'';})()}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>${esc(x.v.date)}</small></div></div>`).join('');
+  if(homeFollow==='appeal') follow=H.appeal.slice().sort((a,b)=>{const x=appealInfo(a.d),y=appealInfo(b.d);const xa=x&&x.left>=0,ya=y&&y.left>=0;if(xa&&ya)return x.due.localeCompare(y.due);if(xa!==ya)return xa?-1:1;return (b.v.date||'').localeCompare(a.v.date||'');}).map(x=>`<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small>${esc(x.d.info.level||'')} — الحكم: ${esc(x.v.result)} — ${esc((x.v.text||'').slice(0,90))}</small>${(()=>{const a=appealInfo(x.d);return a&&a.left>=0?'<br>'+dlBadge(a):'';})()}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>${esc(x.v.date)}</small></div></div>`).join('');
   if(homeFollow==='experts') follow=H.experts.map(x=>`<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span> <span class="tag">${esc(x.m)}</span><br><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small><br><small class="muted">آخر قرار: ${esc(x.s.decision||'—')}</small></div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>${x.s.date?'آخر جلسة '+esc(x.s.date):''}</small></div></div>`).join('');
   if(homeFollow==='nodeg') follow=H.noDeg.map(k=>`<div class="item"><div><b>${esc(caseClientName(k))}${crTag(k)}</b><span class="subj">${esc(k.subject)}</span><small>${esc(k.fileNo)}</small></div><div style="text-align:left"><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${esc(k.code)}</button><br><small>${esc(k.start)}</small></div></div>`).join('');
   follow=follow||'<div class="empty">لا توجد سجلات</div>';
@@ -418,8 +434,7 @@ function homeView(){
   const seg=(name,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="seg" data-k="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<div class="kpis">
     ${kpi('red',H.unrolled.length,'جلسات غير مرحّلة','f-unrolled')}
-    ${kpi('blue',H.appeal.length,'أحكام صدرت: هل تود الطعن؟','f-appeal')}
-    ${kpi('red',deadlines().filter(x=>!x.ours&&x.a.left<=7).length,'طعون تنتهي مواعيدها خلال 7 أيام','f-appeal')}
+    ${(()=>{const u=deadlines().filter(x=>!x.ours&&x.a.left<=7).length;return kpi(u?'red':'blue',H.appeal.length,'الطعون: هل تود الطعن؟'+(u?' — '+u+' تنتهي خلال 7 أيام':''),'f-appeal');})()}
     ${kpi('',H.noDeg.length,'قضايا بدون درجات تقاضٍ','f-nodeg')}
     ${kpi('red',H.openT.length,'إجراءات غير منجزة','t-open')}
   </div>
@@ -611,16 +626,17 @@ function editClient(id){try{if(id)CLIENT_BASE[id]=JSON.parse(JSON.stringify(live
    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
     <div style="flex:1;min-width:280px">
      <div class="kp" data-k="ind">
-      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('civilId','الرقم المدني (يُفضّل إدخاله)')}${sel('title','اللقب',TITLES)}</div>
-      <h3>الاسم باللغة العربية</h3><div class="grid2">${inp('fn1','الاسم الأول','text','ind')}${inp('fn2','الاسم الثاني')}${inp('fn3','الاسم الثالث')}${inp('fn4','الاسم الرابع')}${inp('fam','اسم العائلة','text','ind')}</div>
-      <h3>الاسم باللغة الإنجليزية</h3><div class="grid2">${inp('en1','First name')}${inp('en2','Second name')}${inp('en3','Third name')}${inp('en4','Fourth name')}${inp('enFam','Family name')}</div>
+      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('civilId','الرقم المدني (يُفضّل إدخاله)')}</div>
+      <h3>الاسم</h3><div class="grid2">${inp('fn1','الاسم الأول','text','ind')}${inp('fn2','الاسم الثاني')}${inp('fn3','الاسم الثالث')}${inp('fn4','الاسم الرابع')}${inp('fam','اسم العائلة','text','ind')}</div>
      </div>
      <div class="kp" data-k="co">
-      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('coName','الاسم باللغة العربية','text','co')}${inp('enName','الاسم باللغة الإنجليزية')}${inp('cr','رقم السجل التجاري')}</div>
+      <div class="grid2"><label># الموكل<input value="${esc(code)}" disabled></label>${inp('coName','الاسم باللغة العربية','text','co')}</div>
      </div>
-     <h3>بيانات الاتصال</h3><div class="grid2">${inp('phone','الهاتف','tel','ind')}${inp('email','البريد الإلكتروني','email')}</div>
-     <details style="margin-top:12px"${c.gov||c.area||c.block?' open':''}><summary style="cursor:pointer;color:var(--navy)">للاطلاع على معلومات أخرى</summary>
-      <div class="grid2" style="margin-top:10px">${sel('gov','المحافظة',GOVS)}${inp('area','المنطقة')}${inp('block','القطعة')}${inp('street','الشارع')}${inp('bldName','اسم المبنى')}${inp('bldNo','رقم المبنى')}${inp('zip','الرمز البريدي')}${inp('homePhone','هاتف المنزل','tel')}${inp('web','صفحة الويب','url')}</div>
+     <div class="grid2">${inp('phone','الهاتف','tel','ind')}</div>
+     <details style="margin-top:12px"${c.gov||c.area||c.block||c.title||c.en1||c.enFam||c.enName||c.cr||c.email||c.street||c.homePhone||c.notes?' open':''}><summary style="cursor:pointer;color:var(--navy)">المزيد: اللقب، الاسم بالإنجليزية، البريد، العنوان، الملاحظات</summary>
+      <div class="kp" data-k="ind"><div class="grid2" style="margin-top:10px">${sel('title','اللقب',TITLES)}</div><h3>الاسم باللغة الإنجليزية</h3><div class="grid2">${inp('en1','First name')}${inp('en2','Second name')}${inp('en3','Third name')}${inp('en4','Fourth name')}${inp('enFam','Family name')}</div></div>
+      <div class="kp" data-k="co"><div class="grid2" style="margin-top:10px">${inp('enName','الاسم باللغة الإنجليزية')}${inp('cr','رقم السجل التجاري')}</div></div>
+      <div class="grid2" style="margin-top:10px">${inp('email','البريد الإلكتروني','email')}${sel('gov','المحافظة',GOVS)}${inp('area','المنطقة')}${inp('block','القطعة')}${inp('street','الشارع')}${inp('bldName','اسم المبنى')}${inp('bldNo','رقم المبنى')}${inp('zip','الرمز البريدي')}${inp('homePhone','هاتف المنزل','tel')}${inp('web','صفحة الويب','url')}</div>
       <label style="margin-top:10px">ملاحظات<textarea name="notes" rows="2">${esc(c.notes||'')}</textarea></label>
      </details>
     </div>
@@ -807,13 +823,14 @@ function degFields(i){
    <label>اسم المحكمة<input name="d_court" list="dl_courts" value="${esc(i.court||'')}"></label>
    <label>صفة الموكل${roleSel('d_clientRole',i.clientRole||OPP_ROLE[i.oppRole||((caseOfCode(window.__degCode)||{}).role)]||'')}</label>
    <label>صفة الخصم${roleSel('d_oppRole',i.oppRole||((caseOfCode(window.__degCode)||{}).role)||'')}</label>
-   <label>رقم القضية<input name="d_no" value="${esc(i.no||'')}"></label>
+   ${noField(i.no)}
    <label>الرقم الآلي<input name="d_auto" value="${esc(i.auto||'')}"></label>
    <label>الدور<input name="d_floor" value="${esc((i.hall||'').split(' / ')[1]||'')}"></label>
    <label>القاعة<input name="d_hall" value="${esc((i.hall||'').split(' / ')[0]||'')}"></label>
    <label>تاريخ الانتهاء<input name="d_end" type="date" value="${esc(i.end||'')}"></label>
   </div><datalist id="dl_courts">${courts.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dl_types">${[...new Set(types)].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`;
 }
+function noField(no){no=String(no||'').trim();const m=no.match(/^(\d+)-((?:19|20)\d\d)$/);const cy=Number(today().slice(0,4));if(!no||m)return `<label>رقم القضية<input name="d_no_n" inputmode="numeric" pattern="[0-9]*" value="${esc(m?m[1]:'')}"></label><label>سنة القضية<input name="d_no_y" type="number" inputmode="numeric" min="1990" max="${cy+1}" value="${esc(m?m[2]:String(cy))}"></label>`;return `<label>رقم القضية (صيغة قديمة)<input name="d_no" value="${esc(no)}"></label>`;}
 function degFromForm(v){
   const hall=[v.d_hall,v.d_floor].filter(Boolean).join(' / ');
   return {level:v.d_level||'',date:v.d_date||'',type:v.d_type||'',circuit:v.d_circuit||'',status:v.d_status||'',court:v.d_court||'',clientRole:v.d_clientRole||'',oppRole:v.d_oppRole||'',no:v.d_no||'',auto:v.d_auto||'',hall,end:v.d_end||''};
@@ -859,7 +876,7 @@ function showHear(code,onlyDeg){
     <div class="kv"><div><span>المحكمة: </span>${esc(i.court||'')}</div><div><span>صفة الموكل: </span>${esc(degRoles(k,d).c)}</div><div><span>صفة الخصم: </span>${esc(degRoles(k,d).o)}</div><div><span>نوع القضية: </span>${esc(i.type||'')}</div><div><span>رقم القضية: </span>${esc(i.no||'')}</div><div><span>الرقم الآلي: </span>${autoLink(i.auto)}</div><div><span>الدور / القاعة: </span>${esc(i.hall||'')}</div><div><span>الحالة: </span>${esc(i.status||'')}</div><div><span>تاريخ الدرجة: </span>${esc(i.date||'')}</div><div><span>الانتهاء: </span>${esc(i.end||'')}</div></div>
     ${d.verdict?`<div class="verdict"><b>الحكم (${esc(d.verdict.date)}) — ${esc(d.verdict.result)}:</b> ${esc(d.verdict.text)}</div>`:''}
     <div class="tablewrap"><table><thead><tr><th>تاريخ الجلسة</th><th>الوقت</th><th>الحضور</th><th>نوع الجلسة</th><th>القرار</th><th>ملاحظات</th><th></th></tr></thead><tbody>${ses}</tbody></table></div>
-    ${ro()?'':`<form class="grid" data-form="ses" data-code="${esc(code)}" data-deg="${d.deg}" style="margin-top:10px"><label>تاريخ الجلسة *<input name="date" type="date" required></label><label>الوقت<input name="time" value="09:00 AM"></label><label>الحضور من قبل<select name="who">${data.staff.map(s=>`<option>${esc(staffFull(s))}</option>`).join('')}</select></label><label>نوع الجلسة<select name="type">${optList(SES_TYPES)}</select></label><label>القرار<input name="decision"></label><label>ملاحظات<input name="notes"></label><button class="primary" type="submit">إضافة جلسة</button></form>`}</div>`;}).join('')||'<div class="empty">لا توجد درجات تقاضٍ مسجلة لهذه القضية.</div>';
+    ${ro()?'':`<form class="grid" data-form="ses" data-code="${esc(code)}" data-deg="${d.deg}" style="margin-top:10px"><label>تاريخ الجلسة *<input name="date" type="date" required></label><label>الوقت${timeSel('09:00 AM')}</label><label>الحضور من قبل<select name="who">${data.staff.map(s=>`<option>${esc(staffFull(s))}</option>`).join('')}</select></label><label>نوع الجلسة<select name="type">${optList(SES_TYPES)}</select></label><label>القرار<input name="decision"></label><label>ملاحظات<input name="notes"></label><button class="primary" type="submit">إضافة جلسة</button></form>`}</div>`;}).join('')||'<div class="empty">لا توجد درجات تقاضٍ مسجلة لهذه القضية.</div>';
   $('#panel').innerHTML=`<div class="toolbar"><h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(caseClientName(k))+crTxt(k,degs[0]):''}</h2><div>${k?`<button class="sec" data-act="opencase" data-id="${esc(k.id)}">فتح القضية</button> `:''}${isAdmin&&!ro()?`<button class="sec" data-act="undolast" data-code="${esc(code)}">↶ تراجع عن آخر تعديل</button> `:''}<button class="sec" data-act="close">إغلاق</button></div></div>${k?`<div class="muted" style="margin-bottom:10px">${esc(k.subject)} — الخصم: ${esc(k.opponent)}${(R0=>R0.o?' ('+esc(R0.o)+')':'')(degRoles(k,degs[0]))}</div>`:''}${k&&k.follow?`<div style="margin-bottom:10px">🔔 <b>متابعة:</b> ${esc(k.follow)}</div>`:''}${body}`;
   $('#overlay').classList.add('show');
 }
@@ -1703,7 +1720,7 @@ ACT_H.roll=t=>{
   <form class="grid" data-form="roll" data-code="${esc(code)}" data-deg="${n}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date||'')}" data-time="${esc(fmtTime(s.time))}">
    <label class="wide">قرار الجلسة الماضية<input name="decision" value="${esc(s.decision||'')}" placeholder="مثال: تأجيل للاطلاع والرد">${decChips()}</label>
    <label>تاريخ الجلسة القادمة *<input name="date" type="date" required>${dayChips(s.date)}</label>
-   <label>الوقت<input name="time" value="${esc(s.time||'09:00 AM')}"></label>
+   <label>الوقت${timeSel(s.time||'09:00 AM')}</label>
    <label>الحضور من قبل${whoSelect(s.who)}</label>
    <label>نوع الجلسة<select name="type">${optList(SES_TYPES,s.type||'جلسة محكمة')}</select></label>
    <button class="primary" type="submit">حفظ الترحيل</button>
@@ -2204,7 +2221,7 @@ ACT_H.sesedit=t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEA
  const k=caseOfCode(code);
  $('#panel').innerHTML=`<div class="toolbar"><h2>تعديل جلسة — ${esc(code)} — ${esc(k?caseClientName(k):'')}${k?crTag(k,d):''}</h2><button class="sec" data-act="hear" data-code="${esc(code)}" data-deg="${n}">رجوع</button></div><form class="grid" data-form="sesedit" data-code="${esc(code)}" data-deg="${n}" data-sid="${esc(s.sid||'')}" data-ix="${i}">
  <label>التاريخ<input type="date" name="date" value="${esc(s.date||'')}" required></label>
- <label>الوقت<input name="time" value="${esc(fmtTime(s.time))}"></label>
+ <label>الوقت${timeSel(s.time)}</label>
  <label>الحاضر${whoSelect(s.who)}</label>
  <label>نوع الجلسة<select name="type">${['جلسة محكمة','جلسة خبراء','شئون','تحقيق','أخرى'].concat(s.type&&!['جلسة محكمة','جلسة خبراء','شئون','تحقيق','أخرى'].includes(s.type)?[s.type]:[]).map(x=>`<option${x===s.type?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
  <label style="grid-column:1/-1">القرار<textarea name="decision" rows="2">${esc(s.decision||'')}</textarea></label>
@@ -2769,6 +2786,7 @@ document.addEventListener('submit',async e=>{
   e.preventDefault();
   const kind=f.dataset.form;
   const v=Object.fromEntries(new FormData(f).entries());
+  if('d_no_n' in v){const n=String(v.d_no_n||'').replace(/\D/g,''),y=String(v.d_no_y||'').trim();if(n){const cy=Number(today().slice(0,4));if(!/^\d{4}$/.test(y)||Number(y)<1990||Number(y)>cy+1){flash('اكتب سنة القضية بأربعة أرقام من 1990 إلى '+(cy+1),true);return;}v.d_no=n+'-'+y;}else v.d_no='';delete v.d_no_n;delete v.d_no_y;}
   const meta={by:myId||'',at:kwNow()};
   let ok=false;
   const btn=f.querySelector('button[type=submit]'); if(btn) btn.disabled=true;
@@ -2951,7 +2969,18 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  window.addEventListener('input',e=>{const t=e.target;if(e.__deb||!t||!t.matches||!t.matches(FSEL))return;e.stopImmediatePropagation();clearTimeout(t.__dt);
   t.__dt=setTimeout(()=>{if(!t.isConnected)return;const ev=new Event('input',{bubbles:true});ev.__deb=true;t.dispatchEvent(ev);},!t.value?0:(t.id==='pickQ'||t.id==='pickC')?150:t.id==='auditQ'?200:230);},true);
 }catch(e){}})();
-APP_V='7e6873e106';APP_NUM_S='0.0252';try{document.getElementById('appVer').textContent='الإصدار: 0.0252';}catch(e){}
+
+(function(){try{
+ const NEED=new Set(['cases','clients','rep','admin','acc','staff']);
+ const done=()=>{try{GS_IDX=null;rebuild();renderQueued='force';render();}catch(e){}};
+ const go=()=>{try{if(!DEG_FULL)ensureAllDeg().then(done).catch(()=>{});}catch(e){}};
+ document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-tab]');if(b&&NEED.has(b.dataset.tab))go();},true);
+ document.addEventListener('focusin',e=>{const t=e.target;if(t&&(t.id==='q'||(t.matches&&t.matches('input.sf,input.cf,input.kf,#pickQ,#pickC,#finClientQ'))))go();});
+ const needHear=t=>{const c=t&&t.dataset&&t.dataset.code;if(!c)return false;const k=caseOfCode(c);return !HEAR[c]||!k||k.status==='منتهية';};
+ ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
+ (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
+}catch(e){}})();
+APP_V='f0492df881';APP_NUM_S='0.0253';try{document.getElementById('appVer').textContent='الإصدار: 0.0253';}catch(e){}
 bootAuth();
 
 // تحديث تقني
