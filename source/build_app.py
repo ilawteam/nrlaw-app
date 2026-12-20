@@ -2144,7 +2144,7 @@ html=html.replace('</head>',_TCLW+'</head>',1)
 
 # 20-12-2026: جدول الإجراءات — خانات صغيرة بقدر محتواها، أسطر لا تنكسر، وخانتا الموكل والإجراء أعرض
 _TTW=("<style>@media screen and (min-width:701px){"
- "table.ttab thead tr:nth-child(2) select{width:100%!important;max-width:none!important}table.ttab thead tr:nth-child(2) select[data-k=pri]{min-width:70px!important;width:70px!important}"
+ "table.ttab thead tr:nth-child(2) select{width:100%!important;max-width:none!important}table.ttab thead tr:nth-child(2) select[data-k=pri]{min-width:84px!important;width:84px!important;padding-left:22px!important;padding-right:6px!important}"
  "table.ttab thead tr:nth-child(2) .dtwrap{width:96px!important;min-width:96px!important;max-width:96px!important}table.ttab thead tr:nth-child(2) .dtwrap .dttxt{width:100%!important;min-width:0!important}table.ttab thead tr:nth-child(2) input.tkf[data-k=title]{width:100%!important}"
  "table.ttab td,table.ttab th{white-space:nowrap!important;padding-left:5px!important;padding-right:5px!important}"
  "table.ttab td.tcl{min-width:210px!important}table.ttab td.tcl>div:first-child{white-space:nowrap!important;font-weight:700}"
