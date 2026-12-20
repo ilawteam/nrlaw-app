@@ -2162,6 +2162,9 @@ _TTW=("<style>@media screen and (min-width:701px){"
  "}</style>")
 html=html.replace('</head>',_TTW+'</head>',1)
 
+_TKS="<style>.tack .tk{display:block!important;white-space:nowrap!important}.tack .tkd{direction:ltr;text-align:right;unicode-bidi:isolate}td.tst select,td.tst>.tag{display:block;margin-bottom:2px}</style>"
+html=html.replace('</head>',_TKS+'</head>',1)
+
 # البند 8 (20-12-2026): كل طبقات التنسيق تُدمج في ورقة واحدة #appCss بنفس الترتيب، وتُحذف القواعد التي تلغيها قاعدة لاحقة
 # مطابقة دائماً (نفس المحدِّد ونفس @media ونفس الخاصية). لا تغيير في الشكل. التفاصيل في source/cssmerge.py
 import sys as _sys
@@ -2178,7 +2181,7 @@ _a="if(t.seenStaff===t.staffId)return `<small class=\"tack seen${late?' late':''
 assert appjs.count(_a)==1
 appjs=appjs.replace(_a,"if(t.seenStaff===t.staffId)return `<small class=\"tack seen${late?' late':''}\"><span class=\"tk\">👁 اطلع ولم يؤكد</span>${tackDT(t.seenAt)}</small>`;")
 _a="function tackState(t){"
-appjs=appjs.replace(_a,"function tackDT(at){const v=String(fmtAt(at||'')).trim();if(!v)return '';const i=v.lastIndexOf(' ');return i>0?`<span class=\"tk\">${esc(v.slice(0,i))}</span><span class=\"tk\">${esc(v.slice(i+1))}</span>`:`<span class=\"tk\">${esc(v)}</span>`;}\n"+_a,1)
+appjs=appjs.replace(_a,"function tackDT(at){const v=String(fmtAt(at||'')).trim();return v?`<span class=\"tk tkd\">${esc(v)}</span>`:'';}\n"+_a,1)
 
 # رقم القضية في جداول الإجراءات: ثلاثة أسطر (الرقم، الآلي، المحكمة)
 assert appjs.count("<td>${taskCaseNo(k)}</td>")==2
