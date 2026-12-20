@@ -226,10 +226,10 @@ async function doUnlock(){
 }
 let appStarted=false;
 function finishLogin(){
-  LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');if(g){g.style.display='none';g.innerHTML='';}document.body.classList.remove('locked');
+  try{window.dropFocus&&window.dropFocus();}catch(e){}LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');if(g){g.style.display='none';g.innerHTML='';}document.body.classList.remove('locked');
   if(!appStarted){try{document.querySelectorAll('input[type=password]').forEach(x=>{x.value='';});}catch(e){}appStarted=true;authResolve();setTimeout(checkUpdate,4000);try{initPush();}catch(e){}try{ensureAck().then(()=>{try{renderQueued='force';render();}catch(e){}});}catch(e){}}else{resyncAll();ensureRealtime();try{renderQueued='force';render();}catch(e){}restoreDraft();checkUpdate();}
 }
-function lockNow(reason){if(LOCK.locked||!appStarted)return;try{stashDraft();document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
+function lockNow(reason){if(LOCK.locked||!appStarted)return;try{window.dropFocus&&window.dropFocus();stashDraft();document.getElementById('overlay').classList.remove('show');document.getElementById('panel').innerHTML='';document.getElementById('view').innerHTML='';}catch(e){}
   if(lsGet(LS_CRED)){AUTH.access='';AUTH.exp=0;showGate('unlock',reason||'');}else{showGate('login',reason||'انتهت مدة الجلسة، سجّل الدخول من جديد');AUTH.access='';AUTH.refresh='';}}
 ['click','keydown','touchstart','scroll','input'].forEach(ev=>document.addEventListener(ev,()=>{LOCK.lastAct=Date.now();},{passive:true,capture:true}));
 setInterval(()=>{if(!LOCK.locked&&Date.now()-LOCK.lastAct>IDLE_MIN*60000)lockNow('قُفل التطبيق تلقائياً بعد '+IDLE_MIN+' دقيقة من عدم الاستخدام');},15000);
@@ -2862,7 +2862,25 @@ function degRoles(k,d){k=k||{};if(d===undefined)d=degsNewest(HEAR[k.code]||[])[0
   if(!c)c=OPP_ROLE[o]||'';return {c,o};}
 function crTxt(k,d){const r=k&&k.code?degRoles(k,d).c:(k&&k.role?OPP_ROLE[k.role]:'');return r?' ('+r+')':'';}
 function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const R=degRoles(k,d);return (R.c?' <span class="muted crole">('+esc(R.c)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(R.o?' <span class="muted">('+esc(R.o)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='591c6e3c8c';APP_NUM_S='0.0245';try{document.getElementById('appVer').textContent='الإصدار: 0.0245';}catch(e){}
+
+(function(){try{
+ const F='input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),select,textarea,[contenteditable="true"]';
+ const isF=e=>!!(e&&e.matches&&e.matches(F));
+ const drop=()=>{try{const a=document.activeElement;if(isF(a))a.blur();}catch(e){}};
+ window.dropFocus=drop;
+ const touch=()=>{try{return matchMedia('(pointer:coarse)').matches||matchMedia('(max-width:700px)').matches;}catch(e){return false;}};
+ let lastUser=0;
+ ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastUser=Date.now();},true));
+ // a field may take focus only right after the user touches or types
+ document.addEventListener('focusin',e=>{if(!touch()||!isF(e.target))return;if(Date.now()-lastUser>1500)setTimeout(()=>{if(document.activeElement===e.target&&Date.now()-lastUser>1500)e.target.blur();},0);},true);
+ // tapping anything that is not a field closes the keyboard and the bar, like a native app
+ document.addEventListener('click',e=>{if(!touch())return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,label,[contenteditable="true"],.csbox,.gs-box,.dtwrap,.cswrap'))return;setTimeout(()=>{const a=document.activeElement;if(isF(a))a.blur();},0);});
+ // a field that was hidden or removed must not keep the bar
+ setInterval(()=>{const a=document.activeElement;if(isF(a)&&(!a.isConnected||!a.getClientRects().length))a.blur();},700);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&touch())drop();});
+ window.addEventListener('pageshow',()=>{if(touch())drop();});
+}catch(e){}})();
+APP_V='8733dece2e';APP_NUM_S='0.0246';try{document.getElementById('appVer').textContent='الإصدار: 0.0246';}catch(e){}
 bootAuth();
 
 // تحديث تقني

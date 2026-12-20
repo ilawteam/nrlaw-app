@@ -1897,6 +1897,34 @@ _PF=('<style id="phoneFix3">@media screen and (max-width:700px){'
  '}</style>')
 assert html.count('</head>')==1
 html=html.replace('</head>',_PF+'</head>')
+# الهاتف (20-12-2026): لا يبقى شريط الآيفون (✓ والأسهم) ظاهراً: لا تبقى أي خانة مفعّلة إلا إذا لمسها المستخدم
+_FOCUS_JS=r"""
+(function(){try{
+ const F='input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]),select,textarea,[contenteditable="true"]';
+ const isF=e=>!!(e&&e.matches&&e.matches(F));
+ const drop=()=>{try{const a=document.activeElement;if(isF(a))a.blur();}catch(e){}};
+ window.dropFocus=drop;
+ const touch=()=>{try{return matchMedia('(pointer:coarse)').matches||matchMedia('(max-width:700px)').matches;}catch(e){return false;}};
+ let lastUser=0;
+ ['pointerdown','touchstart','keydown'].forEach(ev=>document.addEventListener(ev,()=>{lastUser=Date.now();},true));
+ // a field may take focus only right after the user touches or types
+ document.addEventListener('focusin',e=>{if(!touch()||!isF(e.target))return;if(Date.now()-lastUser>1500)setTimeout(()=>{if(document.activeElement===e.target&&Date.now()-lastUser>1500)e.target.blur();},0);},true);
+ // tapping anything that is not a field closes the keyboard and the bar, like a native app
+ document.addEventListener('click',e=>{if(!touch())return;const t=e.target;if(t&&t.closest&&t.closest('input,select,textarea,label,[contenteditable="true"],.csbox,.gs-box,.dtwrap,.cswrap'))return;setTimeout(()=>{const a=document.activeElement;if(isF(a))a.blur();},0);});
+ // a field that was hidden or removed must not keep the bar
+ setInterval(()=>{const a=document.activeElement;if(isF(a)&&(!a.isConnected||!a.getClientRects().length))a.blur();},700);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&touch())drop();});
+ window.addEventListener('pageshow',()=>{if(touch())drop();});
+}catch(e){}})();
+"""
+assert appjs.count('bootAuth();\n')==1
+appjs=appjs.replace('bootAuth();\n',_FOCUS_JS+'bootAuth();\n',1)
+_a="LOCK.locked=false;LOCK.lastAct=Date.now();const g=document.getElementById('gateWrap');"
+assert appjs.count(_a)==1,'MISSING finishLogin'
+appjs=appjs.replace(_a,"try{window.dropFocus&&window.dropFocus();}catch(e){}"+_a)
+_a="function lockNow(reason){if(LOCK.locked||!appStarted)return;try{"
+assert appjs.count(_a)==1,'MISSING lockNow'
+appjs=appjs.replace(_a,_a+"window.dropFocus&&window.dropFocus();")
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
