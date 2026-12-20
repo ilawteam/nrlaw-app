@@ -1469,12 +1469,19 @@ ACT_H.pruneaudit=async t=>{
 
 // ===== بحث شامل من أعلى الصفحة =====
 const normAr=s=>srchNorm(s).replace(/\s+/g,' ').trim();
+var GS_IDX=null;
+function gsIdx(){const n=Date.now();if(GS_IDX&&GS_IDX.c===data.clients&&GS_IDX.k===data.cases&&GS_IDX.s===data.staff&&GS_IDX.cl===data.clients.length&&GS_IDX.kl===data.cases.length&&GS_IDX.h===HEAR&&n-GS_IDX.t<60000)return GS_IDX;
+  const ix={c:data.clients,k:data.cases,s:data.staff,cl:data.clients.length,kl:data.cases.length,h:HEAR,t:n};
+  ix.C=data.clients.map(c=>[c,normAr([c.name,clientCode(c),c.phone,c.civilId,c.enName].join(' '))]);
+  ix.K=data.cases.map(k=>{const degs=HEAR[k.code]||[];const extra=degs.map(d=>{const i=d.info||{};return [i.no,i.auto].join(' ');}).join(' ');return [k,normAr([k.code,k.fileNo,k.subject,k.opponent,caseClientName(k)+crTxt(k),extra].join(' '))];});
+  ix.S=data.staff.map(s=>[s,normAr([staffFull(s),s.code,s.phone].join(' '))]);
+  GS_IDX=ix;return ix;}
 function globalSearch(term){
   const t=normAr(term); if(t.length<2) return null;
-  const out={clients:[],cases:[],staff:[]};
-  for(const c of data.clients){if(normAr([c.name,clientCode(c),c.phone,c.civilId,c.enName].join(' ')).includes(t)){out.clients.push(c);if(out.clients.length>=8)break;}}
-  for(const k of data.cases){const degs=HEAR[k.code]||[];const extra=degs.map(d=>{const i=d.info||{};return [i.no,i.auto].join(' ');}).join(' ');if(normAr([k.code,k.fileNo,k.subject,k.opponent,caseClientName(k)+crTxt(k),extra].join(' ')).includes(t)){out.cases.push(k);if(out.cases.length>=10)break;}}
-  for(const s of data.staff){if(normAr([staffFull(s),s.code,s.phone].join(' ')).includes(t)){out.staff.push(s);if(out.staff.length>=5)break;}}
+  const out={clients:[],cases:[],staff:[]};const ix=gsIdx();
+  for(const [c,x] of ix.C){if(x.includes(t)){out.clients.push(c);if(out.clients.length>=8)break;}}
+  for(const [k,x] of ix.K){if(x.includes(t)){out.cases.push(k);if(out.cases.length>=10)break;}}
+  for(const [s,x] of ix.S){if(x.includes(t)){out.staff.push(s);if(out.staff.length>=5)break;}}
   return out;
 }
 function renderSearch(term){
@@ -2830,7 +2837,7 @@ async function migrate(){
 
 let qTimer;
 document.addEventListener('input',e=>{
-  if(e.target.id==='q'){renderSearch(e.target.value);clearTimeout(qTimer);qTimer=setTimeout(()=>{q=e.target.value.trim().toLowerCase();renderQueued='force';render();},700);}
+  if(e.target.id==='q'){const v=e.target.value;clearTimeout(window.__gsT);window.__gsT=setTimeout(()=>renderSearch(v),v.trim().length<2?0:180);clearTimeout(qTimer);if(!v.trim()&&q){qTimer=setTimeout(()=>{q='';renderQueued='force';render();},0);}}
 });
 
 renderQueued='force'; render();
@@ -2914,7 +2921,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
   const seen=new Set(),a=[],b=[];for(const p of source(inp)){const k=N(p);if(seen.has(k)||!k.includes(q)||k===q)continue;seen.add(k);(k.startsWith(q)||k.includes(' '+q)?a:b).push(p);if(a.length>=12)break;}
   items=a.concat(b).slice(0,10);hi=-1;if(!items.length){hide();return;}ensure();
   box.innerHTML=items.map((t,i)=>`<button type="button" class="sgi" data-i="${i}">${esc2(t)}</button>`).join('');box.style.display='block';place();}
- function pick(v){if(!cur||v==null)return;const inp=cur;busy=true;inp.value=v;try{inp.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}busy=false;hide();
+ function pick(v){if(!cur||v==null)return;const inp=cur;busy=true;inp.value=v;try{const ev=new Event('input',{bubbles:true});ev.__deb=true;inp.dispatchEvent(ev);}catch(e){}busy=false;hide();
   setTimeout(()=>{const x=inp.id?document.getElementById(inp.id):inp;try{(x||inp).blur();}catch(e){}},inp.id==='auditQ'?380:0);}
  document.addEventListener('input',e=>{const t=e.target;if(busy||!t.matches||!t.matches(SEL))return;clearTimeout(tm);const id=t.id;
   tm=setTimeout(()=>{const x=id?document.getElementById(id):t;if(x&&x.isConnected&&document.activeElement===x)show(x);else hide();},id==='auditQ'?380:60);});
@@ -2926,7 +2933,19 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  window.addEventListener('scroll',()=>{if(box&&box.style.display!=='none')place();},true);window.addEventListener('resize',()=>{if(box&&box.style.display!=='none')place();});
  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(box&&box.style.display!=='none')place();});
 }catch(e){}})();
-APP_V='f8dd181641';APP_NUM_S='0.0248';try{document.getElementById('appVer').textContent='الإصدار: 0.0248';}catch(e){}
+
+(function(){try{
+ // the list under the top search applies on Enter or when leaving the field, never while typing
+ const applyQ=el=>{const v=el.value.trim().toLowerCase();if(v===q)return;q=v;renderQueued='force';render();};
+ document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){applyQ(e.target);}});
+ document.addEventListener('change',e=>{if(e.target&&e.target.id==='q')applyQ(e.target);});
+ document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='q')GS_IDX=null;});
+ // table filters: the letter shows at once, the table is filtered after a short pause in typing
+ const FSEL='input.cf,input.kf,input.tkf,input.dnf[type=text],#finClientQ';
+ window.addEventListener('input',e=>{const t=e.target;if(e.__deb||!t||!t.matches||!t.matches(FSEL))return;e.stopImmediatePropagation();clearTimeout(t.__dt);
+  t.__dt=setTimeout(()=>{if(!t.isConnected)return;const ev=new Event('input',{bubbles:true});ev.__deb=true;t.dispatchEvent(ev);},t.value?230:0);},true);
+}catch(e){}})();
+APP_V='45a5983007';APP_NUM_S='0.0249';try{document.getElementById('appVer').textContent='الإصدار: 0.0249';}catch(e){}
 bootAuth();
 
 // تحديث تقني
