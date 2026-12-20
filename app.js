@@ -2862,7 +2862,7 @@ function degRoles(k,d){k=k||{};if(d===undefined)d=degsNewest(HEAR[k.code]||[])[0
   if(!c)c=OPP_ROLE[o]||'';return {c,o};}
 function crTxt(k,d){const r=k&&k.code?degRoles(k,d).c:(k&&k.role?OPP_ROLE[k.role]:'');return r?' ('+r+')':'';}
 function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const R=degRoles(k,d);return (R.c?' <span class="muted crole">('+esc(R.c)+')</span>':'')+(k.opponent?' <span class="oppn">الخصم: '+esc(k.opponent)+(R.o?' <span class="muted">('+esc(R.o)+')</span>':'')+'</span>':'');}catch(e){return '';}}
-APP_V='e4bd4161eb';APP_NUM_S='0.0244';try{document.getElementById('appVer').textContent='الإصدار: 0.0244';}catch(e){}
+APP_V='591c6e3c8c';APP_NUM_S='0.0245';try{document.getElementById('appVer').textContent='الإصدار: 0.0245';}catch(e){}
 bootAuth();
 
 // تحديث تقني
