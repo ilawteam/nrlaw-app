@@ -127,7 +127,7 @@ Deno.serve(async (req) => {
     const { data: subs } = await db.from("push_subs").select("id,user_id,data");
     const { data: profs } = await db.from("profiles").select("id,role,active");
     const roleOf = new Map((profs || []).map((p) => [p.id, p.active ? p.role : null]));
-    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:ilawteam@gmail.com", Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
+    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:office@nrlaw.app", Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
     const payload = JSON.stringify({ title, body, tag: burst ? "burst-" + a.by : (a.col + "-" + docId + "-" + Date.now()), url: burst ? "./" : url });
     let sent = 0;
     for (const s of subs || []) {

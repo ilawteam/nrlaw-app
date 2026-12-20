@@ -42,7 +42,7 @@ Deno.serve(async () => {
     const active = new Map((profs || []).map((p) => [p.id, p.active ? p.role : null]));
     const admins = new Set((profs || []).filter((p) => p.active && ["owner", "admin"].includes(p.role)).map((p) => p.id));
     const { data: subs } = await db.from("push_subs").select("id,user_id,data");
-    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:ilawteam@gmail.com", Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
+    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:office@nrlaw.app", Deno.env.get("VAPID_PUBLIC_KEY")!, Deno.env.get("VAPID_PRIVATE_KEY")!);
 
     const once = async (key: string) => !(await db.from("meta").insert({ id: key, data: { at: new Date().toISOString() } })).error;
     let sent = 0;

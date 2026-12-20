@@ -247,12 +247,16 @@ function restoreDraft(){if(!DRAFT)return;const ov=document.getElementById('overl
 
 // ---------- التحديث التلقائي: كل مستخدم ينتقل للإصدار الجديد دون تدخل ----------
 var APP_V='';const HANDOFF='nrlaw.handoff';let NEW_V='';
-async function checkUpdate(){
+// البند 7 (20-12-2026): لا يُعاد تحميل التطبيق أثناء العمل. التحديث يُطبَّق عند فتح التطبيق من جديد
+// (العودة إليه بعد دقيقة أو أكثر في الخلفية)، أو وهو مقفل، أو قبل الدخول.
+async function checkUpdate(mode){
   if(!APP_V)return;
   try{if(!NEW_V){const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APP_V)NEW_V=j.v;}}catch(e){return;}
   if(!NEW_V)return;
+  if(appStarted&&LOCK.locked)return;     // التطبيق مقفل: ينتظر حتى يُفتح ثم ينتقل بالجلسة
+  if(appStarted&&mode!=='resume')return; // أثناء العمل: يُحفظ التحديث للفتح التالي دون مقاطعة
   const ov=document.getElementById('overlay');const busy=(ov&&ov.classList.contains('show'))||DRAFT||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form'));
-  if(busy){showUpdBar();return;}   // ينتظر حتى ينتهي المستخدم من النموذج المفتوح
+  if(busy)return;                        // نافذة أو نموذج مفتوح: ينتظر الفتح التالي
   applyUpdate();
 }
 function showUpdBar(){if(document.getElementById('updBar'))return;const b=document.createElement('div');b.id='updBar';b.textContent='يوجد تحديث جديد للتطبيق، وسيُطبَّق تلقائياً بعد إغلاق النافذة المفتوحة';b.style.cssText='position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:900;background:#1d1d1f;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;max-width:92vw;text-align:center';document.body.appendChild(b);}
@@ -268,9 +272,7 @@ async function takeHandoff(){
     if(h.tab&&typeof tab!=='undefined')tab=h.tab;try{WELCOME=false;}catch(e){}finishLogin();return true;}catch(e){return false;}
 }
 setInterval(()=>{checkUpdate();},3*60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
-document.addEventListener('click',e=>{if(NEW_V&&!LOCK.locked)setTimeout(checkUpdate,400);},true);
-window.addEventListener('focus',()=>checkUpdate());
+let UPD_HID=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){UPD_HID=Date.now();return;}const away=UPD_HID&&Date.now()-UPD_HID>=60000;UPD_HID=0;checkUpdate(away?'resume':'');});
 
 function bootAuth(){
   // رابط تغيير كلمة السر القادم من البريد
