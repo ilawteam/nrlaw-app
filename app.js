@@ -2483,12 +2483,13 @@ setTimeout(()=>{try{['ackBy','ackStaff','seenStaff','ackReq','ackSelf','assignAt
 const tackPending=t=>!!(t&&t.ackReq&&t.staffId&&t.ackStaff!==t.staffId&&taskStatus(t)!=='منجز');
 const tackAge=t=>{const a=Date.parse(t.assignAt||t.at||'');return isNaN(a)?0:Date.now()-a;};
 function tackAgeTxt(ms){const h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60;return h>=24?('منذ '+Math.floor(h/24)+' يوم'):h?('منذ '+(h===1?'ساعة':h===2?'ساعتين':h+(h<=10?' ساعات':' ساعة'))+(m?' و'+m+' دقيقة':'')):('منذ '+Math.max(1,m)+' دقيقة');}
+function tackDT(at){const v=String(fmtAt(at||'')).trim();if(!v)return '';const i=v.lastIndexOf(' ');return i>0?`<span class="tk">${esc(v.slice(0,i))}</span><span class="tk">${esc(v.slice(i+1))}</span>`:`<span class="tk">${esc(v)}</span>`;}
 function tackState(t){
   if(!t||!t.ackReq||!t.staffId)return '';
-  if(t.ackStaff===t.staffId)return `<small class="tack ok">✅ ${t.ackSelf?'أوكله لنفسه':'بدأ العمل'} ${esc(fmtAt(t.ackAt||''))}</small>`;
+  if(t.ackStaff===t.staffId)return `<small class="tack ok"><span class="tk">✅ ${t.ackSelf?'أوكله لنفسه':'بدأ العمل'}</span>${tackDT(t.ackAt)}</small>`;
   if(taskStatus(t)==='منجز')return '';
   const late=tackAge(t)>TACK_LIMIT(t);
-  if(t.seenStaff===t.staffId)return `<small class="tack seen${late?' late':''}">👁 اطلع ${esc(fmtAt(t.seenAt||''))} ولم يؤكد بدء العمل</small>`;
+  if(t.seenStaff===t.staffId)return `<small class="tack seen${late?' late':''}"><span class="tk">👁 اطلع ولم يؤكد</span>${tackDT(t.seenAt)}</small>`;
   return `<small class="tack wait${late?' late':''}">⏳ لم يطّلع بعد (${esc(tackAgeTxt(tackAge(t)))})</small>`;
 }
 const TACK_BUSY=new Set();
@@ -2985,7 +2986,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='ba1c49aa77';APP_NUM_S='0.0264';try{document.getElementById('appVer').textContent='الإصدار: 0.0264';}catch(e){}
+APP_V='71a093eff7';APP_NUM_S='0.0265';try{document.getElementById('appVer').textContent='الإصدار: 0.0265';}catch(e){}
 bootAuth();
 
 // تحديث تقني

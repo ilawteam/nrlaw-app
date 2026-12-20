@@ -2144,15 +2144,15 @@ html=html.replace('</head>',_TCLW+'</head>',1)
 
 # 20-12-2026: جدول الإجراءات — خانات صغيرة بقدر محتواها، أسطر لا تنكسر، وخانتا الموكل والإجراء أعرض
 _TTW=("<style>@media screen and (min-width:701px){"
- "table.ttab thead tr:nth-child(2) select{width:100%!important;max-width:none!important}table.ttab thead tr:nth-child(2) select[data-k=pri]{min-width:84px!important;width:84px!important;padding-left:22px!important;padding-right:6px!important}"
+ "table.ttab thead tr:nth-child(2) select{width:100%!important;max-width:none!important}table.ttab thead tr:nth-child(2) select[data-k=pri]{min-width:64px!important;width:64px!important;padding-left:18px!important;padding-right:4px!important;font-size:12px!important;background-position:left 4px center!important}"
  "table.ttab thead tr:nth-child(2) .dtwrap{width:96px!important;min-width:96px!important;max-width:96px!important}table.ttab thead tr:nth-child(2) .dtwrap .dttxt{width:100%!important;min-width:0!important}table.ttab thead tr:nth-child(2) input.tkf[data-k=title]{width:100%!important}"
  "table.ttab td,table.ttab th{white-space:nowrap!important;padding-left:5px!important;padding-right:5px!important}"
- "table.ttab td.tcl{min-width:210px!important}table.ttab td.tcl>div:first-child{white-space:nowrap!important;font-weight:700}"
+ "table.ttab td.tcl{min-width:210px!important;max-width:none!important}table.ttab td.tcl>div:first-child{white-space:nowrap!important;font-weight:700}"
  "table.ttab td.tcl>div.muted{white-space:normal!important;max-width:280px;font-size:12.5px}"
  "table.ttab td.ttl{min-width:200px!important;max-width:300px!important;white-space:normal!important}"
  "table.ttab td:nth-child(4) .tct{white-space:normal!important;max-width:190px;font-size:12px}"
  "table.ttab td.trep{white-space:normal!important;min-width:110px!important;max-width:170px!important}"
- "table.ttab td.tst select{width:auto!important;max-width:none!important;min-width:0!important}table.ttab td.tst{min-width:150px!important;max-width:none!important;overflow:visible}table.ttab td.tst .tack{display:block;font-size:11px;white-space:normal!important;max-width:170px;line-height:1.4}"
+ "table.ttab td.tst select{width:auto!important;max-width:none!important;min-width:0!important}table.ttab td.tst{min-width:0!important;width:1%;max-width:none!important}table.ttab td.tst .tack{display:block;font-size:11px;white-space:nowrap!important;max-width:none;line-height:1.45;margin-top:3px}table.ttab td.tst .tack .tk{display:block}"
  "table.ttab th{white-space:normal!important}"
  "}</style>")
 html=html.replace('</head>',_TTW+'</head>',1)
@@ -2165,6 +2165,16 @@ _sys.path.insert(0,HERE)
 import cssmerge as _cm
 html,_css_removed,_css_a,_css_b,_=_cm.merge_html(html)
 print('css merged: removed',_css_removed,'declarations',_css_a,'->',_css_b)
+# حالة الإجراء: سطر التأكيد في ثلاثة أسطر (الحالة، ثم التاريخ، ثم الوقت)
+_a="if(t.ackStaff===t.staffId)return `<small class=\"tack ok\">✅ ${t.ackSelf?'أوكله لنفسه':'بدأ العمل'} ${esc(fmtAt(t.ackAt||''))}</small>`;"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"if(t.ackStaff===t.staffId)return `<small class=\"tack ok\"><span class=\"tk\">✅ ${t.ackSelf?'أوكله لنفسه':'بدأ العمل'}</span>${tackDT(t.ackAt)}</small>`;")
+_a="if(t.seenStaff===t.staffId)return `<small class=\"tack seen${late?' late':''}\">👁 اطلع ${esc(fmtAt(t.seenAt||''))} ولم يؤكد بدء العمل</small>`;"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"if(t.seenStaff===t.staffId)return `<small class=\"tack seen${late?' late':''}\"><span class=\"tk\">👁 اطلع ولم يؤكد</span>${tackDT(t.seenAt)}</small>`;")
+_a="function tackState(t){"
+appjs=appjs.replace(_a,"function tackDT(at){const v=String(fmtAt(at||'')).trim();if(!v)return '';const i=v.lastIndexOf(' ');return i>0?`<span class=\"tk\">${esc(v.slice(0,i))}</span><span class=\"tk\">${esc(v.slice(i+1))}</span>`:`<span class=\"tk\">${esc(v)}</span>`;}\n"+_a,1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
