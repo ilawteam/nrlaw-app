@@ -2112,6 +2112,14 @@ _LZ=r"""
 """
 assert appjs.count('bootAuth();\n')==1
 appjs=appjs.replace('bootAuth();\n',_LZ+'bootAuth();\n',1)
+# البند 8 (20-12-2026): كل طبقات التنسيق تُدمج في ورقة واحدة #appCss بنفس الترتيب، وتُحذف القواعد التي تلغيها قاعدة لاحقة
+# مطابقة دائماً (نفس المحدِّد ونفس @media ونفس الخاصية). لا تغيير في الشكل. التفاصيل في source/cssmerge.py
+import sys as _sys
+_sys.dont_write_bytecode=True
+_sys.path.insert(0,HERE)
+import cssmerge as _cm
+html,_css_removed,_css_a,_css_b,_=_cm.merge_html(html)
+print('css merged: removed',_css_removed,'declarations',_css_a,'->',_css_b)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
