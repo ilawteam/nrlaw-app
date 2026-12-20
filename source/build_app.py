@@ -2150,7 +2150,7 @@ _TTW=("<style>@media screen and (min-width:701px){"
  "table.ttab td.tcl{min-width:210px!important;max-width:none!important}table.ttab td.tcl>div:first-child{white-space:nowrap!important;font-weight:700}"
  "table.ttab td.tcl>div.muted{white-space:normal!important;max-width:280px;font-size:12.5px}"
  "table.ttab td.ttl{min-width:200px!important;max-width:300px!important;white-space:normal!important}"
- "table.ttab td:nth-child(4) .tct{white-space:normal!important;max-width:190px;font-size:12px}"
+ "table.ttab td.tcno .cn1,table.ttab td.tcno .cn2,table.dtab td.tcno .cn1,table.dtab td.tcno .cn2{white-space:nowrap!important;font-weight:700}table.ttab td.tcno .cn2,table.dtab td.tcno .cn2{font-size:12.5px}table.ttab td.tcno .cn3,table.dtab td.tcno .cn3{white-space:normal!important;max-width:150px;font-size:11.5px;line-height:1.45}table.ttab td.tcno{min-width:0!important}"
  "table.ttab td.trep{white-space:normal!important;min-width:110px!important;max-width:170px!important}"
  "table.ttab td.tst select{width:auto!important;max-width:none!important;min-width:0!important}table.ttab td.tst{min-width:0!important;width:1%;max-width:none!important}table.ttab td.tst .tack{display:block;font-size:11px;white-space:nowrap!important;max-width:none;line-height:1.45;margin-top:3px}table.ttab td.tst .tack .tk{display:block}"
  "table.ttab th{white-space:normal!important}"
@@ -2174,6 +2174,10 @@ assert appjs.count(_a)==1
 appjs=appjs.replace(_a,"if(t.seenStaff===t.staffId)return `<small class=\"tack seen${late?' late':''}\"><span class=\"tk\">👁 اطلع ولم يؤكد</span>${tackDT(t.seenAt)}</small>`;")
 _a="function tackState(t){"
 appjs=appjs.replace(_a,"function tackDT(at){const v=String(fmtAt(at||'')).trim();if(!v)return '';const i=v.lastIndexOf(' ');return i>0?`<span class=\"tk\">${esc(v.slice(0,i))}</span><span class=\"tk\">${esc(v.slice(i+1))}</span>`:`<span class=\"tk\">${esc(v)}</span>`;}\n"+_a,1)
+
+# رقم القضية في جداول الإجراءات: ثلاثة أسطر (الرقم، الآلي، المحكمة)
+assert appjs.count("<td>${taskCaseNo(k)}</td>")==2
+appjs=appjs.replace("<td>${taskCaseNo(k)}</td>","<td class=\"tcno\">${k?caseNo3(k):'<span class=\"muted\">—</span>'}</td>")
 
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
