@@ -2902,12 +2902,14 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
   const card=inp.closest('.card')||document.getElementById('view');const t=card&&card.querySelector('table');
   if(t)[...t.tBodies].forEach(b=>{const rs=b.rows;for(let r=0;r<rs.length&&r<1500;r++)[...rs[r].cells].forEach(c=>{if(!(c.colSpan>1))pieces(c,out);});});
   return out;}
- function place(){if(!box||!cur||!cur.isConnected){hide();return;}const r=cur.getBoundingClientRect();if(!r.width){hide();return;}
-  const vv=window.visualViewport;const vh=vv?vv.height+vv.offsetTop:innerHeight;const vw=document.documentElement.clientWidth;
-  const w=Math.min(vw-16,Math.max(r.width,240));let left=Math.min(Math.max(8,r.right-w),vw-w-8);
-  box.style.width=w+'px';box.style.left=left+'px';const below=vh-r.bottom-8,above=r.top-8;
-  if(below<150&&above>below){box.style.top='';box.style.bottom=(innerHeight-r.top+4)+'px';box.style.maxHeight=Math.min(300,above-4)+'px';}
-  else{box.style.bottom='';box.style.top=(r.bottom+4)+'px';box.style.maxHeight=Math.max(120,Math.min(300,below-4))+'px';}}
+ let lifted=false;
+ function place(){if(!box||!cur||!cur.isConnected){hide();return;}let r=cur.getBoundingClientRect();if(!r.width){hide();return;}
+  const vv=window.visualViewport;const vTop=vv?vv.offsetTop:0;const vBot=vv?vv.offsetTop+vv.height:innerHeight;const vw=document.documentElement.clientWidth;
+  // the list always opens UNDER the field: when the keyboard leaves little room, the page moves up once so the field sits near the top
+  if(vBot-r.bottom<200&&!lifted){lifted=true;window.scrollBy(0,r.top-vTop-110);r=cur.getBoundingClientRect();}
+  const w=Math.min(vw-16,Math.max(r.width,240));const left=Math.min(Math.max(8,r.right-w),vw-w-8);
+  box.style.width=w+'px';box.style.left=(left+window.scrollX)+'px';box.style.top=(r.bottom+window.scrollY+4)+'px';box.style.bottom='';
+  box.style.maxHeight=Math.max(140,Math.min(300,vBot-r.bottom-12))+'px';}
  function show(inp){cur=inp;const q=N(inp.value).trim();if(q.length<1){hide();return;}
   const seen=new Set(),a=[],b=[];for(const p of source(inp)){const k=N(p);if(seen.has(k)||!k.includes(q)||k===q)continue;seen.add(k);(k.startsWith(q)||k.includes(' '+q)?a:b).push(p);if(a.length>=12)break;}
   items=a.concat(b).slice(0,10);hi=-1;if(!items.length){hide();return;}ensure();
@@ -2916,7 +2918,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
   setTimeout(()=>{const x=inp.id?document.getElementById(inp.id):inp;try{(x||inp).blur();}catch(e){}},inp.id==='auditQ'?380:0);}
  document.addEventListener('input',e=>{const t=e.target;if(busy||!t.matches||!t.matches(SEL))return;clearTimeout(tm);const id=t.id;
   tm=setTimeout(()=>{const x=id?document.getElementById(id):t;if(x&&x.isConnected&&document.activeElement===x)show(x);else hide();},id==='auditQ'?380:60);});
- document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches(SEL)&&e.target.value.trim())setTimeout(()=>{if(document.activeElement===e.target)show(e.target);},60);});
+ document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches(SEL))lifted=false;if(e.target.matches&&e.target.matches(SEL)&&e.target.value.trim())setTimeout(()=>{if(document.activeElement===e.target)show(e.target);},60);});
  document.addEventListener('focusout',e=>{if(e.target===cur)setTimeout(()=>{if(document.activeElement!==cur)hide();},150);});
  document.addEventListener('keydown',e=>{if(!box||box.style.display==='none'||e.target!==cur)return;
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=Math.max(0,Math.min(items.length-1,hi+(e.key==='ArrowDown'?1:-1)));[...box.children].forEach((c,i)=>c.classList.toggle('on',i===hi));const el=box.children[hi];el&&el.scrollIntoView({block:'nearest'});}
@@ -2924,7 +2926,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  window.addEventListener('scroll',()=>{if(box&&box.style.display!=='none')place();},true);window.addEventListener('resize',()=>{if(box&&box.style.display!=='none')place();});
  if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(box&&box.style.display!=='none')place();});
 }catch(e){}})();
-APP_V='2346b63b60';APP_NUM_S='0.0247';try{document.getElementById('appVer').textContent='الإصدار: 0.0247';}catch(e){}
+APP_V='f8dd181641';APP_NUM_S='0.0248';try{document.getElementById('appVer').textContent='الإصدار: 0.0248';}catch(e){}
 bootAuth();
 
 // تحديث تقني
