@@ -103,17 +103,32 @@ function fire(col){const m=cache[col]||{};const docs=Object.keys(m).map(id=>SNAP
 // سجلات داخلية في meta تكتبها دوال الإشعارات والتذكير على الخادم (ntf- و rmd- و ntfburst-) ولا يستخدمها التطبيق: لا تُنزَّل
 const SKIP_Q=col=>col==='meta'?'&id=not.like.ntf*&id=not.like.rmd-*':'';
 const SKIP_ID=(col,id)=>col==='meta'&&/^(ntf|rmd-)/.test(String(id||''));
-async function fetchAll(col,since){
+async function fetchAll(col,since,extra){
   let out=[],from=0;const step=1000;
   while(true){
-    const q='select=id,data,updated_at&order=updated_at.asc'+(since?'&updated_at=gt.'+encodeURIComponent(since):'')+SKIP_Q(col);
+    const q='select=id,data,updated_at&order=updated_at.asc'+(since?'&updated_at=gt.'+encodeURIComponent(since):'')+SKIP_Q(col)+(extra||'');
     const {data}=await rest(tbl(col)+'?'+q,{headers:{'Range-Unit':'items','Range':from+'-'+(from+step-1)}});
     out=out.concat(data||[]); if(!data||data.length<step)break; from+=step;
   }
   return out;
 }
+// البند 23 (20-12-2026): عند الفتح تُنزَّل درجات القضايا غير المنتهية فقط، وتُنزَّل درجات القضايا المنتهية عند الحاجة (ensureAllDeg)
+let DEG_FULL=false,DEG_FULL_P=null;
+async function activeCaseFilter(){
+  const codes=[];let from=0;
+  while(true){const {data}=await rest('cases?select=code:data->>code&data->>status=neq.'+encodeURIComponent('منتهية'),{headers:{'Range-Unit':'items','Range':from+'-'+(from+999)}});(data||[]).forEach(r=>{if(r&&r.code)codes.push(String(r.code));});if(!data||data.length<1000)break;from+=1000;}
+  if(!codes.length||codes.length>400)return null;   // كثيرة جداً: تُنزَّل كلها كما كان
+  return '&data->>case=in.('+codes.map(c=>encodeURIComponent('"'+c.replace(/"/g,'')+'"')).join(',')+')';
+}
+async function ensureAllDeg(){
+  if(DEG_FULL)return;
+  if(!DEG_FULL_P)DEG_FULL_P=(async()=>{const rows=await fetchAll('degrees',null);const m=cache.degrees||{};rows.forEach(r=>{m[r.id]=r.data;if(!syncedAt.degrees||r.updated_at>syncedAt.degrees)syncedAt.degrees=r.updated_at;});cache.degrees=m;DEG_FULL=true;fire('degrees');})().catch(e=>{DEG_FULL_P=null;throw e;});
+  return DEG_FULL_P;
+}
 async function syncCol(col,full){
-  const rows=await fetchAll(col,full?null:syncedAt[col]);
+  let extra='';
+  if(col==='degrees'&&full&&!DEG_FULL){try{extra=await activeCaseFilter();}catch(e){extra=null;}if(!extra){extra='';DEG_FULL=true;}}
+  const rows=await fetchAll(col,full?null:syncedAt[col],extra);
   const m=full?{}:(cache[col]||{});
   rows.forEach(r=>{m[r.id]=r.data;if(!syncedAt[col]||r.updated_at>syncedAt[col])syncedAt[col]=r.updated_at;});
   cache[col]=m; return rows.length;
