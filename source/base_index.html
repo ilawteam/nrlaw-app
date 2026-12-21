@@ -1520,7 +1520,7 @@ function scheduleRender(){if(rTimer)return;rTimer=setTimeout(()=>{rTimer=null;re
 function render(){
   rebuild();
   caseByCode={}; data.cases.forEach(k=>{if(k.code)caseByCode[k.code]=k;});
-  document.querySelectorAll('nav [data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab==='acc'||b.dataset.tab==='admin')b.style.display=isAdmin?'':'none';});document.querySelectorAll('[data-act="lawdocs"].ldbtn,[data-act="lawdocs"].ldsheet').forEach(b=>{b.style.display=isAdmin?'':'none';});
+  document.querySelectorAll('nav [data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);if(b.dataset.tab==='acc'||b.dataset.tab==='admin')b.style.display=isAdmin?'':'none';});document.querySelectorAll('[data-act="lawdocs"].ldbtn,[data-act="lawdocs"].ldsheet').forEach(b=>{b.style.display='';});
   if(!isAdmin&&(tab==='acc'||tab==='admin'))tab='home';
   const active=document.activeElement; const inForm=active&&active.closest&&active.closest('#view form');
   if(inForm&&renderQueued!=='force'){renderQueued=true;return;}
