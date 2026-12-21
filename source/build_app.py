@@ -2239,6 +2239,34 @@ for _a,_b,_n in [("${esc(x.s.who)}","${esc(whoLabel(x.s))}",2),("${esc(s.who)}",
     assert appjs.count(_a)==_n,(_a,appjs.count(_a))
     appjs=appjs.replace(_a,_b)
 
+
+# كل بحث جديد أو انتقال جديد يبدأ بجداول نظيفة بلا فلاتر خانات قديمة (21-12-2026)
+# المشكلة: البحث عن موكل ثم «قضايا الموكل» كان يُبقي ما كُتب سابقاً في خانات الجدول (مثل «الموكل / الخصم») فتظهر «لا توجد سجلات».
+# تُمسح فلاتر كل الجداول (القضايا، الموكلين، الأفراد، الإجراءات، المنجزة، محاسبة الموكلين، سجل الحركات) عند:
+# الانتقال من القائمة العلوية أو السفلية، بحث جديد بالمربع العلوي (Enter)، اختيار نتيجة من قائمة البحث،
+# فتح «قضايا الموكل» أو إضافة قضية له، وفتح رابط إشعار. لا تُمسح أثناء العمل داخل الصفحة نفسها،
+# وزر «إغلاق» (الرجوع) يعيد الصفحة السابقة بفلاترها كما كانت.
+_CLR=("function clearTableFilters(){[caseFilter,clientFilter,staffFilter,taskFilter,doneFilter].forEach(o=>{for(const k in o)o[k]='';});finClientFilter='';auditFilter='';auditUser='';auditDay='';}\n"
+ "function snapFilters(){return {c:Object.assign({},caseFilter),cl:Object.assign({},clientFilter),s:Object.assign({},staffFilter),t:Object.assign({},taskFilter),d:Object.assign({},doneFilter),f:finClientFilter,a:auditFilter,au:auditUser,ad:auditDay,q,qv:(document.getElementById('q')||{}).value||''};}\n"
+ "function restoreFilters(x){if(!x)return;clearTableFilters();Object.assign(caseFilter,x.c);Object.assign(clientFilter,x.cl);Object.assign(staffFilter,x.s);Object.assign(taskFilter,x.t);Object.assign(doneFilter,x.d);finClientFilter=x.f||'';auditFilter=x.a||'';auditUser=x.au||'';auditDay=x.ad||'';q=x.q||'';const i=document.getElementById('q');if(i)i.value=x.qv||'';}\n"
+ "function clearTopSearch(){q='';const i=document.getElementById('q');if(i)i.value='';const b=document.getElementById('gsr');if(b)b.style.display='none';}\n"
+ # اختيار نتيجة من قائمة البحث العلوية: البحث أدى غرضه، فتبدأ الصفحة نظيفة
+ "document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#gsr .gs-i');if(!b)return;clearTableFilters();clearTopSearch();setTimeout(()=>{renderQueued='force';render();},0);},true);\n")
+_a="let BACK=null;\n"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,_CLR+_a,1)
+for _a,_b in [
+ ("if(t.dataset.tab){tab=t.dataset.tab;if(tab==='cases')caseClient='';","if(t.dataset.tab){tab=t.dataset.tab;if(tab==='cases')caseClient='';clearTableFilters();"),
+ ("if(a==='showcases'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';","if(a==='showcases'){saveBack();clearTableFilters();clearTopSearch();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';"),
+ ("if(a==='addcasefor'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';","if(a==='addcasefor'){saveBack();clearTableFilters();clearTopSearch();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';"),
+ ("  BACK={tab,caseClient,scroll:window.scrollY,frag,pscroll:ov?ov.scrollTop:0};}","  BACK={tab,caseClient,scroll:window.scrollY,frag,pscroll:ov?ov.scrollTop:0,flt:snapFilters()};}"),
+ ("  tab=b.tab;caseClient=b.caseClient;renderQueued='force';render();","  tab=b.tab;caseClient=b.caseClient;restoreFilters(b.flt);renderQueued='force';render();"),
+ ("const applyQ=el=>{const v=el.value.trim().toLowerCase();if(v===q)return;q=v;renderQueued='force';render();};","const applyQ=el=>{const v=el.value.trim().toLowerCase();if(v===q)return;q=v;clearTableFilters();renderQueued='force';render();};"),
+ ("  WELCOME=false;const w=document.getElementById('welcome');if(w)w.remove();\n  if(q.get('case'))","  WELCOME=false;const w=document.getElementById('welcome');if(w)w.remove();clearTableFilters();\n  if(q.get('case'))"),
+]:
+    assert appjs.count(_a)==1,_a
+    appjs=appjs.replace(_a,_b,1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

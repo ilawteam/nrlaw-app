@@ -1873,7 +1873,7 @@ window.addEventListener('hashchange',()=>{if(location.hash.length>1){PENDING_LIN
 function tryDeepLink(){
   if(!PENDING_LINK||LOCK.locked||ACK_STATE!=='done'||dbState!=='ok'||!data.cases.length)return;
   const q=new URLSearchParams(PENDING_LINK);PENDING_LINK='';try{history.replaceState(null,'',location.pathname);}catch(e){}
-  WELCOME=false;const w=document.getElementById('welcome');if(w)w.remove();
+  WELCOME=false;const w=document.getElementById('welcome');if(w)w.remove();clearTableFilters();
   if(q.get('case')){const k=data.cases.find(x=>x.id===q.get('case'));if(k){tab='cases';renderQueued='force';render();setTimeout(()=>openCase(k.id),50);}else flash('لم يُعثر على القضية',true);}
   else if(q.get('hear')){const code=q.get('hear'),n=Number(q.get('deg')||1);tab='hear';renderQueued='force';render();setTimeout(()=>{try{showHear(code,n);}catch(e){}},50);}
   else if(q.get('client')){tab='clients';renderQueued='force';render();setTimeout(()=>{try{editClient(q.get('client'));}catch(e){}},50);}
@@ -2136,12 +2136,17 @@ function printUpd(code,deg,sid,date,time,txt,nxt){const {d,s}=findSes(code,deg,s
   savePrint('المستجدات — '+n.client+' — '+s.date,html,{bare:true,orient:'portrait',margin:'8mm 14mm 10mm',noFtr:true});}
 
 // ===== زر «إغلاق» للرجوع إلى الصفحة السابقة كما كانت (مع النافذة المفتوحة إن وُجدت) =====
+function clearTableFilters(){[caseFilter,clientFilter,staffFilter,taskFilter,doneFilter].forEach(o=>{for(const k in o)o[k]='';});finClientFilter='';auditFilter='';auditUser='';auditDay='';}
+function snapFilters(){return {c:Object.assign({},caseFilter),cl:Object.assign({},clientFilter),s:Object.assign({},staffFilter),t:Object.assign({},taskFilter),d:Object.assign({},doneFilter),f:finClientFilter,a:auditFilter,au:auditUser,ad:auditDay,q,qv:(document.getElementById('q')||{}).value||''};}
+function restoreFilters(x){if(!x)return;clearTableFilters();Object.assign(caseFilter,x.c);Object.assign(clientFilter,x.cl);Object.assign(staffFilter,x.s);Object.assign(taskFilter,x.t);Object.assign(doneFilter,x.d);finClientFilter=x.f||'';auditFilter=x.a||'';auditUser=x.au||'';auditDay=x.ad||'';q=x.q||'';const i=document.getElementById('q');if(i)i.value=x.qv||'';}
+function clearTopSearch(){q='';const i=document.getElementById('q');if(i)i.value='';const b=document.getElementById('gsr');if(b)b.style.display='none';}
+document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#gsr .gs-i');if(!b)return;clearTableFilters();clearTopSearch();setTimeout(()=>{renderQueued='force';render();},0);},true);
 let BACK=null;
 function saveBack(){const ov=document.getElementById('overlay'),p=document.getElementById('panel');let frag=null;
   if(ov&&ov.classList.contains('show')&&p.firstChild){frag=document.createDocumentFragment();while(p.firstChild)frag.appendChild(p.firstChild);}
-  BACK={tab,caseClient,scroll:window.scrollY,frag,pscroll:ov?ov.scrollTop:0};}
+  BACK={tab,caseClient,scroll:window.scrollY,frag,pscroll:ov?ov.scrollTop:0,flt:snapFilters()};}
 ACT_H.goback=()=>{const b=BACK;BACK=null;if(!b){caseClient='';renderQueued='force';render();return;}
-  tab=b.tab;caseClient=b.caseClient;renderQueued='force';render();setTimeout(()=>window.scrollTo(0,b.scroll||0),30);
+  tab=b.tab;caseClient=b.caseClient;restoreFilters(b.flt);renderQueued='force';render();setTimeout(()=>window.scrollTo(0,b.scroll||0),30);
   if(b.frag){const ov=$('#overlay'),p=$('#panel');p.innerHTML='';p.appendChild(b.frag);ov.classList.add('show');setTimeout(()=>{ov.scrollTop=b.pscroll||0;},30);}};
 // التواريخ والأوقات والأرقام في الجداول (والأزرار التي تحملها) تبقى في سطر واحد في كل الصفحات
 const NUM_RE=/^[\d\s:\/\-().APMapm]+$/;
@@ -2789,7 +2794,7 @@ document.addEventListener('click',async e=>{
   if(e.target.id==='overlay'){$('#overlay').classList.remove('show');return;}
   const t=e.target.closest('[data-tab],[data-act]');
   if(!t) return;
-  if(t.dataset.tab){tab=t.dataset.tab;if(tab==='cases')caseClient='';renderQueued='force';render();try{window.scrollTo(0,0);}catch(e){}return;}
+  if(t.dataset.tab){tab=t.dataset.tab;if(tab==='cases')caseClient='';clearTableFilters();renderQueued='force';render();try{window.scrollTo(0,0);}catch(e){}return;}
   const a=t.dataset.act;
   if(a&&ACT_H[a]){await ACT_H[a](t,e);return;}
   if(a==='del'){if(!isAdmin){flash('الحذف للمدير فقط',true);return;}
@@ -2808,12 +2813,12 @@ document.addEventListener('click',async e=>{
   if(a==='ckind'){showClientKind(t.dataset.v);return;}
   if(a==='poa'){showPoa(t.dataset.id);return;}
   if(a==='poadel'){if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const c=clientMap[t.dataset.id];const item=(c.poa||[])[Number(t.dataset.i)];const res=await withLock('clients',async()=>{const cur=await getFresh('clients',c.id,live.clients[c.id]||c);const ix=(cur.poa||[]).findIndex(x=>sameItem(x,item));if(ix<0)return 'gone';window.__poaDelFile=cur.poa[ix]&&cur.poa[ix].file;cur.poa.splice(ix,1);return saveClient(c.id,Object.assign(cur,{by:myId||'',at:kwNow()}));});if(res==='gone'){flash('تغيّرت البيانات، أعد المحاولة',true);showPoa(c.id);return;}if(res){if(window.__poaDelFile)storageDel(window.__poaDelFile);window.__poaDelFile=null;setTimeout(()=>showPoa(c.id),400);}else window.__poaDelFile=null;return;}
-  if(a==='addcasefor'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();window.scrollTo(0,0);return;}
+  if(a==='addcasefor'){saveBack();clearTableFilters();clearTopSearch();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();window.scrollTo(0,0);return;}
   if(a==='editstaff'){editStaff(t.dataset.id);return;}
   if(a==='stab'){showStaffTab(t.dataset.v);return;}
   if(a==='lrowadd'){const key=t.dataset.list;const L=LISTS.find(l=>l[0]===key);const w=document.querySelector('#panel [data-list="'+key+'"]');w.insertAdjacentHTML('beforeend',listRows(key,L[2],[{}]));return;}
   if(a==='lrowdel'){t.closest('.lrow').remove();return;}
-  if(a==='showcases'){saveBack();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();return;}
+  if(a==='showcases'){saveBack();clearTableFilters();clearTopSearch();$('#overlay').classList.remove('show');caseClient=t.dataset.id;tab='cases';renderQueued='force';render();return;}
   if(a==='allcases'){caseClient='';renderQueued='force';render();return;}
   if(a==='toggle'){const x=data.tasks.find(x=>x.id===t.dataset.id);if(x){t.disabled=true;await write('tasks',x.id,Object.assign({},x,{status:x.status==='منجز'?'مفتوح':'منجز',doneAt:x.status==='منجز'?'':kwNow()}));}return;}
   if(a==='skipmig'){try{localStorage.setItem(MIGRATED_KEY,'skip');}catch(e){}renderQueued='force';render();return;}
@@ -2981,7 +2986,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
 
 (function(){try{
  // the list under the top search applies on Enter or when leaving the field, never while typing
- const applyQ=el=>{const v=el.value.trim().toLowerCase();if(v===q)return;q=v;renderQueued='force';render();};
+ const applyQ=el=>{const v=el.value.trim().toLowerCase();if(v===q)return;q=v;clearTableFilters();renderQueued='force';render();};
  document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='q'&&e.key==='Enter'&&!e.isComposing){applyQ(e.target);}});
  document.addEventListener('change',e=>{if(e.target&&e.target.id==='q')applyQ(e.target);});
  document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='q')GS_IDX=null;});
@@ -3001,7 +3006,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='74ab686119';APP_NUM_S='0.0283';try{document.getElementById('appVer').textContent='الإصدار: 0.0283';}catch(e){}
+APP_V='9166ea4858';APP_NUM_S='0.0284';try{document.getElementById('appVer').textContent='الإصدار: 0.0284';}catch(e){}
 bootAuth();
 
 // تحديث تقني
