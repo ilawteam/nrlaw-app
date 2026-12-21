@@ -2282,6 +2282,38 @@ appjs=appjs.replace(_a,"""async function askCloseCase(code){await sleep(700);if(
  if(await saveCase(k,cur=>{if(cur.status!=='متداولة')return cur;cur.status='منتهية';if(!cur.end)cur.end=last.verdict.date;return cur;}))flash('أُغلقت القضية '+code);}
 function staleOld(){""")
 
+
+# خانة «متابعة جلسات استئناف وتمييز» في الرئيسية (21-12-2026): بجوار «إجراءات وإنجازات الموظفين» أسفل اليسار،
+# فتصبح الرئيسية أربعة أقسام (2×2، وتتراص عمودياً على الجوال). تعرض كل درجة استئناف أو تمييز غير منتهية
+# (بلا حكم) في قضية غير منتهية: الأقرب جلسة أولاً، ثم التي بلا جلسة قادمة. للعرض فقط، لا تغيير في البيانات.
+_AP_JS=r"""let homeAp='all';
+function apFollowData(){const t0=today();const out=[];
+ for(const code in HEAR){const k=caseOfCode(code);if(!k||k.status==='منتهية')continue;
+  for(const d of (HEAR[code]||[])){const i=d&&d.info;if(!i)continue;const lv=String(i.level||''),ty=String(i.type||'');
+   const cass=/تمييز/.test(lv)||/^\s*تمييز/.test(ty);const app=!cass&&(/استئناف/.test(lv)||/^\s*استئناف/.test(ty)||/مستأنف/.test(ty));
+   if(!cass&&!app)continue;if(i.status==='منتهية'||(d.verdict&&d.verdict.date))continue;
+   const ses=(d.sessions||[]).filter(z=>z&&z.date);
+   const up=ses.filter(z=>z.date>=t0).sort((a,b)=>a.date.localeCompare(b.date)||timeKey(a.time).localeCompare(timeKey(b.time)));
+   const past=ses.filter(z=>z.date<t0).sort((a,b)=>b.date.localeCompare(a.date));
+   out.push({k,d,kind:cass?'تمييز':'استئناف',next:up[0]||null,last:past[0]||null});}}
+ out.sort((a,b)=>(a.next?0:1)-(b.next?0:1)||(a.next&&b.next?(a.next.date.localeCompare(b.next.date)||timeKey(a.next.time).localeCompare(timeKey(b.next.time))):String((b.last||{}).date||'').localeCompare(String((a.last||{}).date||''))));
+ return out;}
+function apFollowCard(seg){const L=apFollowData();const t0=today();
+ const n={all:L.length,app:L.filter(x=>x.kind==='استئناف').length,cass:L.filter(x=>x.kind==='تمييز').length,none:L.filter(x=>!x.next).length};
+ const f=L.filter(x=>homeAp==='all'||(homeAp==='app'&&x.kind==='استئناف')||(homeAp==='cass'&&x.kind==='تمييز')||(homeAp==='none'&&!x.next));
+ const rows=f.map(x=>{const i=x.d.info||{};const nx=x.next;
+  return `<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small><span class="tag">${x.kind}</span> ${esc(i.type||'')} — رقم ${i.no?cnoH(i.no):'<span class="muted">بلا رقم</span>'}</small>${x.last&&x.last.decision?`<br><small class="muted">آخر قرار: ${esc(x.last.decision)}</small>`:''}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br>${nx?`<small>${nx.date===t0?'<span class="tag">اليوم</span> ':''}${esc(nx.date)}${nx.time?' '+esc(fmtTime(nx.time)):''}</small>`:`<small style="color:var(--red)">بلا جلسة بعد</small>${x.last?`<br><small>آخر جلسة ${esc(x.last.date)}</small>`:''}`}</div></div>`;}).join('')||'<div class="empty">لا توجد سجلات</div>';
+ return `<div class="card homeApCard"><h2>متابعة جلسات استئناف وتمييز (${n.all})</h2>${seg('ap',homeAp,[['all','الكل'],['app','استئناف ('+n.app+')'],['cass','تمييز ('+n.cass+')'],['none','بلا جلسة قادمة ('+n.none+')']])}<div class="scroll">${rows}</div></div>`;}
+"""
+for _a,_b in [
+ ("let homeDay='today', homeFollow='unrolled', homeTasks='open';\n","let homeDay='today', homeFollow='unrolled', homeTasks='open';\n"+_AP_JS),
+ ("if(k==='tasks')homeTasks=v;","if(k==='tasks')homeTasks=v;if(k==='ap')homeAp=v;"),
+ ('<div class="card homeTasksCard">','<div class="cols homeBottom"><div class="card homeTasksCard">'),
+ ('<div class="scroll">${taskList}</div></div>`;','<div class="scroll">${taskList}</div></div>${apFollowCard(seg)}</div>`;'),
+]:
+    assert appjs.count(_a)==1,(_a,appjs.count(_a))
+    appjs=appjs.replace(_a,_b,1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
