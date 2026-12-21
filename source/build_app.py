@@ -171,11 +171,44 @@ ACT_H.poaview=async t=>{const cid=t.dataset.id,i=Number(t.dataset.i);const c=cli
   try{const blob=await storageGet(p.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||p.fileType||'';
     box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف التوكيل"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف التوكيل">`;logAudit('عرض ملف توكيل','clients',cid,{name:p.fileName||''});}
   catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
-ACT_H.docprint=()=>{const box=document.getElementById('docBox');if(!box||!DOC_URL){flash('الملف لم يُحمّل بعد',true);return;}
+ACT_H.docprint=t=>{const DT=(t&&t.dataset&&t.dataset.t)||'ملف التوكيل';const box=document.getElementById('docBox');if(!box||!DOC_URL){flash('الملف لم يُحمّل بعد',true);return;}
   if(/pdf/.test(box.dataset.type)){const fr=document.getElementById('docFrame');try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){window.open(DOC_URL,'_blank');flash('افتح الملف واطبعه من النافذة الجديدة');}}
-  else savePrint('ملف التوكيل',`<div style="text-align:center"><img src="${DOC_URL}" style="max-width:100%;max-height:255mm"></div>`,{bare:true,noFtr:true,orient:'portrait',margin:'8mm'});
-  try{logAudit('طباعة ملف توكيل','meta','print',{name:'ملف التوكيل'});}catch(e){}};
+  else savePrint(DT,`<div style="text-align:center"><img src="${DOC_URL}" style="max-width:100%;max-height:255mm"></div>`,{bare:true,noFtr:true,orient:'portrait',margin:'8mm'});
+  try{logAudit(DT==='ملف التوكيل'?'طباعة ملف توكيل':'طباعة '+DT,'meta','print',{name:DT});}catch(e){}};
 ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
+
+// ===== هوية المحاماة: «الهوية» و«اعتماد التوقيع» لكل محامٍ — للمالك والمدير فقط =====
+// الملفات في الحاوية الخاصة نفسها (docs) داخل مجلد lawyer-docs/ الذي لا يقرؤه أو يرفع إليه إلا المالك والمدير (صلاحيات Supabase)
+// بيانات الملفات في سجل واحد بجدول staff_private (للمالك والمدير فقط)
+const LD_KINDS=[['idcard','الهوية'],['sign','اعتماد التوقيع']],LD_DOC='lawdocs';
+const ldLab=k=>(LD_KINDS.find(x=>x[0]===k)||[k,k])[1];
+function ldAll(){return (((live.staffPrivate||{})[LD_DOC])||{}).items||{};}
+function ldPeople(){return data.staff.slice().sort((a,b)=>String(a.code||'').localeCompare(String(b.code||''),'en',{numeric:true}));}
+function showLawDocs(){if(!isAdmin){flash('هذه الخانة للمالك والمدير فقط',true);return;}
+  const all=ldAll();const ro=!db;
+  const cards=ldPeople().map(s=>{const it=all[s.id]||{};const nm=staffFull(s)||s.name||'';
+    const rows=LD_KINDS.map(([k,lab])=>{const d=it[k];const a=`data-id="${esc(s.id)}" data-k="${k}"`;
+      const info=d?`<span class="muted">${esc(d.fileName||'ملف')}${d.at?' — '+esc(String(d.at).slice(0,10)):''}</span>`:'<span class="muted">لم يُرفع بعد</span>';
+      const btns=d?`<button class="sec" data-act="ldview" ${a}>📄 عرض</button> ${ro?'':`<button class="sec" data-act="ldattach" ${a}>🔄 استبدال</button> <button class="del" data-act="lddel" ${a}>حذف</button>`}`:(ro?'':`<button class="sec" data-act="ldattach" ${a}>📎 إرفاق</button>`);
+      return `<div class="ldrow"><b class="ldk">${lab}</b><div class="ldi">${info}</div><div class="ldb">${btns}</div></div>`;}).join('');
+    return `<div class="card ldcard"><h3>${esc(nm)}</h3>${rows}</div>`;}).join('');
+  $('#panel').innerHTML=`<div class="toolbar"><h2>🪪 هوية المحاماة</h2><button class="sec" data-act="close">إغلاق</button></div><div class="muted" style="margin-bottom:12px">الهوية واعتماد التوقيع لكل محامٍ (PDF أو صورة). تظهر للمالك والمدير فقط.</div>${cards||'<div class="empty">لا يوجد أفراد في قائمة الموظفين</div>'}`;$('#overlay').classList.add('show');}
+ACT_H.lawdocs=showLawDocs;
+async function ldSave(sid,k,val){return withLock('lawdocs',async()=>{const cur=await getFresh('staffPrivate',LD_DOC,(live.staffPrivate||{})[LD_DOC]||{});cur.id=LD_DOC;cur.items=cur.items||{};
+  const one=Object.assign({},cur.items[sid]||{});const old=one[k]||null;if(val)one[k]=val;else delete one[k];cur.items[sid]=one;
+  const ok=await write('staffPrivate',LD_DOC,cur);return {ok,old};});}
+ACT_H.ldattach=t=>{if(!isAdmin){flash('هذه الخانة للمالك والمدير فقط',true);return;}const sid=t.dataset.id,k=t.dataset.k;const s=data.staff.find(x=>x.id===sid);
+  const inp=document.createElement('input');inp.type='file';inp.accept=POA_FTYPES.join(',');inp.onchange=async()=>{const file=inp.files&&inp.files[0];if(!file)return;
+    flash('جارٍ رفع الملف...');try{const r=await uploadDoc(file,'lawyer-docs/'+sid);const res=await ldSave(sid,k,{file:r.path,fileName:r.name,fileType:r.type,at:kwNow(),by:myId||''});
+      if(res.ok){if(res.old&&res.old.file&&res.old.file!==r.path)storageDel(res.old.file);flash('تم رفع '+ldLab(k));logAudit('رفع '+ldLab(k),'staff',sid,{name:(s&&s.name)||''});setTimeout(showLawDocs,400);}
+      else{storageDel(r.path);}}catch(err){flash('تعذر رفع الملف: '+err.message,true);}};inp.click();};
+ACT_H.ldview=async t=>{if(!isAdmin)return;const sid=t.dataset.id,k=t.dataset.k;const d=(ldAll()[sid]||{})[k];if(!d||!d.file)return;const s=data.staff.find(x=>x.id===sid)||{};const lab=ldLab(k);const nm=staffFull(s)||s.name||'';
+  $('#panel').innerHTML=`<div class="toolbar"><h2>${esc(lab)} — ${esc(nm)}</h2><div><button class="primary" data-act="docprint" data-t="${esc(lab+' — '+nm)}">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(d.fileName||lab)}">⬇ تنزيل</button> <button class="sec" data-act="lawdocs">رجوع لهوية المحاماة</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
+  try{const blob=await storageGet(d.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||d.fileType||'';
+    box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="${esc(lab)}"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="${esc(lab)}">`;logAudit('عرض '+lab,'staff',sid,{name:nm});}
+  catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
+ACT_H.lddel=async t=>{if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const sid=t.dataset.id,k=t.dataset.k;
+  const res=await ldSave(sid,k,null);if(res.ok){if(res.old&&res.old.file)storageDel(res.old.file);flash('تم حذف '+ldLab(k));logAudit('حذف '+ldLab(k),'staff',sid,{});setTimeout(showLawDocs,400);}};
 ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
 '''
 MC_JS=r"""
@@ -687,7 +720,7 @@ assert 'bulkSet' in supa
 
 # قائمة الحساب في الأعلى
 body=body.replace('<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة الصفحة</button>',
-  '<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><button class="sec anbtn" data-act="analytics" title="تحليل المكتب">📊 تحليل المكتب</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:max-content;min-width:210px;max-width:calc(100vw - 16px)"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="pushtoggle" id="pushBtn">🔔 تفعيل الإشعارات</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button><div class="muted" id="appVer" style="font-size:11px;padding:6px 10px" dir="ltr"></div></div></div>')
+  '<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><button class="sec anbtn" data-act="analytics" title="تحليل المكتب">📊 تحليل المكتب</button><button class="sec anbtn ldbtn" data-act="lawdocs" title="هوية المحاماة" style="display:none">🪪 هوية المحاماة</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:max-content;min-width:210px;max-width:calc(100vw - 16px)"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="pushtoggle" id="pushBtn">🔔 تفعيل الإشعارات</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button><div class="muted" id="appVer" style="font-size:11px;padding:6px 10px" dir="ltr"></div></div></div>')
 assert 'acmenu' in body
 body=body.replace('<h1>نظام إدارة المكتب القانوني</h1>','<div class="brandrow"><img src="icons/logo.png?v=2" alt="" class="hlogo"><div class="brand"><h1>مكـتب المحـامية نــادية الرويــعي</h1><div id="hello" class="hello"></div></div></div>',1)
 assert 'id="hello"' in body
@@ -724,6 +757,10 @@ header{padding-top:max(8px,env(safe-area-inset-top))}
 .oppn{display:block;font-weight:400;color:#555;font-size:.92em}
 .item>div:last-child small,.item>div:last-child button{white-space:nowrap}.oppn .muted{font-weight:400}
 .anbtn{background:linear-gradient(135deg,#fff8e6,#f3e2b3)!important;border:1px solid #c9a24a!important;color:#5a4410!important;font-weight:700}
+.ldbtn{background:#fff!important;border:1px solid #c9a24a!important;color:#5a4410!important}
+.ldcard{padding:14px 16px;margin-bottom:12px}.ldcard h3{margin:0 0 8px;font-size:17px}
+.ldrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}.ldrow:first-of-type{border-top:0}
+.ldk{min-width:120px}.ldi{flex:1 1 160px;min-width:0;overflow-wrap:anywhere}.ldb{display:flex;gap:6px;flex-wrap:wrap}
 #panel:has(.docbox) .pbtn{display:none!important}
 .kvbig{font-size:16px;line-height:1.7}
 .docbox{background:#f3f3f3;border:1px solid #ddd;border-radius:10px;min-height:60vh;display:flex;align-items:center;justify-content:center;overflow:auto}.docbox iframe{width:100%;height:75vh;border:0;background:#fff}.docbox img{max-width:100%;height:auto;display:block;margin:auto}
@@ -1450,6 +1487,7 @@ appjs+=r"""
     rep:'<path d="M6 20V11M12 20V5M18 20v-6M3 20h18"/>',
     admin:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
     analytics:'<path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
+    idcard:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8.5" cy="11" r="2.3"/><path d="M5 16.5a3.5 3.5 0 0 1 7 0M14.5 10h4M14.5 13.5h4"/>',
     dot:'<circle cx="12" cy="12" r="3"/>'};
   const svg=k=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+IC[k]+'</svg>';
   const MAIN=['home','hear','tasks','cases'];
@@ -1461,7 +1499,8 @@ appjs+=r"""
   const sh=document.createElement('div');sh.id='bsheet';
   sh.innerHTML='<div class="bsback" data-act="bmoreclose"></div><nav class="bspanel" aria-label="المزيد"><div class="bsgrab"></div>'
     +OTHER.map(t=>'<button data-tab="'+t+'"><span class="bic">'+svg(IC[t]?t:'dot')+'</span><span class="bl">'+lab(t)+'</span><span class="bchev">‹</span></button>').join('')
-    +'<button data-act="analytics"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button></nav>';
+    +'<button data-act="analytics"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button>'
+    +'<button data-act="lawdocs" class="ldsheet" style="display:none"><span class="bic">'+svg('idcard')+'</span><span class="bl">هوية المحاماة</span><span class="bchev">‹</span></button></nav>';
   document.body.appendChild(sh);document.body.appendChild(bn);
   const close=()=>sh.classList.remove('show');
   ACT_H.bmore=()=>{sh.classList.toggle('show');};
