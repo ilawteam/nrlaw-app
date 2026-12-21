@@ -2194,7 +2194,7 @@ ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 // ===== هوية المحاماة: «الهوية» و«اعتماد التوقيع» و«توكيل» لكل محامٍ — العرض والطباعة للجميع، والتعديل للمالك والمدير =====
 // الملفات في الحاوية الخاصة نفسها (docs) داخل مجلد lawyer-docs/ الذي لا يقرؤه أو يرفع إليه إلا المالك والمدير (صلاحيات Supabase)
 // بيانات الملفات في سجل واحد بجدول staff_private (للمالك والمدير فقط)
-const LD_KINDS=[['idcard','الهوية'],['sign','اعتماد التوقيع'],['poa','توكيل']],LD_DOC='lawdocs';
+const LD_KINDS=[['idcard','الهوية'],['sign','اعتماد التوقيع'],['poa','التوكيلات']],LD_DOC='lawdocs';
 // لغير المحامين (حسب «الصفة» في قائمة الموظفين) تُسمّى الصفوف: البطاقة المدنية، هوية المحاماة، التوكيلات
 const LD_ALT={idcard:'البطاقة المدنية',sign:'هوية المحاماة',poa:'التوكيلات'};
 const ldIsLawyer=s=>{const r=String((s&&s.role)||'').trim();return !r||/محام/.test(r);};
@@ -3029,7 +3029,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='44a70c5b8d';APP_NUM_S='0.0277';try{document.getElementById('appVer').textContent='الإصدار: 0.0277';}catch(e){}
+APP_V='25735459cf';APP_NUM_S='0.0278';try{document.getElementById('appVer').textContent='الإصدار: 0.0278';}catch(e){}
 bootAuth();
 
 // تحديث تقني
