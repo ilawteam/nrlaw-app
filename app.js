@@ -93,7 +93,7 @@ async function rest(path,opt){
   if(!r.ok){const e=new Error((j&&(j.message||j.hint))||('خطأ '+r.status));e.code=r.status===401||r.status===403?'invalid_argument':(r.status===429?'resource_exhausted':(r.status>=500?'unavailable':'invalid_argument'));e.status=r.status;throw e;}
   return {data:j,headers:r.headers};
 }
-async function loadProfile(){const {data}=await rest('profiles?select=id,email,name,role,active&id=eq.'+AUTH.user.id);AUTH.profile=data&&data[0]||null;return AUTH.profile;}
+async function loadProfile(){const {data}=await rest('profiles?select=id,email,name,role,active,self_delete_2h&id=eq.'+AUTH.user.id);AUTH.profile=data&&data[0]||null;return AUTH.profile;}
 
 // ---------- محوّل قاعدة البيانات (نفس واجهة النظام الحالي) ----------
 const SNAP=(id,d)=>({id,exists:!!d,data:()=>d||undefined,metadata:{fromCache:false,hasPendingWrites:false}});
@@ -885,25 +885,62 @@ ACT_H.editdeg=t=>{
 };
 ACT_H.backcase=()=>{const k=curCase();if(k)openCase(k.id,'details');};
 FORM_H.deg=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.n);{const k0=caseOfCode(code);if(k0&&!dupOk(k0.clientId,v.d_court,v.d_no,code,n))return;}if(await saveDeg(code,n,{info:degFromForm(v)})){flash('تم حفظ الدرجة');setTimeout(()=>showHear(code,n),400);askCloseCase(code);}};
+
+
+// ===== حذف ذاتي خلال ساعتين =====
+const SD_MS=2*3600*1000;
+function sdOn(){return !isAdmin&&!ro()&&!!(AUTH.profile&&AUTH.profile.self_delete_2h);}
+function sdLeft(at){const t=Date.parse(at||'');return isNaN(t)?0:t+SD_MS-Date.now();}
+function sdMine(by,at){return sdOn()&&!!myId&&by===myId&&sdLeft(at)>0;}
+function sdBtn(act,attrs,label,at){const exp=Date.parse(at)+SD_MS;const m=Math.max(1,Math.ceil(sdLeft(at)/60000));return `<button class="del sdbtn" data-act="${act}" ${attrs} data-exp="${exp}" title="يختفي بعد ${m} دقيقة">${label}</button>`;}
+function sdSesBtn(code,d,s){if(!sdOn())return '';const a=`data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-ix="${s.ix}"`;
+ if(s.sid&&sdMine(s.cby,s.cat))return sdBtn('sdses',a,'حذف',s.cat);
+ if(String(s.decision||'').trim()&&sdMine(s.decBy,s.decAt))return sdBtn('sddec',a,'حذف القرار',s.decAt);return '';}
+function sdVerdBtn(code,d){const v=d&&d.verdict;if(!v||!sdMine(v.vby,v.vat))return '';return ' '+sdBtn('sdverd',`data-code="${esc(code)}" data-deg="${d.deg}"`,'حذف الحكم',v.vat);}
+const SD_FAIL='لم يُحذف: الحذف متاح لما أضفته أنت خلال ساعتين فقط';
+function sdDeg(code,n){return (HEAR[code]||[]).find(x=>x.deg===n);}
+ACT_H.sdses=async t=>{const code=t.dataset.code,n=Number(t.dataset.deg),sid=t.dataset.sid;const d=sdDeg(code,n);const s0=d&&(d.sessions||[]).find(x=>x.sid===sid);
+ if(!s0||!sdMine(s0.cby,s0.cat)){flash(SD_FAIL,true);showHear(code,n);return;}
+ if(!confirm('حذف الجلسة '+s0.date+(s0.decision?' — '+s0.decision:'')+'؟'))return;let gone=null;
+ const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).slice();const ix=arr.findIndex(x=>x.sid===sid);if(ix<0)return false;gone=arr[ix];arr.splice(ix,1);return {sessions:arr};});
+ if(ok){logAudit('حذف جلسة','degrees',degDocId(code,n),d,{details:'حذف جلسة '+[gone.date,gone.time,gone.type,gone.decision].filter(Boolean).join(' — ')});flash('حُذفت الجلسة');}else flash(SD_FAIL,true);
+ setTimeout(()=>showHear(code,n),400);};
+ACT_H.sddec=async t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=sdDeg(code,n);const arr0=(d&&d.sessions)||[];const s0=arr0[findSesIx(arr0,t.dataset.sid,t.dataset.ix)];
+ if(!s0||!sdMine(s0.decBy,s0.decAt)){flash(SD_FAIL,true);showHear(code,n);return;}
+ if(!confirm('حذف القرار «'+s0.decision+'» من جلسة '+s0.date+'؟'))return;let old='';
+ const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const i=t.dataset.sid?arr.findIndex(x=>x.sid===t.dataset.sid):arr.findIndex(x=>x.date===s0.date&&String(x.time||'')===String(s0.time||'')&&x.decision===s0.decision);if(i<0||!arr[i])return false;old=arr[i].decision;arr[i].decision='';delete arr[i].decBy;delete arr[i].decAt;return {sessions:arr};});
+ if(ok){logAudit('حذف قرار','degrees',degDocId(code,n),d,{details:'حذف قرار جلسة '+s0.date+': '+old});flash('حُذف القرار');}else flash(SD_FAIL,true);
+ setTimeout(()=>showHear(code,n),400);};
+ACT_H.sdverd=async t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=sdDeg(code,n);const v=d&&d.verdict;
+ if(!v||!sdMine(v.vby,v.vat)){flash(SD_FAIL,true);showHear(code,n);return;}
+ if(!confirm('حذف الحكم ('+(v.date||'')+' — '+(v.result||'')+')؟'))return;
+ const ok=await saveDeg(code,n,cur=>{const info=Object.assign({},cur.info||{});const p=(cur.verdict||{}).vprev;if(p&&typeof p==='object'){info.status=p.status||'';info.end=p.end||'';}return {verdict:null,info};});
+ if(!ok){flash(SD_FAIL,true);setTimeout(()=>showHear(code,n),400);return;}
+ logAudit('حذف حكم','degrees',degDocId(code,n),d,{details:'حذف حكم '+[v.date,v.result,v.text].filter(Boolean).join(' — ')});flash('حُذف الحكم');
+ const k=caseOfCode(code);if(k&&k.status==='منتهية'&&k.end===v.date&&confirm('أُغلقت القضية '+code+' بعد هذا الحكم. هل تعيدها «متداولة»؟')){if(await saveCase(k,cur=>{cur.status='متداولة';cur.end='';return cur;}))flash('أُعيدت القضية متداولة');}
+ setTimeout(()=>showHear(code,n),400);};
+function sdVStamp(d,nv){const ov=d&&d.verdict;if(!ov)return Object.assign(nv,{vby:myId||'',vat:kwNow(),vprev:{status:(d&&d.info||{}).status||'',end:(d&&d.info||{}).end||''}});if(ov.vby===myId&&ov.vat)return Object.assign(nv,{vby:ov.vby,vat:ov.vat},ov.vprev?{vprev:ov.vprev}:{});return nv;}
+setInterval(()=>{const now=Date.now();document.querySelectorAll('.sdbtn').forEach(b=>{if(Number(b.dataset.exp)<=now)b.remove();});},30000);
+
 ACT_H.hear=t=>showHear(t.dataset.code,t.dataset.deg?Number(t.dataset.deg):null);
 function showHear(code,onlyDeg){
   const k=caseOfCode(code); if(k) openCaseId=k.id;
   const degs=degsNewest(HEAR[code]).filter(d=>onlyDeg==null||d.deg===onlyDeg);
   const body=degs.map(d=>{const i=d.info||{};
-    const ses=(d.sessions||[]).map((s,ix)=>Object.assign({ix},s)).sort((a,b)=>sesKey(b).localeCompare(sesKey(a))).map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(fmtTime(s.time))}</td><td>${esc(whoLabel(s))}</td><td>${esc(s.type)}</td><td>${esc(s.decision)}</td><td>${esc(s.notes||'')}</td><td>${noteBtn(code,d,(d.sessions||[])[s.ix]||s)} ${waBtn(code,s,d)} ${ro()||s.date>today()||(d.info||{}).status==='منتهية'?'':`<button class="sec" data-act="roll" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(fmtTime(s.time))}">ترحيل</button>`} ${sesEditBtn(code,d,s)} ${ro()||!isAdmin?'':`<button class="del" data-act="sesdel" data-code="${esc(code)}" data-deg="${d.deg}" data-ix="${s.ix}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}">حذف</button>`}</td></tr>`).join('')||empty(7);
+    const ses=(d.sessions||[]).map((s,ix)=>Object.assign({ix},s)).sort((a,b)=>sesKey(b).localeCompare(sesKey(a))).map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(fmtTime(s.time))}</td><td>${esc(whoLabel(s))}</td><td>${esc(s.type)}</td><td>${esc(s.decision)}</td><td>${esc(s.notes||'')}</td><td>${noteBtn(code,d,(d.sessions||[])[s.ix]||s)} ${waBtn(code,s,d)} ${ro()||s.date>today()||(d.info||{}).status==='منتهية'?'':`<button class="sec" data-act="roll" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(fmtTime(s.time))}">ترحيل</button>`} ${sesEditBtn(code,d,s)} ${ro()||!isAdmin?sdSesBtn(code,d,s):`<button class="del" data-act="sesdel" data-code="${esc(code)}" data-deg="${d.deg}" data-ix="${s.ix}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}">حذف</button>`}</td></tr>`).join('')||empty(7);
     return `<div class="deg"><div class="toolbar"><h3 style="margin:0">${esc(i.level||('درجة '+d.deg))}</h3>${ro()?'':`<div><button class="sec" data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button> <span class="reqwrap"><button class="sec" data-act="reqmenu" data-code="${esc(code)}" data-deg="${d.deg}">طلب جديد ▾</button></span> <button class="sec" data-act="verdict" data-code="${esc(code)}" data-deg="${d.deg}">${d.verdict?'تعديل الحكم':'تسجيل الحكم'}</button></div>`}</div>
     <div class="kv"><div><span>المحكمة: </span>${esc(i.court||'')}</div><div><span>صفة الموكل: </span>${esc(degRoles(k,d).c)}</div><div><span>صفة الخصم: </span>${esc(degRoles(k,d).o)}</div><div><span>نوع القضية: </span>${esc(i.type||'')}</div><div><span>رقم القضية: </span>${cnoH(i.no)}</div><div><span>الرقم الآلي: </span>${autoLink(i.auto)}</div><div><span>الدور / القاعة: </span>${esc(i.hall||'')}</div><div><span>الحالة: </span>${esc(i.status||'')}</div><div><span>تاريخ الدرجة: </span>${esc(i.date||'')}</div><div><span>الانتهاء: </span>${esc(i.end||'')}</div></div>
-    ${d.verdict?`<div class="verdict"><b>الحكم (${esc(d.verdict.date)}) — ${esc(d.verdict.result)}:</b> ${esc(d.verdict.text)}</div>`:''}
+    ${d.verdict?`<div class="verdict"><b>الحكم (${esc(d.verdict.date)}) — ${esc(d.verdict.result)}:</b> ${esc(d.verdict.text)}${sdVerdBtn(code,d)}</div>`:''}
     <div class="tablewrap"><table><thead><tr><th>تاريخ الجلسة</th><th>الوقت</th><th>الحضور</th><th>نوع الجلسة</th><th>القرار</th><th>ملاحظات</th><th></th></tr></thead><tbody>${ses}</tbody></table></div>
     ${ro()?'':`<form class="grid" data-form="ses" data-code="${esc(code)}" data-deg="${d.deg}" style="margin-top:10px"><label>تاريخ الجلسة *<input name="date" type="date" required></label><label>الوقت${timeSel('09:00 AM')}</label><label>الحضور من قبل *<select name="who" required><option value="">اختر</option>${data.staff.map(s=>`<option>${esc(staffFull(s))}</option>`).join('')}</select></label><label>نوع الجلسة<select name="type">${optList(SES_TYPES)}</select></label><label>القرار<input name="decision"></label><label>ملاحظات<input name="notes"></label><button class="primary" type="submit">إضافة جلسة</button></form>`}</div>`;}).join('')||'<div class="empty">لا توجد درجات تقاضٍ مسجلة لهذه القضية.</div>';
   $('#panel').innerHTML=`<div class="toolbar"><h2>الجلسات — القضية ${esc(code)}${k?' — '+esc(caseClientName(k))+crTxt(k,degs[0]):''}</h2><div>${k?`<button class="sec" data-act="opencase" data-id="${esc(k.id)}">فتح القضية</button> `:''}${isAdmin&&!ro()?`<button class="sec" data-act="undolast" data-code="${esc(code)}">↶ تراجع عن آخر تعديل</button> `:''}<button class="sec" data-act="close">إغلاق</button></div></div>${k?`<div class="muted" style="margin-bottom:10px">${esc(k.subject)} — الخصم: ${esc(k.opponent)}${(R0=>R0.o?' ('+esc(R0.o)+')':'')(degRoles(k,degs[0]))}</div>`:''}${k&&k.follow?`<div style="margin-bottom:10px">🔔 <b>متابعة:</b> ${esc(k.follow)}</div>`:''}${body}`;
   $('#overlay').classList.add('show');
 }
-FORM_H.ses=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const nw={cby:myId||'',sid:uid(),date:v.date,time:fmtTime(v.time),who:v.who,whoId:staffIdByName(v.who),type:v.type,decision:v.decision,notes:v.notes};let clash=false;const ok=await saveDeg(code,n,cur=>{if(sesClash(cur.sessions||[],-1,v.date,v.type)){clash=true;return false;}return {sessions:(cur.sessions||[]).concat([nw])};});if(clash){flash('توجد جلسة بنفس التاريخ والنوع في هذه الدرجة، لم تُضف الجلسة',true);return;}if(ok){flash('تمت إضافة الجلسة');setTimeout(()=>showHear(code,n),400);}};
+FORM_H.ses=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const nw={cby:myId||'',cat:kwNow(),sid:uid(),date:v.date,time:fmtTime(v.time),who:v.who,whoId:staffIdByName(v.who),type:v.type,decision:v.decision,notes:v.notes};let clash=false;const ok=await saveDeg(code,n,cur=>{if(sesClash(cur.sessions||[],-1,v.date,v.type)){clash=true;return false;}return {sessions:(cur.sessions||[]).concat([nw])};});if(clash){flash('توجد جلسة بنفس التاريخ والنوع في هذه الدرجة، لم تُضف الجلسة',true);return;}if(ok){flash('تمت إضافة الجلسة');setTimeout(()=>showHear(code,n),400);}};
 ACT_H.sesdel=async t=>{if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n);const target=t.dataset.sid?null:(d.sessions||[])[Number(t.dataset.ix)];if(await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).slice();const ix=t.dataset.sid?arr.findIndex(s=>s.sid===t.dataset.sid):arr.findIndex(s=>sameItem(s,target));if(ix<0)return false;arr.splice(ix,1);return {sessions:arr};}))setTimeout(()=>showHear(code,n),400);};
 ACT_H.verdict=t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n)||{};const vv=d.verdict||{};
   $('#panel').innerHTML=`<div class="toolbar"><h2>الحكم — ${esc(code)} — ${esc((d.info||{}).level||'')}</h2><button class="sec" data-act="hear" data-code="${esc(code)}" data-deg="${n}">رجوع</button></div><form class="grid" data-form="verdict" data-code="${esc(code)}" data-deg="${n}"><label>تاريخ الحكم *<input name="date" type="date" required value="${esc(vv.date||today())}"></label><label>النتيجة<select name="result">${optList(['لصالحنا','ضدنا','لصالحنا جزئياً','شطب','وقف','أخرى'],vv.result)}</select></label><label class="wide">منطوق الحكم<textarea name="text" rows="4">${esc(vv.text||'')}</textarea></label><label>إنهاء الدرجة<select name="close"><option value="1">نعم، اجعل حالة الدرجة «منتهية»</option><option value="">لا</option></select></label><button class="primary" type="submit">حفظ الحكم</button></form>`;};
-FORM_H.verdict=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n)||{info:{}};if(!verdictOk(d,v))return;const info=Object.assign({},d.info||{});if(v.close){info.status='منتهية';info.end=info.end||v.date;}if(await saveDeg(code,n,{verdict:{date:v.date,result:v.result,text:v.text},info})){flash('تم حفظ الحكم');setTimeout(()=>showHear(code,n),400);if(info.status==='منتهية')askCloseCase(code);}};
+FORM_H.verdict=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n)||{info:{}};if(!verdictOk(d,v))return;const info=Object.assign({},d.info||{});if(v.close){info.status='منتهية';info.end=info.end||v.date;}if(await saveDeg(code,n,{verdict:sdVStamp(d,{date:v.date,result:v.result,text:v.text}),info})){flash('تم حفظ الحكم');setTimeout(()=>showHear(code,n),400);if(info.status==='منتهية')askCloseCase(code);}};
 
 function hearView(){
   if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ تحميل الجلسات...</div></div>`;
@@ -2342,7 +2379,7 @@ async function doRoll(code,n,sid,dt,tm,v){
  if(v.date<=dt){flash('تاريخ الجلسة القادمة يجب أن يكون بعد الجلسة الماضية',true);return false;}
  {const d0=(HEAR[code]||[]).find(x=>x.deg===n);if(d0&&sesClash(d0.sessions||[],-1,v.date,v.type)){flash('توجد جلسة بنفس التاريخ والنوع في هذه الدرجة، لم يُضف شيء',true);return false;}}
  let clash=false;
- const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(x=>(sid&&x.sid===sid)||(!sid&&x.date===dt&&String(x.time||'')===tm));if(ix>=0){arr[ix].decision=v.decision;arr[ix].decBy=myId||'';}if(sesClash(arr,-1,v.date,v.type)){clash=true;return false;}arr.push({cby:myId||'',sid:uid(),date:v.date,time:fmtTime(v.time),who:v.who,whoId:staffIdByName(v.who),type:v.type,decision:'',notes:''});return {sessions:arr};});
+ const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const ix=arr.findIndex(x=>(sid&&x.sid===sid)||(!sid&&x.date===dt&&String(x.time||'')===tm));if(ix>=0){const _od=String(arr[ix].decision||'').trim();arr[ix].decision=v.decision;arr[ix].decBy=myId||'';if(!_od)arr[ix].decAt=kwNow();else delete arr[ix].decAt;}if(sesClash(arr,-1,v.date,v.type)){clash=true;return false;}arr.push({cby:myId||'',cat:kwNow(),sid:uid(),date:v.date,time:fmtTime(v.time),who:v.who,whoId:staffIdByName(v.who),type:v.type,decision:'',notes:''});return {sessions:arr};});
  if(clash){flash('توجد جلسة بنفس التاريخ والنوع في هذه الدرجة، لم يُضف شيء',true);return false;}
  return ok;
 }
@@ -3023,7 +3060,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='0b5cf2c9e0';APP_NUM_S='0.0290';try{document.getElementById('appVer').textContent='الإصدار: 0.0290';}catch(e){}
+APP_V='e919d629a6';APP_NUM_S='0.0291';try{document.getElementById('appVer').textContent='الإصدار: 0.0291';}catch(e){}
 bootAuth();
 
 // تحديث تقني

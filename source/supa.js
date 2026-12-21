@@ -92,7 +92,7 @@ async function rest(path,opt){
   if(!r.ok){const e=new Error((j&&(j.message||j.hint))||('خطأ '+r.status));e.code=r.status===401||r.status===403?'invalid_argument':(r.status===429?'resource_exhausted':(r.status>=500?'unavailable':'invalid_argument'));e.status=r.status;throw e;}
   return {data:j,headers:r.headers};
 }
-async function loadProfile(){const {data}=await rest('profiles?select=id,email,name,role,active&id=eq.'+AUTH.user.id);AUTH.profile=data&&data[0]||null;return AUTH.profile;}
+async function loadProfile(){const {data}=await rest('profiles?select=id,email,name,role,active,self_delete_2h&id=eq.'+AUTH.user.id);AUTH.profile=data&&data[0]||null;return AUTH.profile;}
 
 // ---------- محوّل قاعدة البيانات (نفس واجهة النظام الحالي) ----------
 const SNAP=(id,d)=>({id,exists:!!d,data:()=>d||undefined,metadata:{fromCache:false,hasPendingWrites:false}});
