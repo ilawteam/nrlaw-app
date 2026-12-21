@@ -177,10 +177,10 @@ ACT_H.docprint=t=>{const DT=(t&&t.dataset&&t.dataset.t)||'ملف التوكيل'
   try{logAudit(DT==='ملف التوكيل'?'طباعة ملف توكيل':'طباعة '+DT,'meta','print',{name:DT});}catch(e){}};
 ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 
-// ===== هوية المحاماة: «الهوية» و«اعتماد التوقيع» لكل محامٍ — للمالك والمدير فقط =====
+// ===== هوية المحاماة: «الهوية» و«اعتماد التوقيع» و«توكيل» لكل محامٍ — للمالك والمدير فقط =====
 // الملفات في الحاوية الخاصة نفسها (docs) داخل مجلد lawyer-docs/ الذي لا يقرؤه أو يرفع إليه إلا المالك والمدير (صلاحيات Supabase)
 // بيانات الملفات في سجل واحد بجدول staff_private (للمالك والمدير فقط)
-const LD_KINDS=[['idcard','الهوية'],['sign','اعتماد التوقيع']],LD_DOC='lawdocs';
+const LD_KINDS=[['idcard','الهوية'],['sign','اعتماد التوقيع'],['poa','توكيل']],LD_DOC='lawdocs';
 const ldLab=k=>(LD_KINDS.find(x=>x[0]===k)||[k,k])[1];
 function ldAll(){return (((live.staffPrivate||{})[LD_DOC])||{}).items||{};}
 function ldPeople(){return data.staff.slice().sort((a,b)=>String(a.code||'').localeCompare(String(b.code||''),'en',{numeric:true}));}
@@ -192,7 +192,7 @@ function showLawDocs(){if(!isAdmin){flash('هذه الخانة للمالك وا
       const btns=d?`<button class="sec" data-act="ldview" ${a}>📄 عرض</button> ${ro?'':`<button class="sec" data-act="ldattach" ${a}>🔄 استبدال</button> <button class="del" data-act="lddel" ${a}>حذف</button>`}`:(ro?'':`<button class="sec" data-act="ldattach" ${a}>📎 إرفاق</button>`);
       return `<div class="ldrow"><b class="ldk">${lab}</b><div class="ldi">${info}</div><div class="ldb">${btns}</div></div>`;}).join('');
     return `<div class="card ldcard"><h3>${esc(nm)}</h3>${rows}</div>`;}).join('');
-  $('#panel').innerHTML=`<div class="toolbar"><h2>🪪 هوية المحاماة</h2><button class="sec" data-act="close">إغلاق</button></div><div class="muted" style="margin-bottom:12px">الهوية واعتماد التوقيع لكل محامٍ (PDF أو صورة). تظهر للمالك والمدير فقط.</div>${cards||'<div class="empty">لا يوجد أفراد في قائمة الموظفين</div>'}`;$('#overlay').classList.add('show');}
+  $('#panel').innerHTML=`<div class="toolbar"><h2>🪪 هوية المحاماة</h2><button class="sec" data-act="close">إغلاق</button></div><div class="muted" style="margin-bottom:12px">الهوية واعتماد التوقيع والتوكيل لكل محامٍ (PDF أو صورة). تظهر للمالك والمدير فقط.</div>${cards||'<div class="empty">لا يوجد أفراد في قائمة الموظفين</div>'}`;$('#overlay').classList.add('show');}
 ACT_H.lawdocs=showLawDocs;
 async function ldSave(sid,k,val){return withLock('lawdocs',async()=>{const cur=await getFresh('staffPrivate',LD_DOC,(live.staffPrivate||{})[LD_DOC]||{});cur.id=LD_DOC;cur.items=cur.items||{};
   const one=Object.assign({},cur.items[sid]||{});const old=one[k]||null;if(val)one[k]=val;else delete one[k];cur.items[sid]=one;
