@@ -371,7 +371,7 @@ function rebuild(){
 
 function loadBase(raw){
   const cl=[],ks=[];
-  (raw.clients||[]).forEach(r=>{const code=String(r.lmsCode||'');if(!code)return;cl.push({id:'lms-'+code,name:String(r.name||''),ctype:r.ctype||'فرد',civilId:'',phone:String(r.phone||''),email:'',address:'',notes:String(r.notes||''),lmsCode:code});});
+  (raw.clients||[]).forEach(r=>{const code=String(r.lmsCode||'');if(!code)return;cl.push({id:'lms-'+code,name:String(r.name||''),ctype:r.ctype||'فرد',civilId:'',phone:String(r.phone||''),email:'',address:'',notes:String(r.notes||''),code});});
   (raw.cases||[]).forEach(r=>{const code=String(r.code||'');if(!code)return;ks.push({id:'lmsk-'+code,clientId:'lms-'+String(r.clientCode||''),code,fileNo:String(r.fileNo||''),opponent:String(r.opponent||''),role:String(r.role||''),subject:String(r.subject||''),status:String(r.status||''),start:String(r.start||''),end:String(r.end||'')});});
   base={clients:cl,cases:ks};
 }
@@ -550,7 +550,7 @@ async function seed(){
   const {c,k}=seedPending();
   const jobs=[...c.map(x=>['clients',x]),...k.map(x=>['cases',x])];
   seeding={done:0,total:jobs.length,note:''}; renderQueued='force'; render();
-  const meta={by:myId||'',at:kwNow(),src:'LMS'};
+  const meta={by:myId||'',at:kwNow(),src:'import'};
   for(const [col,x] of jobs){
     let tries=0;
     while(true){
@@ -582,7 +582,7 @@ const GOVS=['العاصمة','حولي','الفروانية','الأحمدي','�
 const POA_TYPES=['عام','خاص','عام قضايا','خاص بقضية'];
 let clientFilter={code:'',cat:'',name:'',phone:'',email:''};
 const isCo=c=>c.ctype==='شركة'||c.ctype==='جهة حكومية';
-const clientCode=c=>c.lmsCode||c.code||'';
+const clientCode=c=>c.code||'';
 function clientMatch(c){
   const f=clientFilter,low=x=>srchNorm(x);
   return (!f.code||low(clientCode(c)).includes(low(f.code)))&&(!f.cat||(f.cat==='شركة'?isCo(c):!isCo(c)))&&(!f.name||low(c.name+' '+(c.enName||'')).includes(low(f.name)))&&(!f.phone||low(c.phone).includes(low(f.phone)))&&(!f.email||low(c.email).includes(low(f.email)));
@@ -1426,9 +1426,9 @@ function adminView(){
     const days=m.at?Math.floor((Date.parse(today())-Date.parse(kwDateOf(m.at)))/86400000):null;
     body=`<div class="kv"><div><span>آخر نسخة احتياطية: </span><b>${m.at?esc(fmtAt(m.at)):'لم تُؤخذ بعد'}</b></div><div><span>بواسطة: </span>${esc(byName(m.by)||'—')}</div><div><span>منذ: </span>${days==null?'—':days+' يوم'}</div></div>
     <p>تنزّل النسخة الاحتياطية كل بيانات النظام المشتركة (الموكلين، القضايا، الدرجات والجلسات المضافة، الأفراد، الإجراءات، المحاسبة) ومعها سجل الحركات كاملاً وإقرارات السرية، في ملف JSON واحد. السجل والإقرارات للأرشفة فقط ولا يغيّرهما الاسترجاع. احفظه في مجلد آمن خارج الجهاز (مثل OneDrive) مرة كل ثلاثة أيام على الأقل (يظهر تنبيه في أعلى النظام إذا مرّت 3 أيام دون نسخة).</p>
-    <button class="primary" data-act="backup">تنزيل نسخة احتياطية الآن</button>${restoreBlock()}<hr style="margin:16px 0"><h3>تاريخ التوقف عن النظام القديم</h3><form class="grid2" data-form="settings" style="max-width:520px"><label>من هذا التاريخ يصبح هذا النظام هو المرجع الوحيد<input type="date" name="lmsCutoff" value="${esc(lmsCutoff())}"></label><button class="primary" type="submit">حفظ</button></form>
+    <button class="primary" data-act="backup">تنزيل نسخة احتياطية الآن</button>${restoreBlock()}<hr style="margin:16px 0"><h3>تاريخ التوقف عن النظام القديم</h3><form class="grid2" data-form="settings" style="max-width:520px"><label>من هذا التاريخ يصبح هذا النظام هو المرجع الوحيد<input type="date" name="cutoffDate" value="${esc(cutoffDate())}"></label><button class="primary" type="submit">حفظ</button></form>
 <hr style="margin:16px 0"><h3>مواعيد الطعن (بالأيام، يبدأ العدّ من اليوم التالي لتاريخ الحكم)</h3><p class="muted">تُستخدم لحساب «آخر موعد للطعن» في الصفحة الرئيسية. يبدأ العدّ من اليوم التالي لصدور الحكم، فاليوم التالي هو اليوم الأول (مثال: حكم صادر في 1 ديسمبر والمدة 30 يوماً ← آخر يوم للطعن 31 ديسمبر). القيم الافتراضية: الاستئناف المدني والتجاري والأسرة 30 يوماً (م 141 مرافعات)، والمستعجل 15 يوماً، والتمييز 30 يوماً (م 153 مرافعات)، والاستئناف الجزائي 20 يوماً. راجعها وعدّلها حسب ما تعتمده في المكتب. الحساب تقريبي: لا يراعي بدء الميعاد من الإعلان في الأحكام الغيابية ولا امتداده بسبب العطلات.</p>
-<form class="grid" data-form="settings" style="max-width:720px"><input type="hidden" name="lmsCutoff" value="${esc(lmsCutoff())}">${(()=>{const S=dlSettings();return `<label>استئناف مدني/تجاري/أسرة<input type="number" name="dl_civil" value="${S.civil}"></label><label>استئناف مستعجل<input type="number" name="dl_urgent" value="${S.urgent}"></label><label>استئناف جزائي<input type="number" name="dl_crim" value="${S.crim}"></label><label>تمييز مدني/تجاري/أسرة<input type="number" name="dl_cass" value="${S.cass}"></label><label>تمييز جزائي<input type="number" name="dl_casscrim" value="${S.cassCrim}"></label>`;})()}<button class="primary" type="submit">حفظ المواعيد</button></form>${isOwner?`<hr style="margin:16px 0"><h3>تنظيف سجل الحركات</h3><p class="muted">يحذف حركات السجل الأقدم من 6 أشهر (500 في كل ضغطة) حتى لا تمتلئ القاعدة. خذ نسخة احتياطية قبلها.</p><button class="sec" data-act="pruneaudit">حذف الحركات الأقدم من 6 أشهر</button>`:''}`;
+<form class="grid" data-form="settings" style="max-width:720px"><input type="hidden" name="cutoffDate" value="${esc(cutoffDate())}">${(()=>{const S=dlSettings();return `<label>استئناف مدني/تجاري/أسرة<input type="number" name="dl_civil" value="${S.civil}"></label><label>استئناف مستعجل<input type="number" name="dl_urgent" value="${S.urgent}"></label><label>استئناف جزائي<input type="number" name="dl_crim" value="${S.crim}"></label><label>تمييز مدني/تجاري/أسرة<input type="number" name="dl_cass" value="${S.cass}"></label><label>تمييز جزائي<input type="number" name="dl_casscrim" value="${S.cassCrim}"></label>`;})()}<button class="primary" type="submit">حفظ المواعيد</button></form>${isOwner?`<hr style="margin:16px 0"><h3>تنظيف سجل الحركات</h3><p class="muted">يحذف حركات السجل الأقدم من 6 أشهر (500 في كل ضغطة) حتى لا تمتلئ القاعدة. خذ نسخة احتياطية قبلها.</p><button class="sec" data-act="pruneaudit">حذف الحركات الأقدم من 6 أشهر</button>`:''}`;
   }
   return `<div class="card"><div class="toolbar"><h2>السجلات والنسخ الاحتياطي</h2></div><div class="seg">${tabs.map(([v,l])=>`<button class="${adminTab===v?'on':''}" data-act="admintab" data-v="${v}">${l}</button>`).join('')}</div>${body}</div>`;
 }
@@ -1592,7 +1592,7 @@ ACT_H.degseed=async()=>{
   for(const d of jobs){
     let tries=0;
     while(true){
-      try{await db.collection('degrees').doc(degDocId(d.case,d.deg)).set(JSON.parse(JSON.stringify(Object.assign({},d,{src:'LMS',by:myId||'',at:kwNow()}))));break;}
+      try{await db.collection('degrees').doc(degDocId(d.case,d.deg)).set(JSON.parse(JSON.stringify(Object.assign({},d,{src:'import',by:myId||'',at:kwNow()}))));break;}
       catch(e){tries++;if(e&&(e.code==='resource_exhausted'||e.code==='unavailable')&&tries<8){degSeeding.note='انتظار بسبب حد السرعة';renderQueued='force';render();await sleep(2000*tries);continue;}
         flash('توقف النقل بعد '+degSeeding.done+' درجة، اضغط «نقل الآن» للمتابعة',true);degSeeding=null;renderQueued='force';render();return;}
     }
@@ -1632,10 +1632,10 @@ ACT_H.undoclose=async t=>{
 };
 
 // ===== تاريخ التوقف عن النظام القديم =====
-function lmsCutoff(){return ((live.meta||{}).settings||{}).lmsCutoff||'';}
-FORM_H.settings=async(f,v)=>{if(!isAdmin)return;const cur=Object.assign({},(live.meta||{}).settings||{},{lmsCutoff:v.lmsCutoff||'',by:myId||'',at:kwNow()});if(v.dl_civil){cur.deadlines={civil:Number(v.dl_civil)||30,urgent:Number(v.dl_urgent)||15,crim:Number(v.dl_crim)||20,cass:Number(v.dl_cass)||30,cassCrim:Number(v.dl_casscrim)||Number(v.dl_cass)||30};}try{await db.collection('meta').doc('settings').set(cur);flash('تم حفظ الإعداد');}catch(e){flash('تعذر الحفظ',true);}};
+function cutoffDate(){return ((live.meta||{}).settings||{}).cutoffDate||'';}
+FORM_H.settings=async(f,v)=>{if(!isAdmin)return;const cur=Object.assign({},(live.meta||{}).settings||{},{cutoffDate:v.cutoffDate||'',by:myId||'',at:kwNow()});if(v.dl_civil){cur.deadlines={civil:Number(v.dl_civil)||30,urgent:Number(v.dl_urgent)||15,crim:Number(v.dl_crim)||20,cass:Number(v.dl_cass)||30,cassCrim:Number(v.dl_casscrim)||Number(v.dl_cass)||30};}try{await db.collection('meta').doc('settings').set(cur);flash('تم حفظ الإعداد');}catch(e){flash('تعذر الحفظ',true);}};
 function cutoffNote(){
-  const c=lmsCutoff(); if(!c||dbState!=='ok') return '';
+  const c=cutoffDate(); if(!c||dbState!=='ok') return '';
   const t=today();
   if(t<c) return `<div class="note">يعمل المكتب على النظام القديم وعلى هذا النظام معاً حتى <b>${esc(c)}</b>. من ذلك اليوم يصبح هذا النظام هو المرجع الوحيد ويتوقف الإدخال في النظام القديم.</div>`;
   const d=Math.floor((Date.parse(t)-Date.parse(c))/86400000);
@@ -1666,7 +1666,7 @@ ACT_H.restorego=async t=>{
   if(!isOwner||!restoreData)return;
   if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد نهائي: استرجاع';return;}
   const cols=restoreData.collections; const jobs=[];
-  RESTORE_COLS.forEach(c=>(cols[c]||[]).forEach(x=>{if(x&&x.id&&/^[A-Za-z0-9_\-.~:@+]+$/.test(String(x.id)))jobs.push([c,x]);}));
+  RESTORE_COLS.forEach(c=>(cols[c]||[]).forEach(x=>{if(c==='clients'&&x&&x.lmsCode){x=Object.assign({},x,{code:x.code||x.lmsCode});delete x.lmsCode;}if(x&&x.id&&/^[A-Za-z0-9_\-.~:@+]+$/.test(String(x.id)))jobs.push([c,x]);}));
   restoring={done:0,total:jobs.length}; restoreData=null; renderQueued='force'; render();
   let fail=0;
   if(db.bulkSet){const by={};jobs.forEach(([c,x])=>{(by[c]=by[c]||[]).push(x);});for(const c in by){for(let i=0;i<by[c].length;i+=200){const chunk=by[c].slice(i,i+200);try{await db.bulkSet(c,chunk);}catch(e){fail+=chunk.length;}restoring.done+=chunk.length;renderQueued='force';render();}}jobs.length=0;}
@@ -2861,8 +2861,7 @@ document.addEventListener('submit',async e=>{
     if(clientKind==='co'){obj.ctype=(prev.ctype==='جهة حكومية')?'جهة حكومية':'شركة';obj.name=(v.coName||'').trim();}
     else{obj.ctype='فرد';obj.name=[v.fn1,v.fn2,v.fn3,v.fn4,v.fam].map(x=>(x||'').trim()).filter(Boolean).join(' ');}
     if(!obj.name){flash('اكتب اسم الموكل',true);if(btn)btn.disabled=false;return;}
-    if(!prev.lmsCode&&!prev.code) obj.code=await finalNo('client','CLI-',f.dataset.code===nextClientCode()?'':f.dataset.code,Math.max(999,maxNum(data.clients,c=>clientCode(c))));
-    obj.lmsCode=prev.lmsCode||'';
+    if(!prev.code) obj.code=await finalNo('client','CLI-',f.dataset.code===nextClientCode()?'':f.dataset.code,Math.max(999,maxNum(data.clients,c=>clientCode(c))));
     Object.assign(obj,meta);
     const base=CLIENT_BASE[id];
     if(base&&live.clients[id]){ok=await withLock('clients',async()=>{const cur=await getFresh('clients',id,live.clients[id]);const same=(a,b)=>JSON.stringify(a===undefined?null:a)===JSON.stringify(b===undefined?null:b);Object.keys(obj).forEach(k=>{if(!same(obj[k],base[k]))cur[k]=obj[k];});Object.assign(cur,meta,{id});return saveClient(id,cur);});if(ok)CLIENT_BASE[id]=null;}
@@ -3029,7 +3028,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='2a5a33756f';APP_NUM_S='0.0280';try{document.getElementById('appVer').textContent='الإصدار: 0.0280';}catch(e){}
+APP_V='d9104a85d0';APP_NUM_S='0.0281';try{document.getElementById('appVer').textContent='الإصدار: 0.0281';}catch(e){}
 bootAuth();
 
 // تحديث تقني

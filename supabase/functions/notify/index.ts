@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       head = r.head; line = r.line; url = r.url; ref = (await getDoc("cases", docId))?.data?.code || "";
     } else if (a.col === "clients") {
       const c = await getDoc("clients", docId);
-      ref = c?.data?.lmsCode || c?.data?.code || "";
+      ref = c?.data?.code || "";
       head = `الموكل ${name(c?.data) || a.label || ""}${ref ? " (" + ref + ")" : ""}`;
       line = [c?.data?.phone ? "هاتف " + c.data.phone : ""].filter(Boolean).join(" | ");
       url = "./#client=" + encodeURIComponent(docId);

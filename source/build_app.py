@@ -14,7 +14,7 @@ def rep(a,b,cnt=1):
     js=js.replace(a,b,cnt)
 
 # 1) لا ملفات بيانات ثابتة في المستودع العام: كل البيانات من القاعدة بعد الدخول
-i=js.index("fetch('data/lms.json')"); j=js.index("}).catch(()=>{hearLoaded=true;render();});")+len("}).catch(()=>{hearLoaded=true;render();});")
+i=js.index("fetch('data/base.json')"); j=js.index("}).catch(()=>{hearLoaded=true;render();});")+len("}).catch(()=>{hearLoaded=true;render();});")
 js=js[:i]+"hearLoaded=true;"+js[j:]
 
 rep('<div class="hdr"><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div>','<div class="hdr"><div style="display:flex;align-items:center;gap:12px"><img src="${new URL(\'icons/logo.png\',location.href).href}" alt="" style="height:60px;width:auto"><div><div class="o">${esc(OFFICE_NAME)}</div><h1>${esc(title)}</h1></div></div>')
@@ -942,17 +942,6 @@ appjs=appjs.replace("`الموكل: ${clientName(k.clientId)}`","`الموكل: 
 appjs=appjs.replace("${esc(r.k?clientName(r.k.clientId):'')}","${esc(r.k?clientName(r.k.clientId):'')}${r.k?crTag(r.k):''}")
 appjs=appjs.replace("\nbootAuth();\n","\nfunction crTxt(k){const r=k&&k.role?OPP_ROLE[k.role]:'';return r?' ('+r+')':'';}\nfunction crTag(o){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseId?data.cases.find(x=>x.id===o.caseId):(o&&o.caseCode?caseOfCode(o.caseCode):null);if(!k)return '';const r=k.role?OPP_ROLE[k.role]:'';return (r?' <span class=\"muted crole\">('+esc(r)+')</span>':'')+(k.opponent?' <span class=\"oppn\">الخصم: '+esc(k.opponent)+(k.role?' <span class=\"muted\">('+esc(k.role)+')</span>':'')+'</span>':'');}catch(e){return '';}}\nbootAuth();\n",1)
 
-# إزالة كلمة LMS من كل نص ظاهر في التطبيق (المعرّفات الداخلية للبيانات تبقى كما هي)
-for _a,_b in [("نقل بيانات LMS إلى القاعدة المشتركة","نقل البيانات إلى القاعدة المشتركة"),
-  ("قضية من LMS ما زالت","قضية ما زالت"),
-  ("c.src==='LMS'?'منقول من LMS':''","''"),
-  ("تاريخ التوقف عن LMS","تاريخ التوقف عن النظام القديم"),
-  ("(بجلساتها وأحكامها) من LMS","(بجلساتها وأحكامها)"),
-  ("يعمل المكتب على LMS وعلى","يعمل المكتب على النظام القديم وعلى"),
-  ("ويتوقف الإدخال في LMS.","ويتوقف الإدخال في النظام القديم."),
-  ("بيانات جديدة في LMS.","بيانات جديدة في النظام القديم.")]:
-    assert _a in appjs,_a
-    appjs=appjs.replace(_a,_b)
 appjs+='\n// تحديث تقني\n'
 # البحث: «ا» تطابق «أ إ آ» (وكذلك ة/ه، ى/ي، ؤ/و، ئ/ي) في كل خانات البحث والفلاتر
 _SN="function srchNorm(s){return String(s==null?'':s).toLowerCase().replace(/[\\u064B-\\u0652\\u0640]/g,'').replace(/[\\u0623\\u0625\\u0622\\u0671]/g,'\\u0627').replace(/\\u0629/g,'\\u0647').replace(/\\u0649/g,'\\u064A').replace(/\\u0624/g,'\\u0648').replace(/\\u0626/g,'\\u064A');}\n"
