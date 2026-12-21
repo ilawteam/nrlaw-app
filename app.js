@@ -428,7 +428,7 @@ function homeData(){
 function homeView(){
   if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ التحميل...</div></div>`;
   const H=homeData(); const t0=today();
-  const KTIP={'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة','f-appeal':'كل الأحكام في القضايا «المتداولة» التي لم ينتهِ ميعاد الطعن فيها (أو صدرت خلال آخر 30 يوماً)، مرتبة حسب آخر موعد. تكون البطاقة حمراء إذا كان فيها حكم ضدنا ينتهي ميعاده خلال 7 أيام','f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','t-open':'إجراءات حالتها ليست «منجز»'};
+  const KTIP={'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة','f-appeal':'كل الأحكام في القضايا «المتداولة» التي لم ينتهِ ميعاد الطعن فيها (أو صدرت خلال آخر 30 يوماً)، مرتبة حسب آخر موعد. تكون البطاقة حمراء إذا كان فيها حكم ضدنا ينتهي ميعاده خلال 7 أيام','f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','t-open':'إجراءات حالتها ليست «منجز»','k-ap':'درجات الاستئناف والتمييز غير المنتهية (بلا حكم) في القضايا غير المنتهية، ومنها ما ليس له جلسة قادمة'};
   const kpi=(cls,n,label,act)=>`<button class="kpi ${cls}" data-act="${act}" title="${KTIP[act]||''}"><span>${label}</span><b>${n}</b></button>`;
   const days={yesterday:dayStr(-1),today:t0,tomorrow:dayStr(1)};
   const daySes=allSessions().filter(x=>x.s.date===days[homeDay]).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
@@ -454,6 +454,7 @@ function homeView(){
   return `<div class="kpis">
     ${kpi('red',H.unrolled.length,'جلسات غير مرحّلة','f-unrolled')}
     ${(()=>{const u=deadlines().filter(x=>!x.ours&&x.a.left<=7).length;return kpi(u?'red':'blue',H.appeal.length,'الطعون'+(u?' — '+u+' تنتهي خلال 7 أيام':''),'f-appeal');})()}
+    ${(()=>{const L=apFollowData();const n0=L.filter(x=>!x.next).length;return kpi('blue',L.length,'متابعة استئناف وتمييز'+(n0?' — '+n0+' بلا جلسة قادمة':''),'k-ap');})()}
     ${kpi('',H.noDeg.length,'قضايا بدون درجات تقاضٍ','f-nodeg')}
     ${kpi('red',H.openT.length,'إجراءات غير منجزة','t-open')}
   </div>
@@ -2817,6 +2818,7 @@ document.addEventListener('click',async e=>{
   }
   if(a==='close'){$('#overlay').classList.remove('show');return;}
   if(a==='seg'){const k=t.dataset.k,v=t.dataset.v;if(k==='day')homeDay=v;if(k==='follow')homeFollow=v;if(k==='tasks')homeTasks=v;if(k==='ap')homeAp=v;renderQueued='force';render();return;}
+  if(a==='k-ap'){homeAp='all';renderQueued='force';render();homeJump('homeApCard');return;}
   if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();homeJump('homeFollowCard');return;}
   if(a==='t-open'){homeTasks='open';renderQueued='force';render();homeJump('homeTasksCard');return;}
   if(a==='hear'){showHear(t.dataset.code);return;}
@@ -3019,7 +3021,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='bc9ce549fe';APP_NUM_S='0.0287';try{document.getElementById('appVer').textContent='الإصدار: 0.0287';}catch(e){}
+APP_V='1c3ab7c4b1';APP_NUM_S='0.0288';try{document.getElementById('appVer').textContent='الإصدار: 0.0288';}catch(e){}
 bootAuth();
 
 // تحديث تقني
