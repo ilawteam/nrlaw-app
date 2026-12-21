@@ -256,8 +256,8 @@ on conflict (id) do update set public = false, file_size_limit = excluded.file_s
 drop policy if exists docs_read on storage.objects;
 drop policy if exists docs_ins on storage.objects;
 drop policy if exists docs_del on storage.objects;
--- مجلد lawyer-docs/ (هوية المحاماة: الهوية واعتماد التوقيع) للمالك والمدير فقط
-create policy docs_read on storage.objects for select to authenticated using (bucket_id = 'docs' and public.is_member() and (name not like 'lawyer-docs/%' or public.is_admin()));
+-- هوية المحاماة (lawyer-docs/ و lawyer-poa/): القراءة لكل أعضاء المكتب، والرفع للمالك والمدير فقط
+create policy docs_read on storage.objects for select to authenticated using (bucket_id = 'docs' and public.is_member());
 -- مجلد lawyer-poa/ (توكيل المحامين): القراءة للجميع، والرفع للمالك والمدير فقط
 create policy docs_ins on storage.objects for insert to authenticated with check (bucket_id = 'docs' and public.can_write() and ((name not like 'lawyer-docs/%' and name not like 'lawyer-poa/%') or public.is_admin()));
 create policy docs_del on storage.objects for delete to authenticated using (bucket_id = 'docs' and public.is_admin());
