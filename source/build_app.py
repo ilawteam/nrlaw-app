@@ -2314,6 +2314,19 @@ for _a,_b in [
     assert appjs.count(_a)==1,(_a,appjs.count(_a))
     appjs=appjs.replace(_a,_b,1)
 
+# مربع «متابعة استئناف وتمييز» في وسط صف الأرقام أعلى الرئيسية، بعد «الطعون» (21-12-2026).
+# الرقم الكبير = كل درجات الخانة، والنص يذكر ما ليس له جلسة قادمة. الضغط يفتح الخانة على «الكل».
+_K_AP="${(()=>{const L=apFollowData();const n0=L.filter(x=>!x.next).length;return kpi('blue',L.length,'متابعة استئناف وتمييز'+(n0?' — '+n0+' بلا جلسة قادمة':''),'k-ap');})()}"
+for _a,_b in [
+ ("'f-appeal');})()}\n","'f-appeal');})()}\n    "+_K_AP+"\n"),
+ ("'t-open':'إجراءات حالتها ليست «منجز»'}","'t-open':'إجراءات حالتها ليست «منجز»','k-ap':'درجات الاستئناف والتمييز غير المنتهية (بلا حكم) في القضايا غير المنتهية، ومنها ما ليس له جلسة قادمة'}"),
+ ("  if(a&&a.startsWith('f-')){","  if(a==='k-ap'){homeAp='all';renderQueued='force';render();homeJump('homeApCard');return;}\n  if(a&&a.startsWith('f-')){"),
+]:
+    assert appjs.count(_a)==1,(_a,appjs.count(_a))
+    appjs=appjs.replace(_a,_b,1)
+# خمسة مربعات تتسع في صف واحد على الشاشة العريضة
+html=html.replace('</head>','<style>@media(min-width:821px){.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}</style></head>',1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
