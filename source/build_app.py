@@ -2329,6 +2329,65 @@ for _a,_b in [
 # خمسة مربعات تتسع في صف واحد على الشاشة العريضة
 html=html.replace('</head>','<style>@media(min-width:821px){.kpis{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}}</style></head>',1)
 
+
+# حذف ذاتي محدود بساعتين (21-12-2026): الحساب المُعلَّم في profiles.self_delete_2h (أحمد أبونار) يرى زر «حذف»
+# بجوار الجلسة أو القرار أو الحكم الذي أضافه هو، خلال ساعتين من إضافته فقط، ثم يختفي الزر.
+# من أضاف ومتى يُختمان في الخادم (cby/cat للجلسة، decBy/decAt للقرار، vby/vat للحكم)، والقاعدة ترفض أي حذف خارج ذلك
+# (supabase/self_delete_2h.sql). المالك والمدير كما هما.
+_SD_JS=r"""
+// ===== حذف ذاتي خلال ساعتين =====
+const SD_MS=2*3600*1000;
+function sdOn(){return !isAdmin&&!ro()&&!!(AUTH.profile&&AUTH.profile.self_delete_2h);}
+function sdLeft(at){const t=Date.parse(at||'');return isNaN(t)?0:t+SD_MS-Date.now();}
+function sdMine(by,at){return sdOn()&&!!myId&&by===myId&&sdLeft(at)>0;}
+function sdBtn(act,attrs,label,at){const exp=Date.parse(at)+SD_MS;const m=Math.max(1,Math.ceil(sdLeft(at)/60000));return `<button class="del sdbtn" data-act="${act}" ${attrs} data-exp="${exp}" title="يختفي بعد ${m} دقيقة">${label}</button>`;}
+function sdSesBtn(code,d,s){if(!sdOn())return '';const a=`data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-ix="${s.ix}"`;
+ if(s.sid&&sdMine(s.cby,s.cat))return sdBtn('sdses',a,'حذف',s.cat);
+ if(String(s.decision||'').trim()&&sdMine(s.decBy,s.decAt))return sdBtn('sddec',a,'حذف القرار',s.decAt);return '';}
+function sdVerdBtn(code,d){const v=d&&d.verdict;if(!v||!sdMine(v.vby,v.vat))return '';return ' '+sdBtn('sdverd',`data-code="${esc(code)}" data-deg="${d.deg}"`,'حذف الحكم',v.vat);}
+const SD_FAIL='لم يُحذف: الحذف متاح لما أضفته أنت خلال ساعتين فقط';
+function sdDeg(code,n){return (HEAR[code]||[]).find(x=>x.deg===n);}
+ACT_H.sdses=async t=>{const code=t.dataset.code,n=Number(t.dataset.deg),sid=t.dataset.sid;const d=sdDeg(code,n);const s0=d&&(d.sessions||[]).find(x=>x.sid===sid);
+ if(!s0||!sdMine(s0.cby,s0.cat)){flash(SD_FAIL,true);showHear(code,n);return;}
+ if(!confirm('حذف الجلسة '+s0.date+(s0.decision?' — '+s0.decision:'')+'؟'))return;let gone=null;
+ const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).slice();const ix=arr.findIndex(x=>x.sid===sid);if(ix<0)return false;gone=arr[ix];arr.splice(ix,1);return {sessions:arr};});
+ if(ok){logAudit('حذف جلسة','degrees',degDocId(code,n),d,{details:'حذف جلسة '+[gone.date,gone.time,gone.type,gone.decision].filter(Boolean).join(' — ')});flash('حُذفت الجلسة');}else flash(SD_FAIL,true);
+ setTimeout(()=>showHear(code,n),400);};
+ACT_H.sddec=async t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=sdDeg(code,n);const arr0=(d&&d.sessions)||[];const s0=arr0[findSesIx(arr0,t.dataset.sid,t.dataset.ix)];
+ if(!s0||!sdMine(s0.decBy,s0.decAt)){flash(SD_FAIL,true);showHear(code,n);return;}
+ if(!confirm('حذف القرار «'+s0.decision+'» من جلسة '+s0.date+'؟'))return;let old='';
+ const ok=await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).map(x=>Object.assign({},x));const i=t.dataset.sid?arr.findIndex(x=>x.sid===t.dataset.sid):arr.findIndex(x=>x.date===s0.date&&String(x.time||'')===String(s0.time||'')&&x.decision===s0.decision);if(i<0||!arr[i])return false;old=arr[i].decision;arr[i].decision='';delete arr[i].decBy;delete arr[i].decAt;return {sessions:arr};});
+ if(ok){logAudit('حذف قرار','degrees',degDocId(code,n),d,{details:'حذف قرار جلسة '+s0.date+': '+old});flash('حُذف القرار');}else flash(SD_FAIL,true);
+ setTimeout(()=>showHear(code,n),400);};
+ACT_H.sdverd=async t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=sdDeg(code,n);const v=d&&d.verdict;
+ if(!v||!sdMine(v.vby,v.vat)){flash(SD_FAIL,true);showHear(code,n);return;}
+ if(!confirm('حذف الحكم ('+(v.date||'')+' — '+(v.result||'')+')؟'))return;
+ const ok=await saveDeg(code,n,cur=>{const info=Object.assign({},cur.info||{});const p=(cur.verdict||{}).vprev;if(p&&typeof p==='object'){info.status=p.status||'';info.end=p.end||'';}return {verdict:null,info};});
+ if(!ok){flash(SD_FAIL,true);setTimeout(()=>showHear(code,n),400);return;}
+ logAudit('حذف حكم','degrees',degDocId(code,n),d,{details:'حذف حكم '+[v.date,v.result,v.text].filter(Boolean).join(' — ')});flash('حُذف الحكم');
+ const k=caseOfCode(code);if(k&&k.status==='منتهية'&&k.end===v.date&&confirm('أُغلقت القضية '+code+' بعد هذا الحكم. هل تعيدها «متداولة»؟')){if(await saveCase(k,cur=>{cur.status='متداولة';cur.end='';return cur;}))flash('أُعيدت القضية متداولة');}
+ setTimeout(()=>showHear(code,n),400);};
+function sdVStamp(d,nv){const ov=d&&d.verdict;if(!ov)return Object.assign(nv,{vby:myId||'',vat:kwNow(),vprev:{status:(d&&d.info||{}).status||'',end:(d&&d.info||{}).end||''}});if(ov.vby===myId&&ov.vat)return Object.assign(nv,{vby:ov.vby,vat:ov.vat},ov.vprev?{vprev:ov.vprev}:{});return nv;}
+setInterval(()=>{const now=Date.now();document.querySelectorAll('.sdbtn').forEach(b=>{if(Number(b.dataset.exp)<=now)b.remove();});},30000);
+"""
+for _a,_b in [
+ ("${ro()||!isAdmin?'':`<button class=\"del\" data-act=\"sesdel\"","${ro()||!isAdmin?sdSesBtn(code,d,s):`<button class=\"del\" data-act=\"sesdel\""),
+ ('${esc(d.verdict.text)}</div>`','${esc(d.verdict.text)}${sdVerdBtn(code,d)}</div>`'),
+ ("ACT_H.hear=t=>showHear(","\n"+_SD_JS+"\nACT_H.hear=t=>showHear("),
+ # ختم مؤقت في الجهاز ليظهر الزر فوراً؛ الخادم يضع الوقت الصحيح ويُرجعه مع المزامنة
+ ("{verdict:{date:v.date,result:v.result,text:v.text},info}","{verdict:sdVStamp(d,{date:v.date,result:v.result,text:v.text}),info}"),
+ ("if(ix>=0){arr[ix].decision=v.decision;arr[ix].decBy=myId||'';}","if(ix>=0){const _od=String(arr[ix].decision||'').trim();arr[ix].decision=v.decision;arr[ix].decBy=myId||'';if(!_od)arr[ix].decAt=kwNow();else delete arr[ix].decAt;}"),
+]:
+    assert appjs.count(_a)==1,(_a,appjs.count(_a))
+    appjs=appjs.replace(_a,_b,1)
+assert appjs.count("cby:myId||'',sid:uid()")==2
+appjs=appjs.replace("cby:myId||'',sid:uid()","cby:myId||'',cat:kwNow(),sid:uid()")
+for _a,_b in [
+ ("ACT_H.hear=t=>showHear(","ACT_H.hear=t=>showHear("),
+]:
+    assert appjs.count(_a)==1,(_a,appjs.count(_a))
+    appjs=appjs.replace(_a,_b,1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
