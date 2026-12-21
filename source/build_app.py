@@ -177,16 +177,16 @@ ACT_H.docprint=t=>{const DT=(t&&t.dataset&&t.dataset.t)||'ملف التوكيل'
   try{logAudit(DT==='ملف التوكيل'?'طباعة ملف توكيل':'طباعة '+DT,'meta','print',{name:DT});}catch(e){}};
 ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 
-// ===== هوية المحاماة: «الهوية» و«اعتماد التوقيع» (للمالك والمدير فقط) و«توكيل» (يراه ويطبعه الجميع) لكل محامٍ =====
+// ===== هوية المحاماة: «الهوية» و«اعتماد التوقيع» و«توكيل» لكل محامٍ — العرض والطباعة للجميع، والتعديل للمالك والمدير =====
 // الملفات في الحاوية الخاصة نفسها (docs) داخل مجلد lawyer-docs/ الذي لا يقرؤه أو يرفع إليه إلا المالك والمدير (صلاحيات Supabase)
 // بيانات الملفات في سجل واحد بجدول staff_private (للمالك والمدير فقط)
 const LD_KINDS=[['idcard','الهوية'],['sign','اعتماد التوقيع'],['poa','توكيل']],LD_DOC='lawdocs';
 const ldLab=k=>(LD_KINDS.find(x=>x[0]===k)||[k,k])[1];
 function ldAll(){return (((live.staffPrivate||{})[LD_DOC])||{}).items||{};}
-// «توكيل» يراه ويطبعه كل المستخدمين: بياناته في سجل الفرد (staff) وملفه في مجلد lawyer-poa/، والتعديل للمالك والمدير فقط
-const LD_PUB=new Set(['poa']);
-const ldPath=k=>LD_PUB.has(k)?'lawyer-poa/':'lawyer-docs/';
-function ldGet(sid,k){if(LD_PUB.has(k)){const s=(live.staff||{})[sid]||data.staff.find(x=>x.id===sid)||{};return (s.lawPub||{})[k]||null;}return (ldAll()[sid]||{})[k]||null;}
+// الملفات الثلاثة يراها ويطبعها كل المستخدمين: بياناتها في سجل الفرد (staff.lawPub) وملفاتها في lawyer-docs/، والتعديل للمالك والمدير فقط
+const LD_PUB=new Set(['idcard','sign','poa']);
+const ldPath=k=>'lawyer-docs/';
+function ldGet(sid,k){if(LD_PUB.has(k)){const s=(live.staff||{})[sid]||data.staff.find(x=>x.id===sid)||{};const v=(s.lawPub||{})[k];if(v)return v;}return (ldAll()[sid]||{})[k]||null;}
 const ldKinds=()=>LD_KINDS.filter(([k])=>isAdmin||LD_PUB.has(k));
 function ldPeople(){return data.staff.slice().sort((a,b)=>String(a.code||'').localeCompare(String(b.code||''),'en',{numeric:true}));}
 function showLawDocs(){
@@ -197,7 +197,7 @@ function showLawDocs(){
       const btns=d?`<button class="sec" data-act="ldview" ${a}>📄 عرض</button> ${ro?'':`<button class="sec" data-act="ldattach" ${a}>🔄 استبدال</button> <button class="del" data-act="lddel" ${a}>حذف</button>`}`:(ro?'':`<button class="sec" data-act="ldattach" ${a}>📎 إرفاق</button>`);
       return `<div class="ldrow"><b class="ldk">${lab}</b><div class="ldi">${info}</div><div class="ldb">${btns}</div></div>`;}).join('');
     return `<div class="card ldcard"><h3>${esc(nm)}</h3>${rows}</div>`;}).join('');
-  $('#panel').innerHTML=`<div class="toolbar"><h2>🪪 هوية المحاماة</h2><button class="sec" data-act="close">إغلاق</button></div><div class="muted" style="margin-bottom:12px">${isAdmin?'الهوية واعتماد التوقيع يراهما المالك والمدير فقط، والتوكيل يراه ويطبعه كل المستخدمين. الرفع والاستبدال والحذف للمالك والمدير.':'توكيل كل محامٍ للعرض والطباعة والتنزيل.'}</div>${cards||'<div class="empty">لا يوجد أفراد في قائمة الموظفين</div>'}`;$('#overlay').classList.add('show');}
+  $('#panel').innerHTML=`<div class="toolbar"><h2>🪪 هوية المحاماة</h2><button class="sec" data-act="close">إغلاق</button></div><div class="muted" style="margin-bottom:12px">${isAdmin?'الهوية واعتماد التوقيع والتوكيل يراها ويطبعها كل المستخدمين. الرفع والاستبدال والحذف للمالك والمدير فقط.':'الهوية واعتماد التوقيع والتوكيل لكل محامٍ للعرض والطباعة والتنزيل.'}</div>${cards||'<div class="empty">لا يوجد أفراد في قائمة الموظفين</div>'}`;$('#overlay').classList.add('show');}
 ACT_H.lawdocs=showLawDocs;
 async function ldSave(sid,k,val){if(LD_PUB.has(k))return withLock('staff-'+sid,async()=>{const cur=await getFresh('staff',sid,(live.staff||{})[sid]||{});if(!cur.id)return {ok:false,old:null};
   const pub=Object.assign({},cur.lawPub||{});const old=pub[k]||null;if(val)pub[k]=val;else delete pub[k];cur.lawPub=pub;const ok=await write('staff',sid,cur);return {ok,old};});
