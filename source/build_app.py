@@ -2295,6 +2295,7 @@ function apFollowData(){const t0=today();const out=[];
    const ses=(d.sessions||[]).filter(z=>z&&z.date);
    const up=ses.filter(z=>z.date>=t0).sort((a,b)=>a.date.localeCompare(b.date)||timeKey(a.time).localeCompare(timeKey(b.time)));
    const past=ses.filter(z=>z.date<t0).sort((a,b)=>b.date.localeCompare(a.date));
+   if(app&&up.length)continue; // طلبه (21-12-2026): الاستئناف الذي له جلسة قادمة لا يظهر، والتمييز يظهر كله
    out.push({k,d,kind:cass?'تمييز':'استئناف',next:up[0]||null,last:past[0]||null});}}
  out.sort((a,b)=>(a.next?0:1)-(b.next?0:1)||(a.next&&b.next?(a.next.date.localeCompare(b.next.date)||timeKey(a.next.time).localeCompare(timeKey(b.next.time))):String((b.last||{}).date||'').localeCompare(String((a.last||{}).date||''))));
  return out;}

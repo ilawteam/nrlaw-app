@@ -395,6 +395,7 @@ function apFollowData(){const t0=today();const out=[];
    const ses=(d.sessions||[]).filter(z=>z&&z.date);
    const up=ses.filter(z=>z.date>=t0).sort((a,b)=>a.date.localeCompare(b.date)||timeKey(a.time).localeCompare(timeKey(b.time)));
    const past=ses.filter(z=>z.date<t0).sort((a,b)=>b.date.localeCompare(a.date));
+   if(app&&up.length)continue; // طلبه (21-12-2026): الاستئناف الذي له جلسة قادمة لا يظهر، والتمييز يظهر كله
    out.push({k,d,kind:cass?'تمييز':'استئناف',next:up[0]||null,last:past[0]||null});}}
  out.sort((a,b)=>(a.next?0:1)-(b.next?0:1)||(a.next&&b.next?(a.next.date.localeCompare(b.next.date)||timeKey(a.next.time).localeCompare(timeKey(b.next.time))):String((b.last||{}).date||'').localeCompare(String((a.last||{}).date||''))));
  return out;}
@@ -3021,7 +3022,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='1c3ab7c4b1';APP_NUM_S='0.0288';try{document.getElementById('appVer').textContent='الإصدار: 0.0288';}catch(e){}
+APP_V='5616b8755a';APP_NUM_S='0.0289';try{document.getElementById('appVer').textContent='الإصدار: 0.0289';}catch(e){}
 bootAuth();
 
 // تحديث تقني
