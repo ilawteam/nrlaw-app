@@ -386,6 +386,24 @@ const dis=()=>canWrite&&db?'':' disabled';
 
 
 let homeDay='today', homeFollow='unrolled', homeTasks='open';
+let homeAp='all';
+function apFollowData(){const t0=today();const out=[];
+ for(const code in HEAR){const k=caseOfCode(code);if(!k||k.status==='منتهية')continue;
+  for(const d of (HEAR[code]||[])){const i=d&&d.info;if(!i)continue;const lv=String(i.level||''),ty=String(i.type||'');
+   const cass=/تمييز/.test(lv)||/^\s*تمييز/.test(ty);const app=!cass&&(/استئناف/.test(lv)||/^\s*استئناف/.test(ty)||/مستأنف/.test(ty));
+   if(!cass&&!app)continue;if(i.status==='منتهية'||(d.verdict&&d.verdict.date))continue;
+   const ses=(d.sessions||[]).filter(z=>z&&z.date);
+   const up=ses.filter(z=>z.date>=t0).sort((a,b)=>a.date.localeCompare(b.date)||timeKey(a.time).localeCompare(timeKey(b.time)));
+   const past=ses.filter(z=>z.date<t0).sort((a,b)=>b.date.localeCompare(a.date));
+   out.push({k,d,kind:cass?'تمييز':'استئناف',next:up[0]||null,last:past[0]||null});}}
+ out.sort((a,b)=>(a.next?0:1)-(b.next?0:1)||(a.next&&b.next?(a.next.date.localeCompare(b.next.date)||timeKey(a.next.time).localeCompare(timeKey(b.next.time))):String((b.last||{}).date||'').localeCompare(String((a.last||{}).date||''))));
+ return out;}
+function apFollowCard(seg){const L=apFollowData();const t0=today();
+ const n={all:L.length,app:L.filter(x=>x.kind==='استئناف').length,cass:L.filter(x=>x.kind==='تمييز').length,none:L.filter(x=>!x.next).length};
+ const f=L.filter(x=>homeAp==='all'||(homeAp==='app'&&x.kind==='استئناف')||(homeAp==='cass'&&x.kind==='تمييز')||(homeAp==='none'&&!x.next));
+ const rows=f.map(x=>{const i=x.d.info||{};const nx=x.next;
+  return `<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small><span class="tag">${x.kind}</span> ${esc(i.type||'')} — رقم ${i.no?cnoH(i.no):'<span class="muted">بلا رقم</span>'}</small>${x.last&&x.last.decision?`<br><small class="muted">آخر قرار: ${esc(x.last.decision)}</small>`:''}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br>${nx?`<small>${nx.date===t0?'<span class="tag">اليوم</span> ':''}${esc(nx.date)}${nx.time?' '+esc(fmtTime(nx.time)):''}</small>`:`<small style="color:var(--red)">بلا جلسة بعد</small>${x.last?`<br><small>آخر جلسة ${esc(x.last.date)}</small>`:''}`}</div></div>`;}).join('')||'<div class="empty">لا توجد سجلات</div>';
+ return `<div class="card homeApCard"><h2>متابعة جلسات استئناف وتمييز (${n.all})</h2>${seg('ap',homeAp,[['all','الكل'],['app','استئناف ('+n.app+')'],['cass','تمييز ('+n.cass+')'],['none','بلا جلسة قادمة ('+n.none+')']])}<div class="scroll">${rows}</div></div>`;}
 function dayStr(off){return new Date(Date.now()+KW_OFF+off*86400000).toISOString().slice(0,10);}
 function homeData(){
   const t0=today();
@@ -447,7 +465,7 @@ function homeView(){
     <div class="card"><div class="toolbar"><h2>عدد القضايا لكل محكمة</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(cs,cmax,x=>x)}</div>
     <div class="card"><div class="toolbar"><h2>حالة القضايا</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(ss,smax,x=>x,'r')}<h3 style="margin-top:18px">أهم الموكلين (بعدد القضايا)</h3>${bars(ts,tmax,id=>clientName(id))}</div>
   </div>`,'')}
-  <div class="card homeTasksCard"><h2>إجراءات وإنجازات الموظفين</h2>${seg('tasks',homeTasks,[['done','إنجازات اليوم'],['open','غير منجزة'],['late','متأخرة']])}<div class="scroll">${taskList}</div></div>`;
+  <div class="cols homeBottom"><div class="card homeTasksCard"><h2>إجراءات وإنجازات الموظفين</h2>${seg('tasks',homeTasks,[['done','إنجازات اليوم'],['open','غير منجزة'],['late','متأخرة']])}<div class="scroll">${taskList}</div></div>${apFollowCard(seg)}</div>`;
 }
 
 
@@ -2798,7 +2816,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(a==='close'){$('#overlay').classList.remove('show');return;}
-  if(a==='seg'){const k=t.dataset.k,v=t.dataset.v;if(k==='day')homeDay=v;if(k==='follow')homeFollow=v;if(k==='tasks')homeTasks=v;renderQueued='force';render();return;}
+  if(a==='seg'){const k=t.dataset.k,v=t.dataset.v;if(k==='day')homeDay=v;if(k==='follow')homeFollow=v;if(k==='tasks')homeTasks=v;if(k==='ap')homeAp=v;renderQueued='force';render();return;}
   if(a&&a.startsWith('f-')){homeFollow=a.slice(2);renderQueued='force';render();homeJump('homeFollowCard');return;}
   if(a==='t-open'){homeTasks='open';renderQueued='force';render();homeJump('homeTasksCard');return;}
   if(a==='hear'){showHear(t.dataset.code);return;}
@@ -3001,7 +3019,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='93378ce746';APP_NUM_S='0.0286';try{document.getElementById('appVer').textContent='الإصدار: 0.0286';}catch(e){}
+APP_V='bc9ce549fe';APP_NUM_S='0.0287';try{document.getElementById('appVer').textContent='الإصدار: 0.0287';}catch(e){}
 bootAuth();
 
 // تحديث تقني
