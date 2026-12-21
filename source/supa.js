@@ -158,7 +158,7 @@ function docRef(col,id){
       (cache[col]=cache[col]||{})[id]=body.data;if(data&&data[0]&&data[0].updated_at&&(!syncedAt[col]||data[0].updated_at>syncedAt[col]))syncedAt[col]=data[0].updated_at;fire(col);},
     update:async obj=>{const cur=await docRef(col,id).get();if(!cur.exists)throw Object.assign(new Error('missing'),{code:'invalid_argument'});return docRef(col,id).set(Object.assign({},cur.data(),obj));},
     delete:async()=>{await rest(tbl(col)+'?id=eq.'+encodeURIComponent(id),{method:'DELETE'});if(cache[col])delete cache[col][id];fire(col);},
-    acquire:async({holder,ttlMs})=>{const key=(col+'/'+id).replace(/[^A-Za-z0-9_.:-]/g,'_');const {data}=await rest('rpc/acquire_lease',{method:'POST',body:{lease_key:key,holder:String(holder),ttl_ms:ttlMs||5000}});return {acquired:!!data};}
+    acquire:async({holder,ttlMilli})=>{const key=(col+'/'+id).replace(/[^A-Za-z0-9_.:-]/g,'_');const {data}=await rest('rpc/acquire_lease',{method:'POST',body:{lease_key:key,holder:String(holder),ttl_ms:ttlMilli||5000}});return {acquired:!!data};}
   };
 }
 const SBDB={collection:col=>makeQuery(col),doc:path=>{const p=path.split('/');return docRef(p[0],p[1]);}};

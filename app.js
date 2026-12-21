@@ -160,7 +160,7 @@ function docRef(col,id){
       (cache[col]=cache[col]||{})[id]=body.data;fire(col);},
     update:async obj=>{const cur=await docRef(col,id).get();if(!cur.exists)throw Object.assign(new Error('missing'),{code:'invalid_argument'});return docRef(col,id).set(Object.assign({},cur.data(),obj));},
     delete:async()=>{await rest(tbl(col)+'?id=eq.'+encodeURIComponent(id),{method:'DELETE'});if(cache[col])delete cache[col][id];fire(col);},
-    acquire:async({holder,ttlMs})=>{const key=(col+'/'+id).replace(/[^A-Za-z0-9_.:-]/g,'_');const {data}=await rest('rpc/acquire_lease',{method:'POST',body:{lease_key:key,holder:String(holder),ttl_ms:ttlMs||5000}});return {acquired:!!data};}
+    acquire:async({holder,ttlMilli})=>{const key=(col+'/'+id).replace(/[^A-Za-z0-9_.:-]/g,'_');const {data}=await rest('rpc/acquire_lease',{method:'POST',body:{lease_key:key,holder:String(holder),ttl_ms:ttlMilli||5000}});return {acquired:!!data};}
   };
 }
 const SBDB={bulkSet:async(col,arr)=>{const body=arr.map(x=>({id:String(x.id),data:JSON.parse(JSON.stringify(x))}));await rest(tbl(col)+'?on_conflict=id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body});},collection:col=>makeQuery(col),doc:path=>{const p=path.split('/');return docRef(p[0],p[1]);}};
@@ -371,8 +371,8 @@ function rebuild(){
 
 function loadBase(raw){
   const cl=[],ks=[];
-  (raw.clients||[]).forEach(r=>{const code=String(r.lmsCode||'');if(!code)return;cl.push({id:'lms-'+code,name:String(r.name||''),ctype:r.ctype||'فرد',civilId:'',phone:String(r.phone||''),email:'',address:'',notes:String(r.notes||''),code});});
-  (raw.cases||[]).forEach(r=>{const code=String(r.code||'');if(!code)return;ks.push({id:'lmsk-'+code,clientId:'lms-'+String(r.clientCode||''),code,fileNo:String(r.fileNo||''),opponent:String(r.opponent||''),role:String(r.role||''),subject:String(r.subject||''),status:String(r.status||''),start:String(r.start||''),end:String(r.end||'')});});
+  (raw.clients||[]).forEach(r=>{const code=String(r.code||'');if(!code)return;cl.push({id:'nadia-'+code.replace(/^CLI-/,''),name:String(r.name||''),ctype:r.ctype||'فرد',civilId:'',phone:String(r.phone||''),email:'',address:'',notes:String(r.notes||''),code});});
+  (raw.cases||[]).forEach(r=>{const code=String(r.code||'');if(!code)return;ks.push({id:'nadia-'+code,clientId:'nadia-'+String(r.clientCode||'').replace(/^CLI-/,''),code,fileNo:String(r.fileNo||''),opponent:String(r.opponent||''),role:String(r.role||''),subject:String(r.subject||''),status:String(r.status||''),start:String(r.start||''),end:String(r.end||'')});});
   base={clients:cl,cases:ks};
 }
 
@@ -569,13 +569,7 @@ async function seed(){
   const n=seeding.done; seeding=null; flash('تم نقل '+n+' سجل إلى القاعدة المشتركة'); renderQueued='force'; render();
 }
 
-function migrateCard(){
-  let raw=null;try{if(localStorage.getItem(MIGRATED_KEY))return '';raw=JSON.parse(localStorage.getItem(LOCAL_KEY)||'null');}catch(e){return '';}
-  if(!raw) return '';
-  const n=(raw.staff||[]).length+(raw.tasks||[]).length+(raw.tx||[]).length+(raw.clients||[]).filter(c=>!c.lmsCode).length+(raw.cases||[]).filter(k=>!/^\d+-\d+$/.test(k.code||'')||!(raw.lmsSeenCases||[]).includes(k.code)).length;
-  if(!n) return '';
-  return `<div class="card"><h2>بيانات محفوظة في هذا المتصفح فقط</h2><div class="muted" style="margin-bottom:10px">في هذا المتصفح ${n} سجل أضفته سابقاً (أفراد، إجراءات، حركات مالية، موكلون أو قضايا يدوية). انقلها إلى القاعدة المشتركة ليراها الجميع.</div><button class="primary" data-act="migrate"${dis()}>نقل بياناتي إلى القاعدة المشتركة</button> <button class="sec" data-act="skipmig">تجاهل</button></div>`;
-}
+function migrateCard(){return '';}
 
 const TITLES=['السيد','السيدة','الشيخ','الشيخة','الدكتور','الدكتورة','المحامي','المحامية','المهندس','المهندسة'];
 const GOVS=['العاصمة','حولي','الفروانية','الأحمدي','الجهراء','مبارك الكبير'];
@@ -1394,7 +1388,7 @@ async function write(col,id,obj){
 async function remove(col,id){
   if(!db){flash('لا يمكن الحذف: القاعدة المشتركة غير متاحة الآن',true);return false;}
   try{
-    const isBase=(col==='clients'&&id.startsWith('lms-'))||(col==='cases'&&id.startsWith('lmsk-'));
+    const isBase=(col==='clients'||col==='cases')&&id.startsWith('nadia-');
     const cur=(live[col]&&live[col][id])||(col==='clients'?clientMap[id]:null)||(col==='cases'?data.cases.find(k=>k.id===id):null)||null;
     await db.collection('trash').doc(col+'~'+id).set({col,docId:id,data:cur?JSON.parse(JSON.stringify(cur)):null,isBase,at:kwNow(),by:myId||'',label:recLabel(col,cur)});
     if(isBase) await db.collection('hidden').doc(id).set({col,at:kwNow(),by:myId||''});
@@ -1465,7 +1459,7 @@ const LOCAL_Q={};
 function withLock(name,fn){const prev=LOCAL_Q[name]||Promise.resolve();const run=prev.catch(()=>{}).then(()=>lockRun(name,fn));LOCAL_Q[name]=run.catch(()=>{});return run;}
 async function lockRun(name,fn){
   if(db){const ref=db.collection('meta').doc('lk-'+name);const holder=(myId||'anon')+'-'+SESSION_ID;let ok=false;
-    for(let i=0;i<30&&!ok;i++){try{const r=await ref.acquire({holder,ttlMs:2000});ok=!!(r&&r.acquired);}catch(e){break;}if(!ok)await sleep(150+Math.random()*250);}
+    for(let i=0;i<30&&!ok;i++){try{const r=await ref.acquire({holder,ttlMilli:2000});ok=!!(r&&r.acquired);}catch(e){break;}if(!ok)await sleep(150+Math.random()*250);}
   }
   return fn();
 }
@@ -1659,14 +1653,14 @@ function restoreBlock(){
 }
 document.addEventListener('change',async e=>{
   if(e.target.id!=='restoreFile'||!e.target.files||!e.target.files[0]) return;
-  try{const txt=await e.target.files[0].text();const j=JSON.parse(txt);if(!j||!j.collections||j.system!=='نظام إدارة المكتب القانوني'){flash('هذا الملف ليس نسخة احتياطية من النظام',true);return;}restoreData=j;renderQueued='force';render();}catch(err){flash('تعذرت قراءة الملف',true);}
+  try{const txt=await e.target.files[0].text();const j=JSON.parse(txt);if(!j||!j.collections||j.system!=='نظام إدارة المكتب القانوني'){flash('هذا الملف ليس نسخة احتياطية من النظام',true);return;}if(!(Date.parse(j.exportedAt||'')>=Date.parse('2026-12-21T14:14:00+03:00'))){flash('هذه النسخة أقدم من تغيير أرقام السجلات في 21-12-2026 ولا تصلح للاسترجاع. نزّل نسخة أحدث.',true);return;}restoreData=j;renderQueued='force';render();}catch(err){flash('تعذرت قراءة الملف',true);}
 });
 ACT_H.restorecancel=()=>{restoreData=null;renderQueued='force';render();};
 ACT_H.restorego=async t=>{
   if(!isOwner||!restoreData)return;
   if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد نهائي: استرجاع';return;}
   const cols=restoreData.collections; const jobs=[];
-  RESTORE_COLS.forEach(c=>(cols[c]||[]).forEach(x=>{if(c==='clients'&&x&&x.lmsCode){x=Object.assign({},x,{code:x.code||x.lmsCode});delete x.lmsCode;}if(x&&x.id&&/^[A-Za-z0-9_\-.~:@+]+$/.test(String(x.id)))jobs.push([c,x]);}));
+  RESTORE_COLS.forEach(c=>(cols[c]||[]).forEach(x=>{if(x&&x.id&&/^[A-Za-z0-9_\-.~:@+]+$/.test(String(x.id)))jobs.push([c,x]);}));
   restoring={done:0,total:jobs.length}; restoreData=null; renderQueued='force'; render();
   let fail=0;
   if(db.bulkSet){const by={};jobs.forEach(([c,x])=>{(by[c]=by[c]||[]).push(x);});for(const c in by){for(let i=0;i<by[c].length;i+=200){const chunk=by[c].slice(i,i+200);try{await db.bulkSet(c,chunk);}catch(e){fail+=chunk.length;}restoring.done+=chunk.length;renderQueued='force';render();}}jobs.length=0;}
@@ -2881,31 +2875,7 @@ document.addEventListener('submit',async e=>{
   if(ok){f.reset();flash('تمت الإضافة');renderQueued='force';if(document.activeElement)document.activeElement.blur();render();}
 });
 
-async function migrate(){
-  let raw=null;try{raw=JSON.parse(localStorage.getItem(LOCAL_KEY)||'null');}catch(e){}
-  if(!raw||!db){flash('لا توجد بيانات للنقل',true);return;}
-  const seen=new Set(raw.lmsSeenCases||[]);
-  const idMap={};
-  (raw.clients||[]).forEach(c=>{idMap[c.id]=c.lmsCode?('lms-'+c.lmsCode):c.id;});
-  const caseMap={}; data.cases.forEach(k=>{if(k.code)caseMap[k.code]=k;});
-  const meta={by:myId||'',at:kwNow()};
-  const jobs=[];
-  (raw.staff||[]).forEach(s=>jobs.push(['staff',s.id,Object.assign({},s,meta)]));
-  (raw.clients||[]).filter(c=>!c.lmsCode).forEach(c=>jobs.push(['clients',c.id,Object.assign({},c,{lmsCode:''},meta)]));
-  (raw.clients||[]).filter(c=>c.lmsCode&&(c.civilId||c.email||c.address)).forEach(c=>{const id='lms-'+c.lmsCode;const b=clientMap[id];if(b)jobs.push(['clients',id,Object.assign({},b,{civilId:c.civilId||b.civilId||'',email:c.email||b.email||'',address:c.address||b.address||''},meta)]);});
-  (raw.cases||[]).filter(k=>!(k.code&&seen.has(k.code))&&!(k.code&&caseMap[k.code])).forEach(k=>jobs.push(['cases',k.id,Object.assign({},k,{clientId:idMap[k.clientId]||k.clientId},meta)]));
-  (raw.tasks||[]).forEach(t=>jobs.push(['tasks',t.id,Object.assign({},t,{clientId:idMap[t.clientId]||t.clientId||''},meta)]));
-  (raw.tx||[]).forEach(t=>jobs.push(['tx',t.id,Object.assign({},t,{clientId:idMap[t.clientId]||t.clientId||''},meta)]));
-  let n=0;
-  for(const [col,id,obj] of jobs){
-    if(!/^[A-Za-z0-9_\-.~:@+]+$/.test(String(id)))continue;
-    if(!(await write(col,String(id),obj))){flash('توقف النقل بعد '+n+' سجل',true);return;}
-    n++; if(n%10===0){flash('جارٍ النقل: '+n+' من '+jobs.length);await new Promise(r=>setTimeout(r,400));}
-  }
-  try{localStorage.setItem(MIGRATED_KEY,'done');}catch(e){}
-  flash('تم نقل '+n+' سجل إلى القاعدة المشتركة');
-  renderQueued='force'; render();
-}
+async function migrate(){flash('لا توجد بيانات للنقل',true);}
 
 let qTimer;
 document.addEventListener('input',e=>{
@@ -3028,7 +2998,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='d9104a85d0';APP_NUM_S='0.0281';try{document.getElementById('appVer').textContent='الإصدار: 0.0281';}catch(e){}
+APP_V='7e9c66ad6f';APP_NUM_S='0.0282';try{document.getElementById('appVer').textContent='الإصدار: 0.0282';}catch(e){}
 bootAuth();
 
 // تحديث تقني
