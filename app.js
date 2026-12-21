@@ -435,13 +435,13 @@ function homeView(){
   const seg=(name,cur,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="seg" data-k="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
   return `<div class="kpis">
     ${kpi('red',H.unrolled.length,'جلسات غير مرحّلة','f-unrolled')}
-    ${(()=>{const u=deadlines().filter(x=>!x.ours&&x.a.left<=7).length;return kpi(u?'red':'blue',H.appeal.length,'الطعون: هل تود الطعن؟'+(u?' — '+u+' تنتهي خلال 7 أيام':''),'f-appeal');})()}
+    ${(()=>{const u=deadlines().filter(x=>!x.ours&&x.a.left<=7).length;return kpi(u?'red':'blue',H.appeal.length,'الطعون'+(u?' — '+u+' تنتهي خلال 7 أيام':''),'f-appeal');})()}
     ${kpi('',H.noDeg.length,'قضايا بدون درجات تقاضٍ','f-nodeg')}
     ${kpi('red',H.openT.length,'إجراءات غير منجزة','t-open')}
   </div>
   <div class="cols">
     <div class="card"><h2>ملخص الجلسات</h2>${seg('day',homeDay,[['yesterday','الأمس'],['today','اليوم'],['tomorrow','غداً']])}<div class="muted" style="margin-bottom:6px">${esc(days[homeDay])} — ${daySes.length} جلسة</div><div class="scroll">${sesList}</div></div>
-    <div class="card homeFollowCard"><h2>متابعة الأعمال غير المنجزة${ro()?'':' <button class="sec" style="padding:2px 10px;font-size:12px" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','هل تود الطعن'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class="scroll">${follow}</div></div>
+    <div class="card homeFollowCard"><h2>متابعة الأعمال غير المنجزة${ro()?'':' <button class="sec" style="padding:2px 10px;font-size:12px" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','الطعون'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class="scroll">${follow}</div></div>
   </div>
   ${(window.__ANALYTICS=`<div class="cols">
     <div class="card"><div class="toolbar"><h2>عدد القضايا لكل محكمة</h2><button class="sec" data-act="cardprint" style="font-size:13px;padding:4px 10px">🖨 طباعة</button></div>${bars(cs,cmax,x=>x)}</div>
@@ -3029,7 +3029,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='79455c9b0f';APP_NUM_S='0.0279';try{document.getElementById('appVer').textContent='الإصدار: 0.0279';}catch(e){}
+APP_V='2a5a33756f';APP_NUM_S='0.0280';try{document.getElementById('appVer').textContent='الإصدار: 0.0280';}catch(e){}
 bootAuth();
 
 // تحديث تقني

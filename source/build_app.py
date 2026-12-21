@@ -2112,7 +2112,7 @@ def _r1(a,b):
 # 22: بطاقة وقائمة واحدة للطعون، مرتبة حسب آخر موعد، وتصبح حمراء إذا كان فيها ما ينتهي خلال 7 أيام
 _r1("""    ${kpi('blue',H.appeal.length,'أحكام صدرت: هل تود الطعن؟','f-appeal')}
     ${kpi('red',deadlines().filter(x=>!x.ours&&x.a.left<=7).length,'طعون تنتهي مواعيدها خلال 7 أيام','f-appeal')}
-""","""    ${(()=>{const u=deadlines().filter(x=>!x.ours&&x.a.left<=7).length;return kpi(u?'red':'blue',H.appeal.length,'الطعون: هل تود الطعن؟'+(u?' — '+u+' تنتهي خلال 7 أيام':''),'f-appeal');})()}
+""","""    ${(()=>{const u=deadlines().filter(x=>!x.ours&&x.a.left<=7).length;return kpi(u?'red':'blue',H.appeal.length,'الطعون'+(u?' — '+u+' تنتهي خلال 7 أيام':''),'f-appeal');})()}
 """)
 _r1("if(homeFollow==='appeal') follow=H.appeal.map(","if(homeFollow==='appeal') follow=H.appeal.slice().sort((a,b)=>{const x=appealInfo(a.d),y=appealInfo(b.d);const xa=x&&x.left>=0,ya=y&&y.left>=0;if(xa&&ya)return x.due.localeCompare(y.due);if(xa!==ya)return xa?-1:1;return (b.v.date||'').localeCompare(a.v.date||'');}).map(")
 _r1("'f-appeal':'أحكام في قضايا ما زالت «متداولة» لم ينتهِ ميعاد الطعن فيها، أو صدرت خلال آخر 30 يوماً — قرّر الطعن أو أنهِ القضية'","'f-appeal':'كل الأحكام في القضايا «المتداولة» التي لم ينتهِ ميعاد الطعن فيها (أو صدرت خلال آخر 30 يوماً)، مرتبة حسب آخر موعد. تكون البطاقة حمراء إذا كان فيها حكم ضدنا ينتهي ميعاده خلال 7 أيام'")
@@ -2236,6 +2236,11 @@ appjs=appjs.replace(_a,"function tackDT(at){const v=String(fmtAt(at||'')).trim()
 # رقم القضية في جداول الإجراءات: ثلاثة أسطر (الرقم، الآلي، المحكمة)
 assert appjs.count("<td>${taskCaseNo(k)}</td>")==2
 appjs=appjs.replace("<td>${taskCaseNo(k)}</td>","<td class=\"tcno\">${k?caseNo3(k):'<span class=\"muted\">—</span>'}</td>")
+
+# «هل تود الطعن» تصبح «الطعون» في تبويب متابعة الأعمال غير المنجزة (21-12-2026)
+assert appjs.count("['appeal','هل تود الطعن']")==1
+appjs=appjs.replace("['appeal','هل تود الطعن']","['appeal','الطعون']")
+assert 'تود الطعن' not in appjs
 
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
