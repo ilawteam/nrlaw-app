@@ -2267,6 +2267,21 @@ for _a,_b in [
     assert appjs.count(_a)==1,_a
     appjs=appjs.replace(_a,_b,1)
 
+# عند انتهاء آخر درجة بحكم: سؤال «هل تريد إغلاق القضية؟» بدل بقائها «متداولة» (21-12-2026)
+_a="if(await saveDeg(code,n,{verdict:{date:v.date,result:v.result,text:v.text},info})){flash('تم حفظ الحكم');setTimeout(()=>showHear(code,n),400);}};"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"if(await saveDeg(code,n,{verdict:{date:v.date,result:v.result,text:v.text},info})){flash('تم حفظ الحكم');setTimeout(()=>showHear(code,n),400);if(info.status==='منتهية')askCloseCase(code);}};")
+_a="if(await saveDeg(code,n,{info:degFromForm(v)})){flash('تم حفظ الدرجة');setTimeout(()=>showHear(code,n),400);}};"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"if(await saveDeg(code,n,{info:degFromForm(v)})){flash('تم حفظ الدرجة');setTimeout(()=>showHear(code,n),400);askCloseCase(code);}};")
+_a="function staleOld(){"
+assert appjs.count(_a)==1
+appjs=appjs.replace(_a,"""async function askCloseCase(code){await sleep(700);if(ro())return;const k=caseOfCode(code);if(!k||k.status!=='متداولة')return;const ds=HEAR[code]||[];if(!ds.length||!ds.every(d=>(d.info||{}).status==='منتهية'))return;const last=ds[ds.length-1];if(!last.verdict||!last.verdict.date)return;
+ const a=appealInfo(last);const note=a&&a.left>=0?'\\n\\nميعاد '+a.kind+' ينتهي '+a.due+'، والقضية المنتهية لا تظهر في قائمة «الطعون».':'';
+ if(!confirm('انتهت كل درجات القضية '+code+' بحكم. هل تريد إغلاق القضية؟ (تصبح حالتها «منتهية»)'+note))return;
+ if(await saveCase(k,cur=>{if(cur.status!=='متداولة')return cur;cur.status='منتهية';if(!cur.end)cur.end=last.verdict.date;return cur;}))flash('أُغلقت القضية '+code);}
+function staleOld(){""")
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
