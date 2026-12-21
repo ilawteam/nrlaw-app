@@ -2287,6 +2287,7 @@ function staleOld(){""")
 # فتصبح الرئيسية أربعة أقسام (2×2، وتتراص عمودياً على الجوال). تعرض كل درجة استئناف أو تمييز غير منتهية
 # (بلا حكم) في قضية غير منتهية: الأقرب جلسة أولاً، ثم التي بلا جلسة قادمة. للعرض فقط، لا تغيير في البيانات.
 _AP_JS=r"""let homeAp='all';
+function apCirc(i){let c=String(i.circuit||'').trim();if(!c){const m=String(i.type||'').match(/\/\s*([^\/]*)$/);c=m?m[1].trim():'';}return /^(-|0|—)?$/.test(c)?'':c;}
 function apFollowData(){const t0=today();const out=[];
  for(const code in HEAR){const k=caseOfCode(code);if(!k||k.status==='منتهية')continue;
   for(const d of (HEAR[code]||[])){const i=d&&d.info;if(!i)continue;const lv=String(i.level||''),ty=String(i.type||'');
@@ -2296,14 +2297,14 @@ function apFollowData(){const t0=today();const out=[];
    const up=ses.filter(z=>z.date>=t0).sort((a,b)=>a.date.localeCompare(b.date)||timeKey(a.time).localeCompare(timeKey(b.time)));
    const past=ses.filter(z=>z.date<t0).sort((a,b)=>b.date.localeCompare(a.date));
    if(app&&up.length)continue; // طلبه (21-12-2026): الاستئناف الذي له جلسة قادمة لا يظهر، والتمييز يظهر كله
-   out.push({k,d,kind:cass?'تمييز':'استئناف',next:up[0]||null,last:past[0]||null});}}
- out.sort((a,b)=>(a.next?0:1)-(b.next?0:1)||(a.next&&b.next?(a.next.date.localeCompare(b.next.date)||timeKey(a.next.time).localeCompare(timeKey(b.next.time))):String((b.last||{}).date||'').localeCompare(String((a.last||{}).date||''))));
+   out.push({k,d,kind:cass?'تمييز':'استئناف',next:up[0]||null,last:past[0]||null,filed:String(i.date||'').slice(0,10)});}}
+ out.sort((a,b)=>(a.next?0:1)-(b.next?0:1)||(a.next&&b.next?(a.next.date.localeCompare(b.next.date)||timeKey(a.next.time).localeCompare(timeKey(b.next.time))):(a.filed||'9999').localeCompare(b.filed||'9999')));
  return out;}
 function apFollowCard(seg){const L=apFollowData();const t0=today();
  const n={all:L.length,app:L.filter(x=>x.kind==='استئناف').length,cass:L.filter(x=>x.kind==='تمييز').length,none:L.filter(x=>!x.next).length};
  const f=L.filter(x=>homeAp==='all'||(homeAp==='app'&&x.kind==='استئناف')||(homeAp==='cass'&&x.kind==='تمييز')||(homeAp==='none'&&!x.next));
  const rows=f.map(x=>{const i=x.d.info||{};const nx=x.next;
-  return `<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small><span class="tag">${x.kind}</span> ${esc(i.type||'')} — رقم ${i.no?cnoH(i.no):'<span class="muted">بلا رقم</span>'}</small>${x.last&&x.last.decision?`<br><small class="muted">آخر قرار: ${esc(x.last.decision)}</small>`:''}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br>${nx?`<small>${nx.date===t0?'<span class="tag">اليوم</span> ':''}${esc(nx.date)}${nx.time?' '+esc(fmtTime(nx.time)):''}</small>`:`<small style="color:var(--red)">بلا جلسة بعد</small>${x.last?`<br><small>آخر جلسة ${esc(x.last.date)}</small>`:''}`}</div></div>`;}).join('')||'<div class="empty">لا توجد سجلات</div>';
+  return `<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small><span class="tag">${x.kind}</span> ${esc(i.type||'')} — رقم ${i.no?cnoH(i.no):'<span class="muted">بلا رقم</span>'}</small>${nx?'':(()=>{const c=apCirc(i);return `<br><small>تاريخ الرفع: ${x.filed?esc(x.filed):'<span class="muted">غير مسجل</span>'} — ${c?'الدائرة '+esc(c):'<span style="color:var(--red)">لم تُحدد الدائرة</span>'}</small>`;})()}${x.last&&x.last.decision?`<br><small class="muted">آخر قرار: ${esc(x.last.decision)}</small>`:''}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br>${nx?`<small>${nx.date===t0?'<span class="tag">اليوم</span> ':''}${esc(nx.date)}${nx.time?' '+esc(fmtTime(nx.time)):''}</small>`:`<small style="color:var(--red)">بلا جلسة بعد</small>${x.filed?`<br><small>منذ ${Math.max(0,Math.round((Date.parse(t0)-Date.parse(x.filed))/86400000))} يوم</small>`:''}${x.last?`<br><small>آخر جلسة ${esc(x.last.date)}</small>`:''}`}</div></div>`;}).join('')||'<div class="empty">لا توجد سجلات</div>';
  return `<div class="card homeApCard"><h2>متابعة جلسات استئناف وتمييز (${n.all})</h2>${seg('ap',homeAp,[['all','الكل'],['app','استئناف ('+n.app+')'],['cass','تمييز ('+n.cass+')'],['none','بلا جلسة قادمة ('+n.none+')']])}<div class="scroll">${rows}</div></div>`;}
 """
 for _a,_b in [
