@@ -181,7 +181,10 @@ ACT_H.docopen=()=>{if(DOC_URL)window.open(DOC_URL,'_blank');};
 // الملفات في الحاوية الخاصة نفسها (docs) داخل مجلد lawyer-docs/ الذي لا يقرؤه أو يرفع إليه إلا المالك والمدير (صلاحيات Supabase)
 // بيانات الملفات في سجل واحد بجدول staff_private (للمالك والمدير فقط)
 const LD_KINDS=[['idcard','الهوية'],['sign','اعتماد التوقيع'],['poa','توكيل']],LD_DOC='lawdocs';
-const ldLab=k=>(LD_KINDS.find(x=>x[0]===k)||[k,k])[1];
+// لغير المحامين (حسب «الصفة» في قائمة الموظفين) تُسمّى الصفوف: البطاقة المدنية، هوية المحاماة، التوكيلات
+const LD_ALT={idcard:'البطاقة المدنية',sign:'هوية المحاماة',poa:'التوكيلات'};
+const ldIsLawyer=s=>{const r=String((s&&s.role)||'').trim();return !r||/محام/.test(r);};
+const ldLab=(k,sid)=>{const s=sid&&data.staff.find(x=>x.id===sid);if(s&&!ldIsLawyer(s)&&LD_ALT[k])return LD_ALT[k];return (LD_KINDS.find(x=>x[0]===k)||[k,k])[1];};
 function ldAll(){return (((live.staffPrivate||{})[LD_DOC])||{}).items||{};}
 // الملفات الثلاثة يراها ويطبعها كل المستخدمين: بياناتها في سجل الفرد (staff.lawPub) وملفاتها في lawyer-docs/، والتعديل للمالك والمدير فقط
 const LD_PUB=new Set(['idcard','sign','poa']);
@@ -192,7 +195,7 @@ function ldPeople(){return data.staff.slice().sort((a,b)=>String(a.code||'').loc
 function showLawDocs(){
   const ro=!db||!isAdmin;
   const cards=ldPeople().map(s=>{const nm=staffFull(s)||s.name||'';
-    const rows=ldKinds().map(([k,lab])=>{const d=ldGet(s.id,k);const a=`data-id="${esc(s.id)}" data-k="${k}"`;
+    const rows=ldKinds().map(([k])=>{const lab=ldLab(k,s.id);const d=ldGet(s.id,k);const a=`data-id="${esc(s.id)}" data-k="${k}"`;
       const info=d?`<span class="muted">${esc(d.fileName||'ملف')}${d.at?' — '+esc(String(d.at).slice(0,10)):''}</span>`:'<span class="muted">لم يُرفع بعد</span>';
       const btns=d?`<button class="sec" data-act="ldview" ${a}>📄 عرض</button> ${ro?'':`<button class="sec" data-act="ldattach" ${a}>🔄 استبدال</button> <button class="del" data-act="lddel" ${a}>حذف</button>`}`:(ro?'':`<button class="sec" data-act="ldattach" ${a}>📎 إرفاق</button>`);
       return `<div class="ldrow"><b class="ldk">${lab}</b><div class="ldi">${info}</div><div class="ldb">${btns}</div></div>`;}).join('');
@@ -207,15 +210,15 @@ async function ldSave(sid,k,val){if(LD_PUB.has(k))return withLock('staff-'+sid,a
 ACT_H.ldattach=t=>{if(!isAdmin){flash('هذه الخانة للمالك والمدير فقط',true);return;}const sid=t.dataset.id,k=t.dataset.k;const s=data.staff.find(x=>x.id===sid);
   const inp=document.createElement('input');inp.type='file';inp.accept=POA_FTYPES.join(',');inp.onchange=async()=>{const file=inp.files&&inp.files[0];if(!file)return;
     flash('جارٍ رفع الملف...');try{const r=await uploadDoc(file,ldPath(k)+sid);const res=await ldSave(sid,k,{file:r.path,fileName:r.name,fileType:r.type,at:kwNow(),by:myId||''});
-      if(res.ok){if(res.old&&res.old.file&&res.old.file!==r.path)storageDel(res.old.file);flash('تم رفع '+ldLab(k));logAudit('رفع '+ldLab(k),'staff',sid,{name:(s&&s.name)||''});setTimeout(showLawDocs,400);}
+      if(res.ok){if(res.old&&res.old.file&&res.old.file!==r.path)storageDel(res.old.file);flash('تم رفع '+ldLab(k,sid));logAudit('رفع '+ldLab(k,sid),'staff',sid,{name:(s&&s.name)||''});setTimeout(showLawDocs,400);}
       else{storageDel(r.path);}}catch(err){flash('تعذر رفع الملف: '+err.message,true);}};inp.click();};
-ACT_H.ldview=async t=>{const sid=t.dataset.id,k=t.dataset.k;if(!isAdmin&&!LD_PUB.has(k))return;const d=ldGet(sid,k);if(!d||!d.file)return;const s=data.staff.find(x=>x.id===sid)||{};const lab=ldLab(k);const nm=staffFull(s)||s.name||'';
+ACT_H.ldview=async t=>{const sid=t.dataset.id,k=t.dataset.k;if(!isAdmin&&!LD_PUB.has(k))return;const d=ldGet(sid,k);if(!d||!d.file)return;const s=data.staff.find(x=>x.id===sid)||{};const lab=ldLab(k,sid);const nm=staffFull(s)||s.name||'';
   $('#panel').innerHTML=`<div class="toolbar"><h2>${esc(lab)} — ${esc(nm)}</h2><div><button class="primary" data-act="docprint" data-t="${esc(lab+' — '+nm)}">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(d.fileName||lab)}">⬇ تنزيل</button> <button class="sec" data-act="lawdocs">رجوع لهوية المحاماة</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
   try{const blob=await storageGet(d.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||d.fileType||'';
     box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="${esc(lab)}"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="${esc(lab)}">`;logAudit('عرض '+lab,'staff',sid,{name:nm});}
   catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
 ACT_H.lddel=async t=>{if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const sid=t.dataset.id,k=t.dataset.k;
-  const res=await ldSave(sid,k,null);if(res.ok){if(res.old&&res.old.file)storageDel(res.old.file);flash('تم حذف '+ldLab(k));logAudit('حذف '+ldLab(k),'staff',sid,{});setTimeout(showLawDocs,400);}};
+  const res=await ldSave(sid,k,null);if(res.ok){if(res.old&&res.old.file)storageDel(res.old.file);flash('تم حذف '+ldLab(k,sid));logAudit('حذف '+ldLab(k,sid),'staff',sid,{});setTimeout(showLawDocs,400);}};
 ACT_H.docdown=t=>{if(!DOC_URL)return;const a=document.createElement('a');a.href=DOC_URL;a.download=t.dataset.n||'توكيل';document.body.appendChild(a);a.click();a.remove();};
 '''
 MC_JS=r"""
