@@ -863,7 +863,7 @@ ACT_H.editdeg=t=>{
   $('#panel').innerHTML=`<div class="toolbar"><h2>تعديل درجة التقاضي — ${esc(code)}</h2><button class="sec" data-act="hear" data-code="${esc(code)}" data-deg="${n}">رجوع</button></div><form data-form="deg" data-code="${esc(code)}" data-n="${n}">${degFields(d.info||{})}<div style="margin-top:12px"><button class="primary" type="submit">حفظ</button></div></form>`;
 };
 ACT_H.backcase=()=>{const k=curCase();if(k)openCase(k.id,'details');};
-FORM_H.deg=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.n);{const k0=caseOfCode(code);if(k0&&!dupOk(k0.clientId,v.d_court,v.d_no,code,n))return;}if(await saveDeg(code,n,{info:degFromForm(v)})){flash('تم حفظ الدرجة');setTimeout(()=>showHear(code,n),400);}};
+FORM_H.deg=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.n);{const k0=caseOfCode(code);if(k0&&!dupOk(k0.clientId,v.d_court,v.d_no,code,n))return;}if(await saveDeg(code,n,{info:degFromForm(v)})){flash('تم حفظ الدرجة');setTimeout(()=>showHear(code,n),400);askCloseCase(code);}};
 ACT_H.hear=t=>showHear(t.dataset.code,t.dataset.deg?Number(t.dataset.deg):null);
 function showHear(code,onlyDeg){
   const k=caseOfCode(code); if(k) openCaseId=k.id;
@@ -882,7 +882,7 @@ FORM_H.ses=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const 
 ACT_H.sesdel=async t=>{if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n);const target=t.dataset.sid?null:(d.sessions||[])[Number(t.dataset.ix)];if(await saveDeg(code,n,cur=>{const arr=(cur.sessions||[]).slice();const ix=t.dataset.sid?arr.findIndex(s=>s.sid===t.dataset.sid):arr.findIndex(s=>sameItem(s,target));if(ix<0)return false;arr.splice(ix,1);return {sessions:arr};}))setTimeout(()=>showHear(code,n),400);};
 ACT_H.verdict=t=>{const code=t.dataset.code,n=Number(t.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n)||{};const vv=d.verdict||{};
   $('#panel').innerHTML=`<div class="toolbar"><h2>الحكم — ${esc(code)} — ${esc((d.info||{}).level||'')}</h2><button class="sec" data-act="hear" data-code="${esc(code)}" data-deg="${n}">رجوع</button></div><form class="grid" data-form="verdict" data-code="${esc(code)}" data-deg="${n}"><label>تاريخ الحكم *<input name="date" type="date" required value="${esc(vv.date||today())}"></label><label>النتيجة<select name="result">${optList(['لصالحنا','ضدنا','لصالحنا جزئياً','شطب','وقف','أخرى'],vv.result)}</select></label><label class="wide">منطوق الحكم<textarea name="text" rows="4">${esc(vv.text||'')}</textarea></label><label>إنهاء الدرجة<select name="close"><option value="1">نعم، اجعل حالة الدرجة «منتهية»</option><option value="">لا</option></select></label><button class="primary" type="submit">حفظ الحكم</button></form>`;};
-FORM_H.verdict=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n)||{info:{}};if(!verdictOk(d,v))return;const info=Object.assign({},d.info||{});if(v.close){info.status='منتهية';info.end=info.end||v.date;}if(await saveDeg(code,n,{verdict:{date:v.date,result:v.result,text:v.text},info})){flash('تم حفظ الحكم');setTimeout(()=>showHear(code,n),400);}};
+FORM_H.verdict=async(f,v)=>{const code=f.dataset.code,n=Number(f.dataset.deg);const d=(HEAR[code]||[]).find(x=>x.deg===n)||{info:{}};if(!verdictOk(d,v))return;const info=Object.assign({},d.info||{});if(v.close){info.status='منتهية';info.end=info.end||v.date;}if(await saveDeg(code,n,{verdict:{date:v.date,result:v.result,text:v.text},info})){flash('تم حفظ الحكم');setTimeout(()=>showHear(code,n),400);if(info.status==='منتهية')askCloseCase(code);}};
 
 function hearView(){
   if(!hearLoaded) return `<div class="card"><div class="empty">جارٍ تحميل الجلسات...</div></div>`;
@@ -1567,6 +1567,10 @@ function dqView(){
   <h3>قضايا متداولة بلا محامٍ (${noLaw.length}) — وكل القضايا بلا محامٍ (${data.cases.filter(k=>!k.lawyerId).length})</h3>
   <div class="grid2" style="max-width:640px"><label>تعيين محامٍ لكل القضايا المتداولة التي بلا محامٍ<select id="bulkLaw">${staffOpts('')}</select></label><label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="bulkLawAll" style="width:auto"> كل الحالات (متداولة ومنتهية)</label></div><button class="sec" data-act="bulklaw" style="margin-top:6px">تعيين</button>`;
 }
+async function askCloseCase(code){await sleep(700);if(ro())return;const k=caseOfCode(code);if(!k||k.status!=='متداولة')return;const ds=HEAR[code]||[];if(!ds.length||!ds.every(d=>(d.info||{}).status==='منتهية'))return;const last=ds[ds.length-1];if(!last.verdict||!last.verdict.date)return;
+ const a=appealInfo(last);const note=a&&a.left>=0?'\n\nميعاد '+a.kind+' ينتهي '+a.due+'، والقضية المنتهية لا تظهر في قائمة «الطعون».':'';
+ if(!confirm('انتهت كل درجات القضية '+code+' بحكم. هل تريد إغلاق القضية؟ (تصبح حالتها «منتهية»)'+note))return;
+ if(await saveCase(k,cur=>{if(cur.status!=='متداولة')return cur;cur.status='منتهية';if(!cur.end)cur.end=last.verdict.date;return cur;}))flash('أُغلقت القضية '+code);}
 function staleOld(){const lim=dayStr(-60);return data.cases.filter(k=>{if(k.status!=='متداولة')return false;const d=HEAR[k.code]||[];if(!d.length)return false;const last=d[d.length-1];return last.verdict&&(last.info||{}).status==='منتهية'&&(last.verdict.date||'')<lim;});}
 ACT_H.setstatus=async t=>{const k=data.cases.find(x=>x.id===t.dataset.id);if(k&&await saveCase(k,cur=>Object.assign(cur,{status:t.dataset.v})))flash('تم');};
 ACT_H.bulkclose=async t=>{if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}t.disabled=true;const list=staleOld();let n=0;for(const k of list){if(await saveCase(k,cur=>{if(cur.status!=='متداولة')return cur;const ve=(HEAR[k.code].slice(-1)[0].verdict||{}).date||'';const o=Object.assign(cur,{prevStatus:cur.status,autoClosed:true,status:'منتهية'});if(!cur.end&&ve){o.end=ve;o.autoEnd=true;}return o;})){n++;}if(n%20===0)await sleep(300);}try{await write('meta','lastBulkClose',{id:'lastBulkClose',ids:list.map(k=>k.id),at:kwNow(),by:myId||''});}catch(e){}flash('حُدّثت '+n+' قضية');};
@@ -2997,7 +3001,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='d8d2301a4e';APP_NUM_S='0.0285';try{document.getElementById('appVer').textContent='الإصدار: 0.0285';}catch(e){}
+APP_V='93378ce746';APP_NUM_S='0.0286';try{document.getElementById('appVer').textContent='الإصدار: 0.0286';}catch(e){}
 bootAuth();
 
 // تحديث تقني
