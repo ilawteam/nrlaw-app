@@ -729,8 +729,9 @@ supa=supa.replace("const SBDB={collection:col=>makeQuery(col),","const SBDB={bul
 assert 'bulkSet' in supa
 
 # قائمة الحساب في الأعلى
+# زر «تحليل المكتب» مخفي بطلب المستخدم (21 ديسمبر 2026)؛ الكود باقٍ: لإرجاعه احذف style="display:none" من الزرين (هنا وفي قائمة «المزيد» بالجوال)
 body=body.replace('<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة الصفحة</button>',
-  '<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><button class="sec anbtn" data-act="analytics" title="تحليل المكتب">📊 تحليل المكتب</button><button class="sec anbtn ldbtn" data-act="lawdocs" title="هوية المحاماة" style="display:none">🪪 هوية المحاماة</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:max-content;min-width:210px;max-width:calc(100vw - 16px)"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="pushtoggle" id="pushBtn">🔔 تفعيل الإشعارات</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button><div class="muted" id="appVer" style="font-size:11px;padding:6px 10px" dir="ltr"></div></div></div>')
+  '<button class="sec" data-act="printview" title="طباعة الصفحة الحالية">🖨 طباعة</button><button class="sec anbtn" data-act="analytics" title="تحليل المكتب" style="display:none">📊 تحليل المكتب</button><button class="sec anbtn ldbtn" data-act="lawdocs" title="هوية المحاماة" style="display:none">🪪 هوية المحاماة</button><div id="acWrap" style="position:relative"><button class="sec" data-act="acmenu" title="حسابي">👤</button><div id="acMenu" class="gs-box" style="display:none;right:auto;left:0;width:max-content;min-width:210px;max-width:calc(100vw - 16px)"><button class="gs-i" data-act="lock">🔒 قفل الآن</button><button class="gs-i" data-act="chpass">🔑 تغيير كلمة السر</button><button class="gs-i" data-act="myack">📄 طباعة إقراري بالسرية</button><button class="gs-i" data-act="pushtoggle" id="pushBtn">🔔 تفعيل الإشعارات</button><button class="gs-i" data-act="bioreset">👆 إعادة تفعيل البصمة على هذا الجهاز</button><button class="gs-i" data-act="logout">⏏ تسجيل الخروج</button><div class="muted" id="appVer" style="font-size:11px;padding:6px 10px" dir="ltr"></div></div></div>')
 assert 'acmenu' in body
 body=body.replace('<h1>نظام إدارة المكتب القانوني</h1>','<div class="brandrow"><img src="icons/logo.png?v=2" alt="" class="hlogo"><div class="brand"><h1>مكـتب المحـامية نــادية الرويــعي</h1><div id="hello" class="hello"></div></div></div>',1)
 assert 'id="hello"' in body
@@ -1509,7 +1510,7 @@ appjs+=r"""
   const sh=document.createElement('div');sh.id='bsheet';
   sh.innerHTML='<div class="bsback" data-act="bmoreclose"></div><nav class="bspanel" aria-label="المزيد"><div class="bsgrab"></div>'
     +OTHER.map(t=>'<button data-tab="'+t+'"><span class="bic">'+svg(IC[t]?t:'dot')+'</span><span class="bl">'+lab(t)+'</span><span class="bchev">‹</span></button>').join('')
-    +'<button data-act="analytics"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button>'
+    +'<button data-act="analytics" style="display:none"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button>'
     +'<button data-act="lawdocs" class="ldsheet" style="display:none"><span class="bic">'+svg('idcard')+'</span><span class="bl">هوية المحاماة</span><span class="bchev">‹</span></button></nav>';
   document.body.appendChild(sh);document.body.appendChild(bn);
   const close=()=>sh.classList.remove('show');

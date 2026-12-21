@@ -3029,7 +3029,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='25735459cf';APP_NUM_S='0.0278';try{document.getElementById('appVer').textContent='الإصدار: 0.0278';}catch(e){}
+APP_V='79455c9b0f';APP_NUM_S='0.0279';try{document.getElementById('appVer').textContent='الإصدار: 0.0279';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3063,7 +3063,7 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
   const sh=document.createElement('div');sh.id='bsheet';
   sh.innerHTML='<div class="bsback" data-act="bmoreclose"></div><nav class="bspanel" aria-label="المزيد"><div class="bsgrab"></div>'
     +OTHER.map(t=>'<button data-tab="'+t+'"><span class="bic">'+svg(IC[t]?t:'dot')+'</span><span class="bl">'+lab(t)+'</span><span class="bchev">‹</span></button>').join('')
-    +'<button data-act="analytics"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button>'
+    +'<button data-act="analytics" style="display:none"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button>'
     +'<button data-act="lawdocs" class="ldsheet" style="display:none"><span class="bic">'+svg('idcard')+'</span><span class="bl">هوية المحاماة</span><span class="bchev">‹</span></button></nav>';
   document.body.appendChild(sh);document.body.appendChild(bn);
   const close=()=>sh.classList.remove('show');
