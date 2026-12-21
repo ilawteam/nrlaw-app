@@ -2231,6 +2231,14 @@ assert appjs.count("['appeal','هل تود الطعن']")==1
 appjs=appjs.replace("['appeal','هل تود الطعن']","['appeal','الطعون']")
 assert 'تود الطعن' not in appjs
 
+# اسم الحاضر يُعرض بصيغة واحدة من قائمة الأفراد في كل الجداول والتصدير (21-12-2026)
+for _a,_b,_n in [("${esc(x.s.who)}","${esc(whoLabel(x.s))}",2),("${esc(s.who)}","${esc(whoLabel(s))}",1),
+                 ("x.s.type,x.s.who,x.s.decision","x.s.type,whoLabel(x.s),x.s.decision",1),
+                 ("s.date,s.type,s.who,s.decision","s.date,s.type,whoLabel(s),s.decision",1),
+                 ("${esc(r.x.s.who||'')}","${esc(whoLabel(r.x.s))}",1)]:
+    assert appjs.count(_a)==_n,(_a,appjs.count(_a))
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
