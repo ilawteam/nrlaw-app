@@ -2559,6 +2559,50 @@ _PZ=r"""
 }catch(e){}})();
 """
 appjs=appjs.rstrip('\n')+'\n'+_PZ
+# ===== المبالغ: الرقم ثم «د.ك» في كل التطبيق (22-12-2026) =====
+def _kr(a,b,cnt=1):
+    global appjs
+    assert appjs.count(a)==cnt, 'KD MISSING/COUNT: '+a[:80]+' '+str(appjs.count(a))
+    appjs=appjs.replace(a,b)
+# كل عرض لمبلغ: الرقم بثلاث خانات ثم «د.ك». الرقم معزول باتجاه يسار-يمين فتبقى إشارة السالب ملاصقة له من اليسار في الصفحة العربية
+_kr("const fmt=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});",
+    "const fmtN=n=>{let x=Math.round(Number(n||0)*1000)/1000;if(!isFinite(x)||x===0)x=0;return x.toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});};\nconst fmt=n=>'\\u2066'+fmtN(n)+'\\u2069 '+KD;")
+# «د.ك» صار جزءاً من fmt، فلا تكرار بعده
+_kr(")} ${KD}",")}",6)
+_kr("المبلغ (${KD})</th>","المبلغ</th>")
+# ملفات CSV تبقى أرقاماً (تُحسب في Excel)، والعملة في عنوان العمود
+_kr("'المبلغ']].concat(data.tx.filter","'المبلغ (د.ك)']].concat(data.tx.filter")
+_kr("[['التاريخ','رقم السند','البيان','قبض','صرف','الرصيد']]","[['التاريخ','رقم السند','البيان','قبض (د.ك)','صرف (د.ك)','الرصيد (د.ك)']]")
+_kr("const s=String(x??'');","const s=String(x??'').replace(/[\\u2066-\\u2069]/g,'');")
+_kr("const txt=REP_ROWS.map(r=>r.join('\\t')).join('\\n');","const txt=REP_ROWS.map(r=>r.join('\\t')).join('\\n').replace(/[\\u2066-\\u2069]/g,'');")
+# سجل الحركات: المبالغ المعدلة تظهر بالرقم ثم د.ك
+_kr("if(typeof v==='object')return Array.isArray(v)","if((k==='amount'||k==='cost'||k==='total')&&v!==''&&isFinite(Number(v)))return fmt(v);if(typeof v==='object')return Array.isArray(v)")
+# خانات إدخال المبلغ: بعد الخروج من الخانة يظهر «45.500 د.ك»، وعند الكتابة الرقم وحده. القيمة المحفوظة رقم كما هي (طبقة عرض فوق الخانة فقط)
+appjs=appjs.rstrip('\n')+'\n'+r"""
+(function(){try{
+  var SEL='input[type=number][step="0.001"]';
+  var st=document.createElement('style');
+  st.textContent='.kdw{position:relative;display:block;min-width:0}.kdw>input{width:100%;box-sizing:border-box}.kdw.kdon>input{color:transparent!important;-webkit-text-fill-color:transparent!important}.kdo{position:absolute;display:none;align-items:center;pointer-events:none;white-space:nowrap;overflow:hidden;box-sizing:border-box;direction:rtl}.kdw.kdon>.kdo{display:flex}';
+  document.head.appendChild(st);
+  function txt(v){if(v==null||String(v).trim()==='')return null;var n=Number(v);if(!isFinite(n))return null;n=Math.round(n*1000)/1000;if(n===0)n=0;return n.toLocaleString('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});}
+  function wrap(inp){if(inp.parentNode&&inp.parentNode.classList&&inp.parentNode.classList.contains('kdw'))return;var w=document.createElement('span');w.className='kdw';var o=document.createElement('span');o.className='kdo';o.appendChild(document.createElement('span'));inp.parentNode.insertBefore(w,inp);w.appendChild(inp);w.appendChild(o);}
+  function sync(inp){var w=inp.parentNode;if(!w||!w.classList||!w.classList.contains('kdw'))return;var o=w.lastChild;var t=txt(inp.value);var on=t!==null&&document.activeElement!==inp;
+    if(on){w.classList.remove('kdon');var cs=getComputedStyle(inp);
+      o.style.top=inp.offsetTop+'px';o.style.left=inp.offsetLeft+'px';o.style.width=inp.offsetWidth+'px';o.style.height=inp.offsetHeight+'px';
+      o.style.paddingLeft=(parseFloat(cs.paddingLeft)+parseFloat(cs.borderLeftWidth))+'px';o.style.paddingRight=(parseFloat(cs.paddingRight)+parseFloat(cs.borderRightWidth))+'px';
+      o.style.fontFamily=cs.fontFamily;o.style.fontSize=cs.fontSize;o.style.fontWeight=cs.fontWeight;o.style.color=cs.color;
+      var a=cs.textAlign;o.style.justifyContent=(a==='left'||(a==='end'&&cs.direction==='rtl')||(a==='start'&&cs.direction==='ltr'))?'flex-end':(a==='center'?'center':'flex-start');
+      var s2='\u2066'+t+'\u2069 د.ك';if(o.firstChild.textContent!==s2)o.firstChild.textContent=s2;}
+    w.classList.toggle('kdon',on);}
+  function all(){document.querySelectorAll(SEL).forEach(function(i){wrap(i);sync(i);});}
+  var q=0;function later(){if(q)return;q=requestAnimationFrame(function(){q=0;all();});}
+  ['input','change','focusin','focusout'].forEach(function(n){document.addEventListener(n,function(e){var t=e.target;if(t&&t.matches&&t.matches(SEL)){if(n==='focusout')setTimeout(function(){sync(t);},0);else sync(t);}},true);});
+  document.addEventListener('reset',function(){setTimeout(all,0);},true);
+  window.addEventListener('resize',later);
+  new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
+  all();
+}catch(e){}})();
+"""
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
