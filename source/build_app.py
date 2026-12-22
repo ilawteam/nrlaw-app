@@ -1454,7 +1454,8 @@ _PH=('<style id="phoneFit">#bnav,#bsheet{display:none}'
  'main{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}'
  # "more" sheet
  '#bsheet.show{display:block;position:fixed;inset:0;z-index:39}'
- '#bsheet .bsback{position:absolute;inset:0;background:rgba(30,25,15,.35)}'
+ '#bsheet .bsback{position:absolute;inset:0;background:rgba(30,25,15,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}'
+ '#bsheet .bspanel{overscroll-behavior:contain}#bsheet .bsgrab{width:56px!important;height:5px!important;margin:6px auto 8px!important}'
  '#bsheet .bspanel{position:absolute;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));background:var(--card);border-radius:18px 18px 0 0;padding:6px 14px 8px;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(0,0,0,.12);max-height:70vh;overflow:auto}'
  '#bsheet .bsgrab{width:40px;height:4px;border-radius:2px;background:#d9cfbd;margin:4px auto 6px}'
  '#bsheet button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:14px 4px!important;font-size:15.5px!important;color:var(--text);text-align:start;cursor:pointer}'
@@ -1502,8 +1503,30 @@ appjs+=r"""
     +'<button data-act="analytics" style="display:none"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button>'
     +'<button data-act="lawdocs" class="ldsheet" style="display:none"><span class="bic">'+svg('idcard')+'</span><span class="bl">هوية المحاماة</span><span class="bchev">‹</span></button></nav>';
   document.body.appendChild(sh);document.body.appendChild(bn);
-  const close=()=>sh.classList.remove('show');
-  ACT_H.bmore=()=>{sh.classList.toggle('show');};
+  const pnl=sh.querySelector('.bspanel'),bk=sh.querySelector('.bsback');
+  const reset=()=>{pnl.style.transition='';pnl.style.transform='';bk.style.transition='';bk.style.opacity='';};
+  const close=()=>{sh.classList.remove('show');reset();};
+  // 22-12-2026: القائمة تُغلق بالسحب للأسفل، وبلمس الخلفية المعتمة، وباختيار أي تبويب في الشريط السفلي
+  bk.addEventListener('click',close);
+  bk.addEventListener('touchend',e=>{if(e.changedTouches.length===1&&(!e.touches||!e.touches.length)){e.preventDefault();close();}},{passive:false});
+  bn.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tab]');if(b&&sh.classList.contains('show'))setTimeout(close,0);});
+  let dg=null;
+  pnl.addEventListener('touchstart',e=>{if(e.touches.length!==1){dg=null;return;}dg={y0:e.touches[0].clientY,t0:Date.now(),on:false,dy:0};},{passive:true});
+  pnl.addEventListener('touchmove',e=>{if(!dg)return;if(e.touches.length!==1){dg=null;reset();return;}
+    const dy=e.touches[0].clientY-dg.y0;
+    if(!dg.on){if(dy>6&&pnl.scrollTop<=0)dg.on=true;else if(Math.abs(dy)>6){dg=null;return;}else return;}
+    e.preventDefault();dg.dy=Math.max(0,dy);
+    pnl.style.transition='none';pnl.style.transform='translateY('+dg.dy+'px)';
+    bk.style.transition='none';bk.style.opacity=String(Math.max(0.15,1-dg.dy/(pnl.offsetHeight||400)));
+  },{passive:false});
+  const dEnd=()=>{if(!dg)return;const d=dg;dg=null;if(!d.on)return;
+    const v=d.dy/Math.max(1,Date.now()-d.t0);
+    pnl.style.transition='transform .2s ease-out';bk.style.transition='opacity .2s ease-out';
+    if(d.dy>70||v>0.5){pnl.style.transform='translateY(110%)';bk.style.opacity='0';setTimeout(close,200);}
+    else{pnl.style.transform='translateY(0px)';bk.style.opacity='';setTimeout(()=>{if(sh.classList.contains('show'))reset();},220);}
+  };
+  pnl.addEventListener('touchend',dEnd);pnl.addEventListener('touchcancel',dEnd);
+  ACT_H.bmore=()=>{reset();sh.classList.toggle('show');};
   ACT_H.bmoreclose=close;
   sh.querySelector('.bspanel').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0);});
   let q=0;const sync=()=>{q=0;
@@ -2527,6 +2550,12 @@ _PZ=r"""
   window.addEventListener('blur',function(){if(on)end();});
   document.addEventListener('visibilitychange',function(){if(on)end();});
   window.addEventListener('beforeprint',function(){if(on||els.length){on=false;restore(true);}});
+  // 22-12-2026: الآيفون لا يرسل «اللمس» عند الضغط على مساحة فارغة (خلفية معتمة، فراغ في الصفحة)، فتبقى القوائم المنبثقة مفتوحة.
+  // كل طبقة في الصفحة تُعلَّم قابلة للضغط، فتُغلق القوائم عند لمس أي مكان خارجها في كل التطبيق
+  var noop=function(){},seen=new WeakSet();
+  function mark(){Array.prototype.forEach.call(document.body.children,function(el){if(seen.has(el)||/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName))return;seen.add(el);el.addEventListener('click',noop);});}
+  st.textContent+='html{-webkit-tap-highlight-color:transparent}';
+  mark();new MutationObserver(mark).observe(document.body,{childList:true});
 }catch(e){}})();
 """
 appjs=appjs.rstrip('\n')+'\n'+_PZ

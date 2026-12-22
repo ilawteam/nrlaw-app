@@ -3087,7 +3087,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='e7de1ad717';APP_NUM_S='0.0295';try{document.getElementById('appVer').textContent='الإصدار: 0.0295';}catch(e){}
+APP_V='f3584e080d';APP_NUM_S='0.0296';try{document.getElementById('appVer').textContent='الإصدار: 0.0296';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3124,8 +3124,30 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
     +'<button data-act="analytics" style="display:none"><span class="bic">'+svg('analytics')+'</span><span class="bl">تحليل المكتب</span><span class="bchev">‹</span></button>'
     +'<button data-act="lawdocs" class="ldsheet" style="display:none"><span class="bic">'+svg('idcard')+'</span><span class="bl">هوية المحاماة</span><span class="bchev">‹</span></button></nav>';
   document.body.appendChild(sh);document.body.appendChild(bn);
-  const close=()=>sh.classList.remove('show');
-  ACT_H.bmore=()=>{sh.classList.toggle('show');};
+  const pnl=sh.querySelector('.bspanel'),bk=sh.querySelector('.bsback');
+  const reset=()=>{pnl.style.transition='';pnl.style.transform='';bk.style.transition='';bk.style.opacity='';};
+  const close=()=>{sh.classList.remove('show');reset();};
+  // 22-12-2026: القائمة تُغلق بالسحب للأسفل، وبلمس الخلفية المعتمة، وباختيار أي تبويب في الشريط السفلي
+  bk.addEventListener('click',close);
+  bk.addEventListener('touchend',e=>{if(e.changedTouches.length===1&&(!e.touches||!e.touches.length)){e.preventDefault();close();}},{passive:false});
+  bn.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-tab]');if(b&&sh.classList.contains('show'))setTimeout(close,0);});
+  let dg=null;
+  pnl.addEventListener('touchstart',e=>{if(e.touches.length!==1){dg=null;return;}dg={y0:e.touches[0].clientY,t0:Date.now(),on:false,dy:0};},{passive:true});
+  pnl.addEventListener('touchmove',e=>{if(!dg)return;if(e.touches.length!==1){dg=null;reset();return;}
+    const dy=e.touches[0].clientY-dg.y0;
+    if(!dg.on){if(dy>6&&pnl.scrollTop<=0)dg.on=true;else if(Math.abs(dy)>6){dg=null;return;}else return;}
+    e.preventDefault();dg.dy=Math.max(0,dy);
+    pnl.style.transition='none';pnl.style.transform='translateY('+dg.dy+'px)';
+    bk.style.transition='none';bk.style.opacity=String(Math.max(0.15,1-dg.dy/(pnl.offsetHeight||400)));
+  },{passive:false});
+  const dEnd=()=>{if(!dg)return;const d=dg;dg=null;if(!d.on)return;
+    const v=d.dy/Math.max(1,Date.now()-d.t0);
+    pnl.style.transition='transform .2s ease-out';bk.style.transition='opacity .2s ease-out';
+    if(d.dy>70||v>0.5){pnl.style.transform='translateY(110%)';bk.style.opacity='0';setTimeout(close,200);}
+    else{pnl.style.transform='translateY(0px)';bk.style.opacity='';setTimeout(()=>{if(sh.classList.contains('show'))reset();},220);}
+  };
+  pnl.addEventListener('touchend',dEnd);pnl.addEventListener('touchcancel',dEnd);
+  ACT_H.bmore=()=>{reset();sh.classList.toggle('show');};
   ACT_H.bmoreclose=close;
   sh.querySelector('.bspanel').addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(close,0);});
   let q=0;const sync=()=>{q=0;
@@ -3191,4 +3213,10 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
   window.addEventListener('blur',function(){if(on)end();});
   document.addEventListener('visibilitychange',function(){if(on)end();});
   window.addEventListener('beforeprint',function(){if(on||els.length){on=false;restore(true);}});
+  // 22-12-2026: الآيفون لا يرسل «اللمس» عند الضغط على مساحة فارغة (خلفية معتمة، فراغ في الصفحة)، فتبقى القوائم المنبثقة مفتوحة.
+  // كل طبقة في الصفحة تُعلَّم قابلة للضغط، فتُغلق القوائم عند لمس أي مكان خارجها في كل التطبيق
+  var noop=function(){},seen=new WeakSet();
+  function mark(){Array.prototype.forEach.call(document.body.children,function(el){if(seen.has(el)||/^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(el.tagName))return;seen.add(el);el.addEventListener('click',noop);});}
+  st.textContent+='html{-webkit-tap-highlight-color:transparent}';
+  mark();new MutationObserver(mark).observe(document.body,{childList:true});
 }catch(e){}})();
