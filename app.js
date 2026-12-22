@@ -3087,7 +3087,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='6e730fb613';APP_NUM_S='0.0294';try{document.getElementById('appVer').textContent='الإصدار: 0.0294';}catch(e){}
+APP_V='e7de1ad717';APP_NUM_S='0.0295';try{document.getElementById('appVer').textContent='الإصدار: 0.0295';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3141,4 +3141,54 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
   new MutationObserver(()=>{if(!q)q=requestAnimationFrame(sync);}).observe(hn,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
   sync();
+}catch(e){}})();
+
+;(function(){try{
+  var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+  if(!touch||!(window.matchMedia&&matchMedia('(pointer:coarse)').matches))return;
+  var st=document.createElement('style');
+  st.textContent='html{touch-action:pan-x pan-y}@media print{.pzA{transform:none!important;transition:none!important}}';
+  document.head.appendChild(st);
+  var MAX=5,on=false,d0=0,m0=null,s=1,tx=0,ty=0,els=[],raf=0,lastEnd=0;
+  function dist(t){var a=t[0],b=t[1];return Math.hypot(b.clientX-a.clientX,b.clientY-a.clientY);}
+  function mid(t){return{x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2};}
+  function layers(){var out=[];Array.prototype.forEach.call(document.body.children,function(el){
+    if(/^(SCRIPT|STYLE|LINK|TEMPLATE|NOSCRIPT)$/.test(el.tagName)||el.id==='printArea')return;
+    var cs=getComputedStyle(el);if(cs.display==='none'||cs.visibility==='hidden')return;
+    var r=el.getBoundingClientRect();if(!r.width&&!r.height)return;
+    out.push({el:el,ox:m0.x-r.left,oy:m0.y-r.top,sv:[el.style.transform,el.style.transformOrigin,el.style.transition,el.style.willChange]});
+  });return out;}
+  function paint(){raf=0;var v='translate('+tx+'px,'+ty+'px) scale('+s+')';
+    els.forEach(function(o){o.el.style.transform=v;});}
+  function start(t){
+    if(els.length)restore(true);
+    on=true;d0=dist(t)||1;m0=mid(t);s=1;tx=0;ty=0;els=layers();
+    els.forEach(function(o){var e=o.el;e.classList.add('pzA');e.style.transition='none';e.style.willChange='transform';e.style.transformOrigin=o.ox+'px '+o.oy+'px';});
+  }
+  function restore(now){var list=els;els=[];
+    list.forEach(function(o){var e=o.el;
+      var fin=function(){e.classList.remove('pzA');e.style.transform=o.sv[0];e.style.transformOrigin=o.sv[1];e.style.transition=o.sv[2];e.style.willChange=o.sv[3];};
+      if(now||(s<=1.01&&!tx&&!ty)){fin();return;}
+      e.style.transition='transform .22s ease-out';e.style.transform='translate(0px,0px) scale(1)';
+      var done=false,f=function(){if(done)return;done=true;e.removeEventListener('transitionend',f);fin();};
+      e.addEventListener('transitionend',f);setTimeout(f,350);
+    });}
+  function end(){if(!on)return;on=false;if(raf){cancelAnimationFrame(raf);raf=0;}lastEnd=Date.now();restore(false);}
+  document.addEventListener('touchstart',function(e){if(e.touches.length===2){e.preventDefault();start(e.touches);}else if(e.touches.length>2&&on){e.preventDefault();}},{passive:false,capture:true});
+  document.addEventListener('touchmove',function(e){
+    if(e.touches.length<2){return;}
+    e.preventDefault();if(!on){start(e.touches);return;}
+    var m=mid(e.touches);s=Math.min(MAX,Math.max(1,dist(e.touches)/d0));
+    tx=s>1.01?m.x-m0.x:0;ty=s>1.01?m.y-m0.y:0;
+    if(!raf)raf=requestAnimationFrame(paint);
+  },{passive:false,capture:true});
+  document.addEventListener('touchend',function(e){if(on&&e.touches.length<2)end();},{capture:true});
+  document.addEventListener('touchcancel',function(e){if(on&&e.touches.length<2)end();},{capture:true});
+  // منع تكبير سفاري الأصلي (يبقى عالقاً) — الآيفون والآيباد
+  ['gesturestart','gesturechange','gestureend'].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();},{passive:false});});
+  // لا تُفتح نافذة أو زر بالخطأ عند رفع الأصابع بعد التكبير
+  document.addEventListener('click',function(e){if(on||Date.now()-lastEnd<400){e.preventDefault();e.stopPropagation();}},true);
+  window.addEventListener('blur',function(){if(on)end();});
+  document.addEventListener('visibilitychange',function(){if(on)end();});
+  window.addEventListener('beforeprint',function(){if(on||els.length){on=false;restore(true);}});
 }catch(e){}})();
