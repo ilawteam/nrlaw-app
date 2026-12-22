@@ -338,7 +338,7 @@ function srchExtra(x){const o=[];try{const cl=id=>{const c=clientMap[id];if(c)o.
 const filt=arr=>{if(!q)return arr;const nq=srchNorm(q);return arr.filter(x=>srchNorm(JSON.stringify(x)+' '+srchExtra(x)).includes(nq));};
 let clientMap={};
 const clientName=id=>(clientMap[id]||{}).name||'—';
-const staffName=id=>(data.staff.find(s=>s.id===id)||{}).name||'—';
+const staffName=id=>id==='office'?'المكتب':((data.staff.find(s=>s.id===id)||{}).name||'—');
 const byName=id=>{if(!id)return '';const l=(live.links||{})[id];if(l&&l.staffId){const s=data.staff.find(x=>x.id===l.staffId);if(s)return staffFull(s);}const n=names[id]||'';return /@nrlaw\.app$/.test(n)?n.replace('@nrlaw.app',''):n;};
 const opts=(arr,sel)=>arr.map(o=>`<option value="${esc(o.id)}"${o.id===sel?' selected':''}>${esc(o.name)}</option>`).join('');
 const empty=cols=>`<tr><td colspan="${cols}" class="empty">لا توجد سجلات بعد</td></tr>`;
@@ -786,9 +786,9 @@ function casePane(k){
   }
   if(caseTab==='moves'){
     const mv=k.moves||[];
-    const rows=mv.map((m,i)=>`<tr><td>${esc(staffName(m.staffId))}</td><td>${esc(m.start)}</td><td>${esc(m.end)}</td><td>${esc(m.notes)}</td><td>${m.end?'<span class="tag">سُلِّم</span>':'<span class="tag" style="background:#e3f6ea;color:var(--green)">لديه الآن</span>'}</td><td>${listDel('moves',i)}</td></tr>`).join('');
+    const rows=mv.map((m,i)=>`<tr><td>${esc(staffName(m.staffId))}</td><td>${esc(m.start)}</td><td>${esc(m.end)}</td><td>${esc(m.notes)}</td><td>${m.end?'<span class="tag">سُلِّم</span>':m.staffId==='office'?'<span class="tag">في المكتب</span>':'<span class="tag" style="background:#e3f6ea;color:var(--green)">لديه الآن</span>'}</td><td>${listDel('moves',i)}</td></tr>`).join('');
     const cur=mv.find(m=>!m.end);
-    return `<div class="muted" style="margin-bottom:8px">${cur?`الملف الآن لدى: <b>${esc(staffName(cur.staffId))}</b> منذ ${esc(cur.start)}`:'لم تُسجَّل حركة للملف بعد.'}</div>`+subTable(['الاسم','تاريخ الاستلام','تاريخ التسليم','ملاحظات','الحالة',''],rows)+(ro()?'':`<form class="grid" data-form="move" style="margin-top:10px"><label>تسليم الملف إلى *<select name="staffId" required>${staffOpts('')}</select></label><label>التاريخ<input name="start" type="date" value="${t0}"></label><label class="wide">ملاحظات<input name="notes"></label><button class="primary" type="submit">تسجيل استلام</button></form>`);
+    return `<div class="muted" style="margin-bottom:8px">${cur?`الملف الآن لدى: <b>${esc(staffName(cur.staffId))}</b> منذ ${esc(cur.start)}`:'لم تُسجَّل حركة للملف بعد، فهو لدى المكتب.'}</div>`+subTable(['الاسم','تاريخ الاستلام','تاريخ التسليم','ملاحظات','الحالة',''],rows)+(ro()?'':`<form class="grid" data-form="move" style="margin-top:10px"><label>تسليم الملف إلى *<select name="staffId" required>${staffOpts('').replace('</option>','</option><option value="office">لدى المكتب</option>')}</select></label><label>التاريخ<input name="start" type="date" value="${t0}"></label><label class="wide">ملاحظات<input name="notes"></label><button class="primary" type="submit">تسجيل استلام</button></form>`);
   }
   return '';
 }
@@ -874,7 +874,7 @@ FORM_H.newcase=async(f,v,meta)=>{
 };
 FORM_H.caseinfo=async(f,v,meta)=>{const k=curCase();if(await saveCase(k,{subject:v.subject.trim(),start:v.start,end:v.end,status:v.status,lawyerId:v.lawyerId,fileNo:v.fileNo,opponent:v.opponent,role:v.role,notes:v.notes,follow:(v.follow||'').trim()},meta)){flash('تم الحفظ');setTimeout(()=>openCase(k.id),350);}};
 FORM_H.clist=async(f,v,meta)=>{const k=curCase();const key=f.dataset.key;if(await saveCase(k,cur=>{cur[key]=(cur[key]||[]).concat([v]);return cur;},meta)){flash('تمت الإضافة');setTimeout(()=>openCase(k.id),350);}};
-FORM_H.move=async(f,v,meta)=>{const k=curCase();if(await saveCase(k,cur=>{const mv=(cur.moves||[]).map(m=>m.end?m:Object.assign({},m,{end:v.start||today()}));mv.push({staffId:v.staffId,start:v.start||today(),end:'',notes:v.notes});cur.moves=mv;return cur;},meta)){flash('تم تسجيل الاستلام');setTimeout(()=>openCase(k.id),350);}};
+FORM_H.move=async(f,v,meta)=>{const k=curCase();if(await saveCase(k,cur=>{const mv=(cur.moves||[]).map(m=>m.end?m:Object.assign({},m,{end:v.start||today()}));mv.push({staffId:v.staffId,start:v.start||today(),end:'',notes:v.notes});cur.moves=mv;return cur;},meta)){flash(v.staffId==='office'?'أُعيد الملف إلى المكتب':'تم تسجيل الاستلام');setTimeout(()=>openCase(k.id),350);}};
 ACT_H.newdeg=t=>{window.__degCode=t.dataset.code;
   const code=t.dataset.code; const n=Math.max(0,...(HEAR[code]||[]).map(d=>d.deg||0))+1;
   $('#panel').innerHTML=`<div class="toolbar"><h2>درجة تقاضٍ جديدة — ${esc(code)}</h2><button class="sec" data-act="backcase">رجوع للقضية</button></div><form data-form="deg" data-code="${esc(code)}" data-n="${n}">${degFields({status:'متداولة',date:today()})}<div style="margin-top:12px"><button class="primary" type="submit">حفظ الدرجة</button></div></form>`;
@@ -1291,7 +1291,7 @@ function repBody(){
     return repFilters(['client'])+`<div class="kv"><div><span>عدد القضايا: </span><b>${cs.length}</b></div><div><span>المتداولة: </span><b>${cs.filter(k=>k.status==='متداولة').length}</b></div><div><span>الإجراءات: </span><b>${tk.length}</b></div></div>`+repTable('تقرير_الموكل_'+clientName(repClient),['القضية','الموضوع','الدرجة','المحكمة','تاريخ الجلسة','النوع','الحضور','القرار'],r);}
   if(repTab==='courts'){const m={};ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const c=(x.d.info||{}).court||'—';m[c]=(m[c]||0)+1;});const r=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,v]);
     return repFilters(['date'])+repTable('الجلسات_حسب_المحكمة',['المحكمة','عدد الجلسات'],r);}
-  if(repTab==='moves'){const r=[];data.cases.forEach(k=>(k.moves||[]).forEach(m=>r.push([k.code,caseClientName(k)+crTxt(k),staffName(m.staffId),m.start||'',m.end||'',m.end?'سُلِّم':'لديه الآن',m.notes||''])));r.sort((a,b)=>b[3].localeCompare(a[3]));
+  if(repTab==='moves'){const r=[];data.cases.forEach(k=>(k.moves||[]).forEach(m=>r.push([k.code,caseClientName(k)+crTxt(k),staffName(m.staffId),m.start||'',m.end||'',m.end?'سُلِّم':m.staffId==='office'?'في المكتب':'لديه الآن',m.notes||''])));r.sort((a,b)=>b[3].localeCompare(a[3]));
     return repTable('حركة_الملفات',['القضية','الموكل','الموظف','الاستلام','التسليم','الحالة','ملاحظات'],r);}
   if(repTab==='attend'){const m={};ses.filter(x=>x.s.date>=from&&x.s.date<=to).forEach(x=>{const id=whoStaffId(x.s);const st=id?data.staff.find(z=>z.id===id):null;const w=st?staffFull(st):whoLabel(x.s);m[w]=(m[w]||0)+1;});const r=Object.entries(m).sort((a,b)=>b[1]-a[1]);
     return repFilters(['date'])+repTable('الإنابات_والحضور',['الحاضر','عدد الجلسات'],r);}
@@ -1594,9 +1594,31 @@ document.addEventListener('input',e=>{if(e.target.id!=='pickQ')return;const r=gl
 
 // ===== أعمالي =====
 function myStaffId(){if(!myId)return '';const l=linkOf(myId);if(l&&data.staff.some(x=>x.id===l))return l;const s=data.staff.find(x=>x.userId===myId);return s?s.id:'';}
+
+// ===== أين الملفات؟ + «لدى المكتب» في حركة الملف =====
+// الملف الذي لا حركة مفتوحة له، أو آخر حركة مفتوحة له إلى «office»، يُعد «لدى المكتب» (عرض فقط، لا يُكتب شيء في القاعدة)
+const FILE_OFFICE='office';
+let whereQ='', whereWho='';
+function fileHolder(k){const m=(k.moves||[]).find(x=>!x.end);return m&&m.staffId&&m.staffId!==FILE_OFFICE?{id:m.staffId,since:m.start||''}:{id:FILE_OFFICE,since:m?(m.start||''):''};}
+function whereNo(k){const d=degsNewest(HEAR[k.code]||[]).find(x=>(x.info||{}).no);return d?cnoH(d.info.no):'';}
+function whereRows(){const nq=srchNorm(whereQ.trim());
+ const list=data.cases.map(k=>({k,h:fileHolder(k)})).filter(x=>{
+  if(whereWho&&x.h.id!==whereWho)return false;if(!nq)return true;const k=x.k;
+  const t=[k.code,k.fileNo,caseClientName(k),k.opponent,(k.opponents||[]).map(o=>o&&o.name).join(' '),x.h.id===FILE_OFFICE?'لدى المكتب':staffName(x.h.id),(HEAR[k.code]||[]).map(d=>{const i=d.info||{};const p=cnoParse(i.no);return [i.no,i.auto,p?p.n+' - '+p.y:'',p?p.n+'/'+p.y:''].join(' ');}).join(' ')].join(' ');
+  return srchNorm(t).includes(nq);});
+ list.sort((a,b)=>(a.h.id===FILE_OFFICE)-(b.h.id===FILE_OFFICE)||(a.h.id===FILE_OFFICE?0:staffName(a.h.id).localeCompare(staffName(b.h.id),'ar'))||(b.h.since||'').localeCompare(a.h.since||'')||String(a.k.code).localeCompare(String(b.k.code),undefined,{numeric:true}));
+ return list.map(({k,h})=>{const no=whereNo(k);return `<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${esc(k.code)}</button>${no?`<div class="muted wno">${no}</div>`:''}</td><td>${esc(caseClientName(k))}${crTag(k)}</td><td>${h.id===FILE_OFFICE?'<span class="tag">لدى المكتب</span>':`<span class="tag" style="background:#e3f6ea;color:var(--green)">${esc(staffName(h.id))}</span>`}</td><td>${esc(h.since||'—')}</td></tr>`;}).join('')||'<tr><td colspan="4" class="empty">لا توجد نتائج</td></tr>';}
+function whereCard(){const cnt={};data.cases.forEach(k=>{const id=fileHolder(k).id;cnt[id]=(cnt[id]||0)+1;});const off=cnt[FILE_OFFICE]||0;
+ const who=Object.keys(cnt).filter(id=>id!==FILE_OFFICE).sort((a,b)=>staffName(a).localeCompare(staffName(b),'ar'));
+ if(whereWho&&!cnt[whereWho])whereWho='';
+ return `<div class="card"><div class="toolbar"><h2>أين الملفات؟</h2></div><div class="muted" style="margin-bottom:8px">لدى الموظفين: <b>${data.cases.length-off}</b> — لدى المكتب: <b>${off}</b></div><div class="wfbar noprint"><input id="whereQ" value="${esc(whereQ)}" placeholder="بحث باسم الموكل أو رقم القضية" autocomplete="off"><select id="whereWho"><option value="">الكل</option><option value="${FILE_OFFICE}"${whereWho===FILE_OFFICE?' selected':''}>لدى المكتب (${off})</option>${who.map(id=>`<option value="${esc(id)}"${whereWho===id?' selected':''}>${esc(staffName(id))} (${cnt[id]})</option>`).join('')}</select></div><div class="tablewrap"><table class="wtab"><thead><tr><th>القضية</th><th>الموكل</th><th>الملف لدى</th><th>منذ</th></tr></thead><tbody id="whereBody">${whereRows()}</tbody></table></div></div>`;}
+document.addEventListener('input',e=>{if(e.target.id!=='whereQ')return;whereQ=e.target.value;const b=$('#whereBody');if(b)b.innerHTML=whereRows();});
+document.addEventListener('change',e=>{if(e.target.id!=='whereWho')return;whereWho=e.target.value;const b=$('#whereBody');if(b)b.innerHTML=whereRows();});
+(()=>{const st=document.createElement('style');st.id='whereCss';st.textContent='.wfbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.wfbar input{flex:1;min-width:200px}.wfbar select{width:auto;min-width:150px}.wno{font-size:12px;margin-top:3px}';document.head.appendChild(st);})();
+
 function mineView(){
   const sid=myStaffId(); const t0=today(), wk=dayStr(7);
-  if(!sid){return `<div class="card"><h2>أعمالي</h2><p>اختر اسمك لتظهر لك إجراءاتك وجلساتك (يربطه المالك تلقائياً عند إنشاء حسابك):</p><div class="grid2" style="max-width:520px"><label>أنا<select id="linkMe"><option value="">اختر اسمك</option>${data.staff.map(s=>`<option value="${esc(s.id)}">${esc(staffFull(s))}</option>`).join('')}</select></label></div><button class="primary" data-act="linkme" style="margin-top:10px">ربط</button><div class="muted" style="margin-top:6px">تُجرى هذه الخطوة مرة واحدة فقط، ويراجعها المدير من «السجلات ← الحسابات».</div></div>`;}
+  if(!sid){return `<div class="card"><h2>أعمالي</h2><p>اختر اسمك لتظهر لك إجراءاتك وجلساتك (يربطه المالك تلقائياً عند إنشاء حسابك):</p><div class="grid2" style="max-width:520px"><label>أنا<select id="linkMe"><option value="">اختر اسمك</option>${data.staff.map(s=>`<option value="${esc(s.id)}">${esc(staffFull(s))}</option>`).join('')}</select></label></div><button class="primary" data-act="linkme" style="margin-top:10px">ربط</button><div class="muted" style="margin-top:6px">تُجرى هذه الخطوة مرة واحدة فقط، ويراجعها المدير من «السجلات ← الحسابات».</div></div>`+whereCard();}
   const me=data.staff.find(s=>s.id===sid); const nm=staffFull(me);
   const tasks=data.tasks.filter(t=>t.staffId===sid&&taskStatus(t)!=='منجز').sort((a,b)=>(a.due||'9').localeCompare(b.due||'9'));
   const ses=allSessions().filter(x=>x.s.date>=t0&&x.s.date<=wk&&sesIsMine(x.s,sid,nm)).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s)));
@@ -1604,7 +1626,7 @@ function mineView(){
   return `<div class="kpis"><div class="kpi red"><span>إجراءاتي غير المنجزة</span><b>${tasks.length}</b></div><div class="kpi blue"><span>جلساتي هذا الأسبوع</span><b>${ses.length}</b></div><div class="kpi"><span>ملفات لديّ الآن</span><b>${files.length}</b></div></div>
   <div class="cols"><div class="card"><h2>جلساتي (7 أيام)</h2><div class="scroll">${ses.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?caseClientName(k):'')}${k?crTag(k,x.d):''}</b><small style="display:block">${esc(i.court||'')} ${i.hall?'('+esc(i.hall)+')':''} — ${esc(x.s.type)}</small></div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button><br><small>${esc(x.s.date)} ${esc(fmtTime(x.s.time))}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>'}</div></div>
   <div class="card"><h2>إجراءاتي</h2><div class="scroll">${tasks.map(t=>`<div class="item"><div><b>${esc(t.title)}</b><br><small>${esc(caseClientName(t))}${crTag(t)}</small></div><div style="text-align:left"><small class="${t.due&&t.due<t0?'overdue':''}">${esc(t.due||'')}</small><br><button class="sec" data-act="taskdone" data-id="${esc(t.id)}">تم الإنجاز</button></div></div>`).join('')||'<div class="empty">لا توجد إجراءات</div>'}</div></div></div>
-  <div class="card"><h2>ملفات لديّ</h2>${subTable(['القضية','الموكل','منذ'],files.map(k=>`<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${esc(k.code)}</button></td><td>${esc(caseClientName(k))}${crTag(k)}</td><td>${esc(((k.moves||[]).find(m=>!m.end&&m.staffId===sid)||{}).start||'')}</td></tr>`).join(''))}</div>`;
+  <div class="card"><h2>ملفات لديّ</h2>${subTable(['القضية','الموكل','منذ'],files.map(k=>`<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${esc(k.code)}</button></td><td>${esc(caseClientName(k))}${crTag(k)}</td><td>${esc(((k.moves||[]).find(m=>!m.end&&m.staffId===sid)||{}).start||'')}</td></tr>`).join(''))}</div>`+whereCard();
 }
 ACT_H.taskdone=async t=>{const x=data.tasks.find(y=>y.id===t.dataset.id);if(x&&await write('tasks',x.id,Object.assign({},x,{status:'منجز',doneAt:kwNow()})))flash('أحسنت! تم تسجيل الإنجاز');};
 
@@ -3060,7 +3082,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='22f3cf5aba';APP_NUM_S='0.0292';try{document.getElementById('appVer').textContent='الإصدار: 0.0292';}catch(e){}
+APP_V='96c4ccc67b';APP_NUM_S='0.0293';try{document.getElementById('appVer').textContent='الإصدار: 0.0293';}catch(e){}
 bootAuth();
 
 // تحديث تقني

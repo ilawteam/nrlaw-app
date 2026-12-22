@@ -2388,6 +2388,46 @@ for _a,_b in [
     assert appjs.count(_a)==1,(_a,appjs.count(_a))
     appjs=appjs.replace(_a,_b,1)
 
+_WF_JS = r"""
+// ===== أين الملفات؟ + «لدى المكتب» في حركة الملف =====
+// الملف الذي لا حركة مفتوحة له، أو آخر حركة مفتوحة له إلى «office»، يُعد «لدى المكتب» (عرض فقط، لا يُكتب شيء في القاعدة)
+const FILE_OFFICE='office';
+let whereQ='', whereWho='';
+function fileHolder(k){const m=(k.moves||[]).find(x=>!x.end);return m&&m.staffId&&m.staffId!==FILE_OFFICE?{id:m.staffId,since:m.start||''}:{id:FILE_OFFICE,since:m?(m.start||''):''};}
+function whereNo(k){const d=degsNewest(HEAR[k.code]||[]).find(x=>(x.info||{}).no);return d?cnoH(d.info.no):'';}
+function whereRows(){const nq=srchNorm(whereQ.trim());
+ const list=data.cases.map(k=>({k,h:fileHolder(k)})).filter(x=>{
+  if(whereWho&&x.h.id!==whereWho)return false;if(!nq)return true;const k=x.k;
+  const t=[k.code,k.fileNo,caseClientName(k),k.opponent,(k.opponents||[]).map(o=>o&&o.name).join(' '),x.h.id===FILE_OFFICE?'لدى المكتب':staffName(x.h.id),(HEAR[k.code]||[]).map(d=>{const i=d.info||{};const p=cnoParse(i.no);return [i.no,i.auto,p?p.n+' - '+p.y:'',p?p.n+'/'+p.y:''].join(' ');}).join(' ')].join(' ');
+  return srchNorm(t).includes(nq);});
+ list.sort((a,b)=>(a.h.id===FILE_OFFICE)-(b.h.id===FILE_OFFICE)||(a.h.id===FILE_OFFICE?0:staffName(a.h.id).localeCompare(staffName(b.h.id),'ar'))||(b.h.since||'').localeCompare(a.h.since||'')||String(a.k.code).localeCompare(String(b.k.code),undefined,{numeric:true}));
+ return list.map(({k,h})=>{const no=whereNo(k);return `<tr><td><button class="sec" data-act="opencase" data-id="${esc(k.id)}">${esc(k.code)}</button>${no?`<div class="muted wno">${no}</div>`:''}</td><td>${esc(caseClientName(k))}${crTag(k)}</td><td>${h.id===FILE_OFFICE?'<span class="tag">لدى المكتب</span>':`<span class="tag" style="background:#e3f6ea;color:var(--green)">${esc(staffName(h.id))}</span>`}</td><td>${esc(h.since||'—')}</td></tr>`;}).join('')||'<tr><td colspan="4" class="empty">لا توجد نتائج</td></tr>';}
+function whereCard(){const cnt={};data.cases.forEach(k=>{const id=fileHolder(k).id;cnt[id]=(cnt[id]||0)+1;});const off=cnt[FILE_OFFICE]||0;
+ const who=Object.keys(cnt).filter(id=>id!==FILE_OFFICE).sort((a,b)=>staffName(a).localeCompare(staffName(b),'ar'));
+ if(whereWho&&!cnt[whereWho])whereWho='';
+ return `<div class="card"><div class="toolbar"><h2>أين الملفات؟</h2></div><div class="muted" style="margin-bottom:8px">لدى الموظفين: <b>${data.cases.length-off}</b> — لدى المكتب: <b>${off}</b></div><div class="wfbar noprint"><input id="whereQ" value="${esc(whereQ)}" placeholder="بحث باسم الموكل أو رقم القضية" autocomplete="off"><select id="whereWho"><option value="">الكل</option><option value="${FILE_OFFICE}"${whereWho===FILE_OFFICE?' selected':''}>لدى المكتب (${off})</option>${who.map(id=>`<option value="${esc(id)}"${whereWho===id?' selected':''}>${esc(staffName(id))} (${cnt[id]})</option>`).join('')}</select></div><div class="tablewrap"><table class="wtab"><thead><tr><th>القضية</th><th>الموكل</th><th>الملف لدى</th><th>منذ</th></tr></thead><tbody id="whereBody">${whereRows()}</tbody></table></div></div>`;}
+document.addEventListener('input',e=>{if(e.target.id!=='whereQ')return;whereQ=e.target.value;const b=$('#whereBody');if(b)b.innerHTML=whereRows();});
+document.addEventListener('change',e=>{if(e.target.id!=='whereWho')return;whereWho=e.target.value;const b=$('#whereBody');if(b)b.innerHTML=whereRows();});
+(()=>{const st=document.createElement('style');st.id='whereCss';st.textContent='.wfbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.wfbar input{flex:1;min-width:200px}.wfbar select{width:auto;min-width:150px}.wno{font-size:12px;margin-top:3px}';document.head.appendChild(st);})();
+"""
+for _a,_b in [
+ # اسم «المكتب» حين يكون الملف قد أُعيد إلى المكتب (التقارير، سجل الحركات، نافذة القضية)
+ ("const staffName=id=>(data.staff.find(s=>s.id===id)||{}).name||'—';","const staffName=id=>id==='office'?'المكتب':((data.staff.find(s=>s.id===id)||{}).name||'—');"),
+ # «لدى المكتب» أول خيار في «تسليم الملف إلى»
+ ('data-form="move" style="margin-top:10px"><label>تسليم الملف إلى *<select name="staffId" required>${staffOpts(\'\')}</select>',
+  'data-form="move" style="margin-top:10px"><label>تسليم الملف إلى *<select name="staffId" required>${staffOpts(\'\').replace(\'</option>\',\'</option><option value="office">لدى المكتب</option>\')}</select>'),
+ ("${m.end?'<span class=\"tag\">سُلِّم</span>':'<span class=\"tag\" style=\"background:#e3f6ea;color:var(--green)\">لديه الآن</span>'}",
+  "${m.end?'<span class=\"tag\">سُلِّم</span>':m.staffId==='office'?'<span class=\"tag\">في المكتب</span>':'<span class=\"tag\" style=\"background:#e3f6ea;color:var(--green)\">لديه الآن</span>'}"),
+ ("'لم تُسجَّل حركة للملف بعد.'","'لم تُسجَّل حركة للملف بعد، فهو لدى المكتب.'"),
+ ("flash('تم تسجيل الاستلام')","flash(v.staffId==='office'?'أُعيد الملف إلى المكتب':'تم تسجيل الاستلام')"),
+ ("m.end?'سُلِّم':'لديه الآن'","m.end?'سُلِّم':m.staffId==='office'?'في المكتب':'لديه الآن'"),
+ # القائمة لكل الموظفين في «أعمالي» تحت «ملفات لديّ» (وتظهر أيضاً لمن لم يربط اسمه بعد)
+ ("ويراجعها المدير من «السجلات ← الحسابات».</div></div>`;}","ويراجعها المدير من «السجلات ← الحسابات».</div></div>`+whereCard();}"),
+ ("<td>${esc(((k.moves||[]).find(m=>!m.end&&m.staffId===sid)||{}).start||'')}</td></tr>`).join(''))}</div>`;","<td>${esc(((k.moves||[]).find(m=>!m.end&&m.staffId===sid)||{}).start||'')}</td></tr>`).join(''))}</div>`+whereCard();"),
+ ("function mineView(){",_WF_JS+"\nfunction mineView(){"),
+]:
+    assert appjs.count(_a)==1,(_a,appjs.count(_a))
+    appjs=appjs.replace(_a,_b,1)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
