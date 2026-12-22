@@ -3088,7 +3088,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='64111d7eb9';APP_NUM_S='0.0298';try{document.getElementById('appVer').textContent='الإصدار: 0.0298';}catch(e){}
+APP_V='5f1593fc31';APP_NUM_S='0.0299';try{document.getElementById('appVer').textContent='الإصدار: 0.0299';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3257,6 +3257,49 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
   var lib=null,U=function(p){return new URL(p,location.href).href;};
   function load(){return lib||(lib=import(U('pdfjs/pdf.min.mjs')).then(function(m){m.GlobalWorkerOptions.workerSrc=U('pdfjs/pdf.worker.min.mjs');return m;},function(e){lib=null;throw e;}));}
   function fallback(box,url){box.classList.remove('pdfmode');box.innerHTML='<iframe id="docFrame" src="'+url+'" title="الملف"></iframe>';}
+  // 22-12-2026: ملفات كثيرة (مثل توكيلات «توثيق») لا تضمّ خطوطها العربية، فترسم المكتبة الحروف منفصلة ومتداخلة.
+  // نص هذه الخطوط يُخفى من الرسم ويُكتب من جديد كلمات كاملة بخط الجهاز (موصولة ومشكّلة) في مكانه وبعرضه ولونه نفسه
+  var AR=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  async function drawPage(m,pg,c,vp){
+    var ctx=c.getContext('2d');
+    var tc=null,miss={},nMiss=0;
+    try{
+      await pg.getOperatorList();
+      tc=await pg.getTextContent();
+      var seen={};tc.items.forEach(function(it){if(it.fontName)seen[it.fontName]=1;});
+      Object.keys(seen).forEach(function(n){try{if(pg.commonObjs.has(n)){var f=pg.commonObjs.get(n);if(f&&f.missingFile&&!f.isType3Font){var keys=[];if(f.systemFontInfo&&f.systemFontInfo.loadedName)keys.push(f.systemFontInfo.loadedName);if(/^g_d/.test(String(f.loadedName||'')))keys.push(f.loadedName);if(!keys.length)return;miss[n]={keys:keys,bold:/bold|black|heavy|semibold/i.test(String(f.name||''))||!!f.bold,italic:!!f.italic,fam:String(f.name||'').replace(/^[A-Z]{6}\+/,'').replace(/[-,].*$/,'').replace(/MT$|PS$/,'')};nMiss++;}}}catch(e){}});
+      // نصلح فقط الخطوط غير المضمّنة التي فيها عربي
+      Object.keys(miss).forEach(function(n){if(!tc.items.some(function(it){return it.fontName===n&&AR.test(it.str||'');}))delete miss[n];});
+    }catch(e){miss={};}
+    var names=Object.keys(miss),rec=[],KEYS=[];names.forEach(function(n){KEYS=KEYS.concat(miss[n].keys);});
+    if(names.length){
+      var hit=function(font){for(var k=0;k<KEYS.length;k++){var i=font.indexOf(KEYS[k]);if(i>=0){var e=font.charAt(i+KEYS[k].length);if(!/[0-9A-Za-z_]/.test(e))return true;}}return false;};
+      var fT=ctx.fillText,sT=ctx.strokeText;
+      ctx.fillText=function(t,x,y,w){if(hit(this.font)){try{var mm=this.getTransform();rec.push([mm.a*x+mm.c*y+mm.e,mm.b*x+mm.d*y+mm.f,typeof this.fillStyle==='string'?this.fillStyle:'#000']);}catch(e){}return;}return fT.apply(this,arguments);};
+      ctx.strokeText=function(t,x,y,w){if(hit(this.font))return;return sT.apply(this,arguments);};
+    }
+    await pg.render({canvasContext:ctx,viewport:vp}).promise;
+    if(!names.length)return;
+    delete ctx.fillText;delete ctx.strokeText;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);
+    tc.items.forEach(function(it){
+      var f=miss[it.fontName];if(!f||!it.str||!it.str.trim())return;
+      var tx=m.Util.transform(vp.transform,it.transform),x=tx[4],y=tx[5],fs=Math.hypot(tx[2],tx[3]),ang=Math.atan2(tx[1],tx[0]);
+      if(!(fs>0))return;
+      var wd=it.width*vp.scale,col='#000',best=1e9;
+      for(var r=0;r<rec.length;r++){var p=rec[r],dx=p[0]-x,dy=p[1]-y;if(dx>-fs&&dx<wd+fs&&Math.abs(dy)<fs*0.6){var d=Math.abs(dy)+Math.abs(dx)*0.001;if(d<best){best=d;col=p[2];}}}
+      ctx.save();ctx.translate(x,y);if(ang)ctx.rotate(ang);
+      ctx.font=(f.italic?'italic ':'')+(f.bold?'bold ':'')+fs.toFixed(2)+'px '+(f.fam?'"'+f.fam+'",':'')+'"Arial","Geeza Pro","Al Nile","Noto Naskh Arabic","DejaVu Sans",sans-serif';
+      ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle=col;
+      // اتجاه السطر نفسه الذي استخرجته المكتبة، فيظهر ترتيب الكلمات والأرقام كما في الملف
+      var runs=[[it.str,it.dir==='rtl'?'rtl':'ltr']];
+      var w0=0;runs.forEach(function(r){ctx.direction=r[1];r.push(ctx.measureText(r[0]).width);w0+=r[2];});
+      if(w0>0&&wd>0){var k=Math.max(0.35,Math.min(2.5,wd/w0));ctx.scale(k,1);}
+      var cx=0;runs.forEach(function(r){ctx.direction=r[1];ctx.fillText(r[0],cx,0);cx+=r[2];});
+      ctx.restore();
+    });
+    ctx.restore();
+  }
   window.pdfView=async function(box,blob,url){
     box.classList.add('pdfmode');
     // إطار مخفي يبقى للطباعة فقط (زر «طباعة»)
@@ -3275,7 +3318,7 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
         var vp=pg.getViewport({scale:css*dpr}),c=document.createElement('canvas');
         c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.setAttribute('aria-label','صفحة '+i+' من '+doc.numPages);
         wrap.appendChild(c);
-        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+        await drawPage(m,pg,c,vp);
         pg.cleanup();
       }
       if(!wrap.children.length)fallback(box,url);
