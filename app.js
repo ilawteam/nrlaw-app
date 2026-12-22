@@ -3088,7 +3088,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='5f1593fc31';APP_NUM_S='0.0299';try{document.getElementById('appVer').textContent='الإصدار: 0.0299';}catch(e){}
+APP_V='80fb5001f4';APP_NUM_S='0.0300';try{document.getElementById('appVer').textContent='الإصدار: 0.0300';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3257,6 +3257,7 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
   var lib=null,U=function(p){return new URL(p,location.href).href;};
   function load(){return lib||(lib=import(U('pdfjs/pdf.min.mjs')).then(function(m){m.GlobalWorkerOptions.workerSrc=U('pdfjs/pdf.worker.min.mjs');return m;},function(e){lib=null;throw e;}));}
   function fallback(box,url){box.classList.remove('pdfmode');box.innerHTML='<iframe id="docFrame" src="'+url+'" title="الملف"></iframe>';}
+  // 23-12-2026: خطوط الملف المضمّنة تُرسم أشكالاً من الملف نفسه (disableFontFace) لا عبر خطوط الآيفون، لأن سفاري كان يعرض حروف توكيلات «توثيق» منفصلة
   // 22-12-2026: ملفات كثيرة (مثل توكيلات «توثيق») لا تضمّ خطوطها العربية، فترسم المكتبة الحروف منفصلة ومتداخلة.
   // نص هذه الخطوط يُخفى من الرسم ويُكتب من جديد كلمات كاملة بخط الجهاز (موصولة ومشكّلة) في مكانه وبعرضه ولونه نفسه
   var AR=/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
@@ -3267,7 +3268,7 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
       await pg.getOperatorList();
       tc=await pg.getTextContent();
       var seen={};tc.items.forEach(function(it){if(it.fontName)seen[it.fontName]=1;});
-      Object.keys(seen).forEach(function(n){try{if(pg.commonObjs.has(n)){var f=pg.commonObjs.get(n);if(f&&f.missingFile&&!f.isType3Font){var keys=[];if(f.systemFontInfo&&f.systemFontInfo.loadedName)keys.push(f.systemFontInfo.loadedName);if(/^g_d/.test(String(f.loadedName||'')))keys.push(f.loadedName);if(!keys.length)return;miss[n]={keys:keys,bold:/bold|black|heavy|semibold/i.test(String(f.name||''))||!!f.bold,italic:!!f.italic,fam:String(f.name||'').replace(/^[A-Z]{6}\+/,'').replace(/[-,].*$/,'').replace(/MT$|PS$/,'')};nMiss++;}}}catch(e){}});
+      Object.keys(seen).forEach(function(n){try{if(pg.commonObjs.has(n)){var f=pg.commonObjs.get(n);if(f&&f.missingFile&&!f.isType3Font){var keys=[];if(f.systemFontInfo&&f.systemFontInfo.loadedName)keys.push(f.systemFontInfo.loadedName);if(f.loadedName)keys.push(String(f.loadedName));if(!keys.length)return;f.disableFontFace=false;miss[n]={keys:keys,bold:/bold|black|heavy|semibold/i.test(String(f.name||''))||!!f.bold,italic:!!f.italic,fam:String(f.name||'').replace(/^[A-Z]{6}\+/,'').replace(/[-,].*$/,'').replace(/MT$|PS$/,'')};nMiss++;}}}catch(e){}});
       // نصلح فقط الخطوط غير المضمّنة التي فيها عربي
       Object.keys(miss).forEach(function(n){if(!tc.items.some(function(it){return it.fontName===n&&AR.test(it.str||'');}))delete miss[n];});
     }catch(e){miss={};}
@@ -3306,7 +3307,7 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
     box.innerHTML='<div class="empty">جارٍ عرض الملف...</div><iframe id="docFrame" class="pdfprint" src="'+url+'" title="" aria-hidden="true" tabindex="-1"></iframe>';
     try{
       var m=await load();
-      var doc=await m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),cMapUrl:U('pdfjs/cmaps/'),cMapPacked:true,standardFontDataUrl:U('pdfjs/standard_fonts/'),isEvalSupported:false}).promise;
+      var doc=await m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),cMapUrl:U('pdfjs/cmaps/'),cMapPacked:true,standardFontDataUrl:U('pdfjs/standard_fonts/'),isEvalSupported:false,disableFontFace:true,useSystemFonts:true}).promise;
       if(!box.isConnected)return;
       var wrap=document.createElement('div');wrap.className='pdfpages';
       var em=box.querySelector('.empty');if(em)em.remove();box.insertBefore(wrap,box.firstChild);
