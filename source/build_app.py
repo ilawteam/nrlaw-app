@@ -2428,6 +2428,54 @@ for _a,_b in [
 ]:
     assert appjs.count(_a)==1,(_a,appjs.count(_a))
     appjs=appjs.replace(_a,_b,1)
+# ===== v0.0294: رقم القضية والرقم الآلي في كل البطاقات، ولا ينكسر السطر داخل الرقم/السنة أو بين «آلي» ورقمه =====
+_NUM_JS=r"""function noOk(v){const s=String(v==null?'':v).trim();return !!s&&!/^[-\u2013\u2014\/\s]+$/.test(s);}
+function noUnit(no){return `<span class="nwu">${noOk(no)?'رقم\u00A0'+cnoH(no):'<span class="miss">بلا رقم قضية</span>'}</span>`;}
+function autoUnit(a){return `<span class="nwu">${noOk(a)?'آلي\u00A0'+autoLink(a):'<span class="miss">بلا رقم آلي</span>'}</span>`;}
+function numLine(i){i=i||{};return `<span class="numln">${noUnit(i.no)} <span class="nsep">—</span> ${autoUnit(i.auto)}</span>`;}
+function typeTxt(t){return String(t||'').replace(/\s*\/\s*[-\u2013\u2014]?\s*$/,'').trim();}
+"""
+for _a,_b in [
+ # رقمان في درجة واحدة (مثل استئنافين متقابلين «947 - 2026 و 954 - 2026»): كل رقم وحدة مستقلة
+ ("function cnoT(v){const p=cnoParse(v);",
+  "function cnoT(v){const _m=String(v==null?'':v).trim().split(/\\s+و\\s+/);if(_m.length>1&&_m.every(x=>cnoParse(x)))return _m.map(x=>cnoT(x)).join(' و ');const p=cnoParse(v);"),
+ ("function cnoH(v){const p=cnoParse(v);",
+  _NUM_JS+"function cnoH(v){const _m=String(v==null?'':v).trim().split(/\\s+و\\s+/);if(_m.length>1&&_m.every(x=>cnoParse(x)))return _m.map(x=>cnoH(x)).join(' و ');const p=cnoParse(v);"),
+ # متابعة جلسات استئناف وتمييز
+ ("${esc(i.type||'')} — رقم ${i.no?cnoH(i.no):'<span class=\"muted\">بلا رقم</span>'} — آلي ${i.auto?autoLink(i.auto):'<span class=\"muted\">غير مسجل</span>'}</small>",
+  "${esc(typeTxt(i.type))}</small><br><small>${numLine(i)}</small>"),
+ # متابعة الأعمال غير المنجزة: جلسات غير مرحّلة
+ ("<small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small></div><div style=\"text-align:left\"><button class=\"sec\" data-act=\"hear\" data-code=\"${esc(x.k.code)}\">${esc(x.k.code)}</button><br><small>آخر جلسة",
+  "<small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')}</small><br><small>${numLine(x.d.info)}</small></div><div style=\"text-align:left\"><button class=\"sec\" data-act=\"hear\" data-code=\"${esc(x.k.code)}\">${esc(x.k.code)}</button><br><small>آخر جلسة"),
+ # متابعة خبراء - وقف - شطب
+ ("<br><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')} — آلي ${autoLink(x.d.info.auto)}</small><br><small class=\"muted\">آخر قرار:",
+  "<br><small>${esc(x.d.info.level||'')} — ${esc(x.d.info.court||'')}</small><br><small>${numLine(x.d.info)}</small><br><small class=\"muted\">آخر قرار:"),
+ # الطعون
+ ("<small>${esc(x.d.info.level||'')} — الحكم: ${esc(x.v.result)} — ${esc((x.v.text||'').slice(0,90))}</small>",
+  "<small>${esc(x.d.info.level||'')} — الحكم: ${esc(x.v.result)} — ${esc((x.v.text||'').slice(0,90))}</small><br><small>${numLine(x.d.info)}</small>"),
+ # ملخص الجلسات (الرئيسية)
+ ("<small style=\"display:block\">${esc(i.court||'')} — ${esc(x.s.type)} — ${esc(whoLabel(x.s))}</small>",
+  "<small style=\"display:block\">${esc(i.court||'')} — ${esc(x.s.type)} — ${esc(whoLabel(x.s))}</small><small style=\"display:block\">${numLine(i)}</small>"),
+ # جلساتي (أعمالي)
+ ("<small style=\"display:block\">${esc(i.court||'')} ${i.hall?'('+esc(i.hall)+')':''} — ${esc(x.s.type)}</small>",
+  "<small style=\"display:block\">${esc(i.court||'')} ${i.hall?'('+esc(i.hall)+')':''} — ${esc(x.s.type)}</small><small style=\"display:block\">${numLine(i)}</small>"),
+ # ترحيل جلسات اليوم دفعة واحدة
+ ("— ${esc(fmtTime(s.time))} — ${esc(whoLabel(s))}</small>${prev&&prev.decision?",
+  "— ${esc(fmtTime(s.time))} — ${esc(whoLabel(s))}</small><br><small>${numLine(r.i)}</small>${prev&&prev.decision?"),
+ # نتائج البحث العام
+ ("${i.no?` — رقم ${cnoH(i.no)}`:''}${i.auto?` — آلي ${esc(i.auto)}`:''}</small>",
+  "<br>${numLine(i)}</small>"),
+ # عمود «رقم القضية / الآلي» في الإجراءات
+ ("return `<span class=\"tcn\">${i.no?cnoH(i.no):'<span class=\"muted\">بلا رقم</span>'}${i.auto?` <span class=\"muted\">/ ${esc(i.auto)}</span>`:''}</span>",
+  "return `<span class=\"tcn\">${noOk(i.no)?cnoH(i.no):'<span class=\"miss\">بلا رقم قضية</span>'}${i.auto?` <span class=\"muted nwu\">/\\u00A0${esc(i.auto)}</span>`:''}</span>"),
+ ("return `<div class=\"cn1\">${i.no?cnoH(i.no):'<span class=\"muted\">بلا رقم</span>'}</div>",
+  "return `<div class=\"cn1\">${noOk(i.no)?cnoH(i.no):'<span class=\"miss\">بلا رقم قضية</span>'}</div>"),
+]:
+    assert appjs.count(_a)==1,(_a[:80],appjs.count(_a))
+    appjs=appjs.replace(_a,_b,1)
+_css='.cno{white-space:nowrap;unicode-bidi:isolate}.nwu{white-space:nowrap;display:inline-block}.numln{display:inline}.numln .nsep{color:var(--muted)}.miss{color:var(--red);font-weight:600;white-space:nowrap}'
+assert html.count('</head>')==1
+html=html.replace('</head>','<style>'+_css+'</style></head>',1)
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
