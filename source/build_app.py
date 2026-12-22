@@ -2603,6 +2603,53 @@ appjs=appjs.rstrip('\n')+'\n'+r"""
   all();
 }catch(e){}})();
 """
+# الهاتف (22-12-2026): الآيفون يعرض ملف PDF داخل النافذة بحجمه الأصلي مقصوصاً ولا يتمرر، فلا يُقرأ.
+# على الهاتف والآيباد تُرسم صفحات PDF بمكتبة PDF.js (في مجلد pdfjs) بعرض الشاشة وتتمرر صفحة بعد صفحة، في كل نوافذ الملفات
+# (ملفات التوكيلات، هوية المحاماة، ملفات العقود والسندات والفواتير). الحاسوب يبقى على عارض المتصفح كما هو.
+import re as _re
+_pat=_re.compile(r"box\.innerHTML=(/pdf/\.test\(box\.dataset\.type\)\?`<iframe id=\"docFrame\" src=\"\$\{DOC_URL\}\" title=\"[^\"`]*\"></iframe>`:`<img id=\"docImg\" src=\"\$\{DOC_URL\}\" alt=\"[^\"`]*\">`);")
+_n=len(_pat.findall(appjs))
+assert _n==3,('pdf viewers',_n)
+appjs=_pat.sub(lambda m:"if(/pdf/.test(box.dataset.type)&&window.pdfView&&pdfView.ok())pdfView(box,blob,DOC_URL);else box.innerHTML="+m.group(1)+";",appjs)
+appjs=appjs.rstrip('\n')+'\n'+r"""
+;(function(){try{
+  var coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+  var st=document.createElement('style');
+  st.textContent='#docBox{position:relative}#docBox.pdfmode{display:block;min-height:0;padding:8px;overflow:visible}'
+   +'#docBox .pdfpages canvas{display:block;width:100%;height:auto;background:#fff;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.18)}'
+   +'#docBox .pdfpages canvas:last-child{margin-bottom:0}#docBox iframe.pdfprint{position:absolute!important;left:0;top:0;width:2px!important;height:2px!important;opacity:0;pointer-events:none;border:0}'
+   +(coarse?'#docBox:has(>img){display:block;min-height:0;padding:8px}#docBox>img{width:100%;max-width:100%;height:auto}':'');
+  document.head.appendChild(st);
+  var lib=null,U=function(p){return new URL(p,location.href).href;};
+  function load(){return lib||(lib=import(U('pdfjs/pdf.min.mjs')).then(function(m){m.GlobalWorkerOptions.workerSrc=U('pdfjs/pdf.worker.min.mjs');return m;},function(e){lib=null;throw e;}));}
+  function fallback(box,url){box.classList.remove('pdfmode');box.innerHTML='<iframe id="docFrame" src="'+url+'" title="الملف"></iframe>';}
+  window.pdfView=async function(box,blob,url){
+    box.classList.add('pdfmode');
+    // إطار مخفي يبقى للطباعة فقط (زر «طباعة»)
+    box.innerHTML='<div class="empty">جارٍ عرض الملف...</div><iframe id="docFrame" class="pdfprint" src="'+url+'" title="" aria-hidden="true" tabindex="-1"></iframe>';
+    try{
+      var m=await load();
+      var doc=await m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),cMapUrl:U('pdfjs/cmaps/'),cMapPacked:true,standardFontDataUrl:U('pdfjs/standard_fonts/'),isEvalSupported:false}).promise;
+      if(!box.isConnected)return;
+      var wrap=document.createElement('div');wrap.className='pdfpages';
+      var em=box.querySelector('.empty');if(em)em.remove();box.insertBefore(wrap,box.firstChild);
+      var W=Math.max(200,wrap.clientWidth||box.clientWidth-16);
+      for(var i=1;i<=doc.numPages;i++){
+        if(!box.isConnected||!document.body.contains(wrap))break;
+        var pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),css=W/v1.width,dpr=Math.min(3,window.devicePixelRatio||1);
+        var MAXPX=8e6,px=v1.width*css*dpr*v1.height*css*dpr;if(px>MAXPX)dpr=dpr*Math.sqrt(MAXPX/px);
+        var vp=pg.getViewport({scale:css*dpr}),c=document.createElement('canvas');
+        c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.setAttribute('aria-label','صفحة '+i+' من '+doc.numPages);
+        wrap.appendChild(c);
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+        pg.cleanup();
+      }
+      if(!wrap.children.length)fallback(box,url);
+    }catch(e){try{console.warn('pdfView',e);}catch(_){}if(box.isConnected)fallback(box,url);}
+  };
+  window.pdfView.ok=function(){return coarse;};
+}catch(e){}})();
+"""
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

@@ -2266,7 +2266,7 @@ let DOC_URL='';
 ACT_H.poaview=async t=>{const cid=t.dataset.id,i=Number(t.dataset.i);const c=clientMap[cid];const p=(c.poa||[])[i];if(!p||!p.file)return;
   $('#panel').innerHTML=`<div class="toolbar"><h2>ملف التوكيل — ${esc(c.name)}${p.no?' — رقم '+esc(p.no):''}</h2><div><button class="primary" data-act="docprint">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(p.fileName||'توكيل')}">⬇ تنزيل</button> <button class="sec" data-act="poa" data-id="${esc(cid)}">رجوع للتوكيلات</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
   try{const blob=await storageGet(p.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||p.fileType||'';
-    box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف التوكيل"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف التوكيل">`;logAudit('عرض ملف توكيل','clients',cid,{name:p.fileName||''});}
+    if(/pdf/.test(box.dataset.type)&&window.pdfView&&pdfView.ok())pdfView(box,blob,DOC_URL);else box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف التوكيل"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف التوكيل">`;logAudit('عرض ملف توكيل','clients',cid,{name:p.fileName||''});}
   catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
 ACT_H.docprint=t=>{const DT=(t&&t.dataset&&t.dataset.t)||'ملف التوكيل';const box=document.getElementById('docBox');if(!box||!DOC_URL){flash('الملف لم يُحمّل بعد',true);return;}
   if(/pdf/.test(box.dataset.type)){const fr=document.getElementById('docFrame');try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){window.open(DOC_URL,'_blank');flash('افتح الملف واطبعه من النافذة الجديدة');}}
@@ -2312,7 +2312,7 @@ ACT_H.ldattach=t=>{if(!isAdmin){flash('هذه الخانة للمالك والم
 ACT_H.ldview=async t=>{const sid=t.dataset.id,k=t.dataset.k;if(!isAdmin&&!LD_PUB.has(k))return;const d=ldGet(sid,k);if(!d||!d.file)return;const s=data.staff.find(x=>x.id===sid)||{};const lab=ldLab(k,sid);const nm=staffFull(s)||s.name||'';
   $('#panel').innerHTML=`<div class="toolbar"><h2>${esc(lab)} — ${esc(nm)}</h2><div><button class="primary" data-act="docprint" data-t="${esc(lab+' — '+nm)}">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(d.fileName||lab)}">⬇ تنزيل</button> <button class="sec" data-act="lawdocs">رجوع لهوية المحاماة</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
   try{const blob=await storageGet(d.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||d.fileType||'';
-    box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="${esc(lab)}"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="${esc(lab)}">`;logAudit('عرض '+lab,'staff',sid,{name:nm});}
+    if(/pdf/.test(box.dataset.type)&&window.pdfView&&pdfView.ok())pdfView(box,blob,DOC_URL);else box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="${esc(lab)}"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="${esc(lab)}">`;logAudit('عرض '+lab,'staff',sid,{name:nm});}
   catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
 ACT_H.lddel=async t=>{if(!isAdmin){flash('الحذف للمدير فقط',true);return;}if(!t.dataset.armed){t.dataset.armed='1';t.textContent='تأكيد';return;}const sid=t.dataset.id,k=t.dataset.k;
   const res=await ldSave(sid,k,null);if(res.ok){if(res.old&&res.old.file)storageDel(res.old.file);flash('تم حذف '+ldLab(k,sid));logAudit('حذف '+ldLab(k,sid),'staff',sid,{});setTimeout(showLawDocs,400);}};
@@ -2539,7 +2539,7 @@ document.addEventListener('change',async e=>{const inp=e.target;if(!inp.classLis
 ACT_H.recview=async t=>{const col=t.dataset.col,id=t.dataset.id,o=(live[col]||{})[id];if(!o||!o.file)return;const lb=REC_LBL[col]||'الملف';
   $('#panel').innerHTML=`<div class="toolbar"><h2>ملف ${lb}${o.no?' — رقم '+esc(o.no):''}</h2><div><button class="primary" data-act="docprint">🖨 طباعة</button> <button class="sec" data-act="docopen">فتح في نافذة</button> <button class="sec" data-act="docdown" data-n="${esc(o.fileName||lb)}">⬇ تنزيل</button> <button class="sec" data-act="close">إغلاق</button></div></div><div id="docBox" class="docbox"><div class="empty">جارٍ تحميل الملف...</div></div>`;$('#overlay').classList.add('show');
   try{const blob=await storageGet(o.file);if(DOC_URL)URL.revokeObjectURL(DOC_URL);DOC_URL=URL.createObjectURL(blob);const box=document.getElementById('docBox');if(!box)return;box.dataset.type=blob.type||o.fileType||'';
-    box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف ${lb}"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف ${lb}">`;logAudit('عرض ملف '+lb,col,id,{name:o.fileName||''});}
+    if(/pdf/.test(box.dataset.type)&&window.pdfView&&pdfView.ok())pdfView(box,blob,DOC_URL);else box.innerHTML=/pdf/.test(box.dataset.type)?`<iframe id="docFrame" src="${DOC_URL}" title="ملف ${lb}"></iframe>`:`<img id="docImg" src="${DOC_URL}" alt="ملف ${lb}">`;logAudit('عرض ملف '+lb,col,id,{name:o.fileName||''});}
   catch(err){const box=document.getElementById('docBox');if(box)box.innerHTML=`<div class="empty">${esc(err.message)}</div>`;}};
 
 // ===== جودة البيانات: آخر إغلاق جماعي (مع تراجع لكل قضية) + موكلون بلا توكيل =====
@@ -3088,7 +3088,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='cc1a191b0d';APP_NUM_S='0.0297';try{document.getElementById('appVer').textContent='الإصدار: 0.0297';}catch(e){}
+APP_V='64111d7eb9';APP_NUM_S='0.0298';try{document.getElementById('appVer').textContent='الإصدار: 0.0298';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3244,4 +3244,42 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
   window.addEventListener('resize',later);
   new MutationObserver(later).observe(document.body,{childList:true,subtree:true});
   all();
+}catch(e){}})();
+
+;(function(){try{
+  var coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+  var st=document.createElement('style');
+  st.textContent='#docBox{position:relative}#docBox.pdfmode{display:block;min-height:0;padding:8px;overflow:visible}'
+   +'#docBox .pdfpages canvas{display:block;width:100%;height:auto;background:#fff;margin:0 auto 10px;box-shadow:0 1px 4px rgba(0,0,0,.18)}'
+   +'#docBox .pdfpages canvas:last-child{margin-bottom:0}#docBox iframe.pdfprint{position:absolute!important;left:0;top:0;width:2px!important;height:2px!important;opacity:0;pointer-events:none;border:0}'
+   +(coarse?'#docBox:has(>img){display:block;min-height:0;padding:8px}#docBox>img{width:100%;max-width:100%;height:auto}':'');
+  document.head.appendChild(st);
+  var lib=null,U=function(p){return new URL(p,location.href).href;};
+  function load(){return lib||(lib=import(U('pdfjs/pdf.min.mjs')).then(function(m){m.GlobalWorkerOptions.workerSrc=U('pdfjs/pdf.worker.min.mjs');return m;},function(e){lib=null;throw e;}));}
+  function fallback(box,url){box.classList.remove('pdfmode');box.innerHTML='<iframe id="docFrame" src="'+url+'" title="الملف"></iframe>';}
+  window.pdfView=async function(box,blob,url){
+    box.classList.add('pdfmode');
+    // إطار مخفي يبقى للطباعة فقط (زر «طباعة»)
+    box.innerHTML='<div class="empty">جارٍ عرض الملف...</div><iframe id="docFrame" class="pdfprint" src="'+url+'" title="" aria-hidden="true" tabindex="-1"></iframe>';
+    try{
+      var m=await load();
+      var doc=await m.getDocument({data:new Uint8Array(await blob.arrayBuffer()),cMapUrl:U('pdfjs/cmaps/'),cMapPacked:true,standardFontDataUrl:U('pdfjs/standard_fonts/'),isEvalSupported:false}).promise;
+      if(!box.isConnected)return;
+      var wrap=document.createElement('div');wrap.className='pdfpages';
+      var em=box.querySelector('.empty');if(em)em.remove();box.insertBefore(wrap,box.firstChild);
+      var W=Math.max(200,wrap.clientWidth||box.clientWidth-16);
+      for(var i=1;i<=doc.numPages;i++){
+        if(!box.isConnected||!document.body.contains(wrap))break;
+        var pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),css=W/v1.width,dpr=Math.min(3,window.devicePixelRatio||1);
+        var MAXPX=8e6,px=v1.width*css*dpr*v1.height*css*dpr;if(px>MAXPX)dpr=dpr*Math.sqrt(MAXPX/px);
+        var vp=pg.getViewport({scale:css*dpr}),c=document.createElement('canvas');
+        c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.setAttribute('aria-label','صفحة '+i+' من '+doc.numPages);
+        wrap.appendChild(c);
+        await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+        pg.cleanup();
+      }
+      if(!wrap.children.length)fallback(box,url);
+    }catch(e){try{console.warn('pdfView',e);}catch(_){}if(box.isConnected)fallback(box,url);}
+  };
+  window.pdfView.ok=function(){return coarse;};
 }catch(e){}})();
