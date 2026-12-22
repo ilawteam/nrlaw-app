@@ -2681,7 +2681,7 @@ appjs=appjs.rstrip('\n')+'\n'+r"""
       for(var i=1;i<=doc.numPages;i++){
         if(!box.isConnected||!document.body.contains(wrap))break;
         var pg=await doc.getPage(i),v1=pg.getViewport({scale:1}),css=W/v1.width,dpr=Math.min(3,window.devicePixelRatio||1);
-        var MAXPX=8e6,px=v1.width*css*dpr*v1.height*css*dpr;if(px>MAXPX)dpr=dpr*Math.sqrt(MAXPX/px);
+        var MAXPX=Math.min(4e6,24e6/doc.numPages),px=v1.width*css*dpr*v1.height*css*dpr;if(px>MAXPX)dpr=dpr*Math.sqrt(MAXPX/px);
         var vp=pg.getViewport({scale:css*dpr}),c=document.createElement('canvas');
         c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.setAttribute('aria-label','صفحة '+i+' من '+doc.numPages);
         wrap.appendChild(c);
