@@ -2694,6 +2694,19 @@ appjs=appjs.rstrip('\n')+'\n'+r"""
   window.pdfView.ok=function(){return coarse;};
 }catch(e){}})();
 """
+# 23-12-2026: كل نافذة تُفتح من أولها (لا من منتصفها)، في الهاتف والحاسوب.
+# كانت النافذة تحتفظ بموضع التمرير من النافذة السابقة. تُعاد إلى الأعلى عند ظهور النوافذ وعند الانتقال إلى نافذة أخرى (عنوان مختلف)،
+# ويبقى موضعها كما هو عند تحديث النافذة نفسها بعد الحفظ، وعند الرجوع إلى نافذة سابقة يُعاد موضعها المحفوظ كما كان.
+appjs=appjs.rstrip('\n')+'\n'+r"""
+;(function(){try{
+  var ov=document.getElementById('overlay'),p=document.getElementById('panel');if(!ov||!p)return;
+  var shown=ov.classList.contains('show'),last='';
+  function key(){var h=p.querySelector('h2,h3');return h?h.textContent.replace(/\s+/g,' ').trim():'';}
+  function top(){ov.scrollTop=0;p.scrollTop=0;}
+  new MutationObserver(function(){var s=ov.classList.contains('show');if(s&&!shown){last=key();top();}shown=s;}).observe(ov,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(function(){if(!ov.classList.contains('show'))return;var k=key();if(k!==last){last=k;top();}}).observe(p,{childList:true});
+}catch(e){}})();
+"""
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
