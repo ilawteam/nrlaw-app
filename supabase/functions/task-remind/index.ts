@@ -15,6 +15,11 @@ function serverKey(): string {
 }
 const ok = (b: unknown = { ok: true }) => new Response(JSON.stringify(b), { headers: { "Content-Type": "application/json" } });
 const H = 3600 * 1000;
+// رقم الملف والتاريخ يُقرآن من اليسار كما في التطبيق (1014-31 و 23-12-2026) ولا ينقلبان بعد كلمة عربية
+const LRM = "\u200E";
+const ltr = (s: string) => s ? LRM + String(s).replace(/[-\/]/g, (m) => LRM + m + LRM) + LRM : "";
+const dmy = (s: string) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || "")); return m ? ltr(`${m[3]}-${m[2]}-${m[1]}`) : String(s || ""); };
+const sp = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim();
 const ageTxt = (ms: number) => { const h = Math.floor(ms / H); return h >= 24 ? `${Math.floor(h / 24)} يوم` : h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h >= 3 ? `${h} ${h <= 10 ? "ساعات" : "ساعة"}` : `${Math.max(1, Math.floor(ms / 60000))} دقيقة`; };
 
 Deno.serve(async () => {
@@ -31,7 +36,12 @@ Deno.serve(async () => {
 
     const { data: staff } = await db.from("staff").select("id,data");
     const staffMap = new Map((staff || []).map((s) => [s.id, s.data || {}]));
-    const sName = (id: string) => { const d = staffMap.get(id) || {}; return [d.fn1, d.fn2, d.fn3, d.fn4, d.fam].filter(Boolean).join(" ") || d.name || "الموظف"; };
+    const sName = (id: string) => { const d = staffMap.get(id) || {}; return sp([d.fn1, d.fn2, d.fn3, d.fn4, d.fam].filter(Boolean).join(" ") || d.name || "الموظف"); };
+    const caseIds = [...new Set(tasks.map((t) => String(t.caseId || "")).filter(Boolean))];
+    const { data: cs } = caseIds.length ? await db.from("cases").select("id,data").in("id", caseIds) : { data: [] };
+    const caseMap = new Map((cs || []).map((c) => [c.id, c.data || {}]));
+    const { data: cls } = await db.from("clients").select("id,data").in("id", [...new Set((cs || []).map((c) => String(c.data?.clientId || "")).filter(Boolean))].concat([""]));
+    const clientName = new Map((cls || []).map((c) => [c.id, sp(c.data?.name || [c.data?.fn1, c.data?.fn2, c.data?.fn3, c.data?.fn4, c.data?.fam].filter(Boolean).join(" "))]));
     const { data: links } = await db.from("links").select("id,data");
     const usersOfStaff = (sid: string) => {
       const u = new Set<string>((links || []).filter((l) => l.data?.staffId === sid).map((l) => l.id));
@@ -59,13 +69,16 @@ Deno.serve(async () => {
       const age = now - Date.parse(t.assignAt);
       const acked = t.ackStaff === t.staffId;
       const url = "./#task=" + encodeURIComponent(t.id);
-      const info = [t.priority ? "الأهمية: " + t.priority : "", t.due ? "ينتهي " + t.due : ""].filter(Boolean).join(" | ");
+      const k = caseMap.get(String(t.caseId || "")) || {};
+      const code = k.code ? " " + ltr(String(k.code)) : "";
+      const parties = [clientName.get(String(k.clientId || "")) || "", k.opponent ? "ضد " + sp(k.opponent) : ""].filter(Boolean).join(" ");
+      const info = [t.due ? "ينتهي " + dmy(t.due) : "", t.priority === "عاجل" ? "عاجل" : ""].filter(Boolean).join(" · ");
 
       // 1) تذكير الموكل إليه كل ساعتين حتى الإنجاز
       const n = Math.floor(age / (2 * H));
       if (n >= 1 && dayTime && await once(`rmd-a-${t.id}-${n}`)) {
-        await push(usersOfStaff(t.staffId), acked ? "تذكير: إجراء لم يُنجز بعد" : "تذكير: إجراء أُوكل إليك ولم تؤكد استلامه",
-          [t.title || "", `أُوكل إليك منذ ${ageTxt(age)}`, info, acked ? "" : "افتح التطبيق واضغط «استلمت وبدأت العمل»"].filter(Boolean).join("\n"),
+        await push(usersOfStaff(t.staffId), (acked ? "تذكير: إجراء لم يُنجز بعد" : "تذكير: إجراء أُوكل إليك ولم تؤكد استلامه") + code,
+          [sp(t.title), [`أُوكل إليك منذ ${ageTxt(age)}`, info].filter(Boolean).join(" · "), parties, acked ? "" : "افتح التطبيق واضغط «استلمت وبدأت العمل»"].filter(Boolean).join("\n"),
           "rmd-" + t.id, url);
       }
       // 2) تنبيه المالك والمدير عند تجاوز مهلة تأكيد الاستلام
@@ -73,8 +86,8 @@ Deno.serve(async () => {
       if (!acked && age > limit) {
         const d = Math.floor((age - limit) / (24 * H));
         if (await once(`rmd-o-${t.id}-${d}`)) {
-          await push(admins, "لم يؤكد الموظف استلام الإجراء",
-            [`${sName(t.staffId)} لم يؤكد استلام: ${t.title || ""}`, `أُوكل إليه منذ ${ageTxt(age)}${t.seenStaff === t.staffId ? " (اطّلع عليه ولم يؤكد)" : " (لم يطّلع عليه بعد)"}`, info].filter(Boolean).join("\n"),
+          await push(admins, `${sName(t.staffId)}: لم يؤكد استلام الإجراء${code}`,
+            [sp(t.title), [`أُوكل إليه منذ ${ageTxt(age)}`, t.seenStaff === t.staffId ? "اطّلع عليه ولم يؤكد" : "لم يطّلع عليه بعد", info].filter(Boolean).join(" · "), parties].filter(Boolean).join("\n"),
             "rmdo-" + t.id, url);
         }
       }
