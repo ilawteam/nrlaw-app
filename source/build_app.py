@@ -2730,6 +2730,26 @@ appjs=appjs.rstrip('\n')+'\n'+r"""
   var st=document.createElement('style');st.textContent='bdi[dir=ltr]{unicode-bidi:isolate}@media (max-width:700px){#panel .toolbar label{max-width:100%;min-width:0;box-sizing:border-box}#panel .toolbar label .dtwrap{min-width:0!important;flex:1 1 auto;max-width:100%}html body .reqmenu{width:max-content!important;min-width:200px!important;max-width:calc(100vw - 24px)!important}html body .reqmenu button{white-space:normal}}';document.head.appendChild(st);
 }catch(e){}})();
 """
+
+# v0.0304: الحضور في سطر منفصل في بطاقات الجلسات، ولا يُكسر اسم شخص بين سطرين
+for _a,_b in [
+ ("<small style=\"display:block\">${esc(i.court||'')} — ${esc(x.s.type)} — ${esc(whoLabel(x.s))}</small>",
+  "<small style=\"display:block\">${esc(i.court||'')} — ${esc(x.s.type)}</small><small style=\"display:block\">الحضور: ${whoH(x.s)}</small>"),
+ (" — ${esc(fmtTime(s.time))} — ${esc(whoLabel(s))}</small><br><small>${numLine(r.i)}</small>",
+  " — ${esc(fmtTime(s.time))}</small><br><small>الحضور: ${whoH(s)}</small><br><small>${numLine(r.i)}</small>"),
+ ("${esc(caseClientName(t))}${crTag(t)} — ${esc(staffName(t.staffId))}</small>",
+  "${esc(caseClientName(t))}${crTag(t)} — <span class=\"whon\">${esc(staffName(t.staffId))}</span></small>"),
+ ("<span class=\"nsep\">—</span> ${autoUnit(i.auto)}</span>",
+  "<span class=\"nwu\"><span class=\"nsep\">—</span>\\u00A0${autoUnit(i.auto)}</span></span>"),
+]:
+    assert _a in appjs, _a[:60]
+    appjs=appjs.replace(_a,_b)
+appjs=appjs.replace("esc(whoLabel(","whoH((")
+appjs=appjs.replace("function whoLabel(s){","function whoH(s){return '<span class=\"whon\">'+esc(whoLabel(s))+'</span>';}\nfunction whoLabel(s){",1)
+appjs+=r"""
+;(function(){try{var st=document.createElement('style');st.textContent='.whon{display:inline-block;max-width:100%;vertical-align:top}@media (max-width:700px){.item .numln>.nwu:last-child{display:block}.item .numln>.nwu:last-child>.nsep{display:none}}';document.head.appendChild(st);}catch(e){}})();
+"""
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
