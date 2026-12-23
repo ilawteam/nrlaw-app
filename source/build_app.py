@@ -2750,6 +2750,22 @@ appjs+=r"""
 ;(function(){try{var st=document.createElement('style');st.textContent='.whon{display:inline-block;max-width:100%;vertical-align:top}@media (max-width:700px){.item .numln>.nwu:last-child{display:block}.item .numln>.nwu:last-child>.nsep{display:none}}';document.head.appendChild(st);}catch(e){}})();
 """
 
+# v0.0305: جلسات الدرجة التي صدر فيها الحكم أو انتهت تبقى ظاهرة في ملخص الجلسات وقسم الجلسات والرول المطبوع، مع علامة «صدر الحكم»
+appjs=appjs.replace("function allSessions(){","function endMark(d,plain){const v=(d&&d.verdict)||{};const st=((d&&d.info)||{}).status;if(!v.date&&st!=='منتهية')return '';const t=v.date?('صدر الحكم'+(v.result?': '+v.result:'')):'الدرجة منتهية';return plain?t:' <span class=\"tag vmark\">'+esc(t)+'</span>';}\nfunction allSessions(){",1)
+for _a,_b in [
+ ("<b>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</b><small style=\"display:block\">${esc(i.court||'')} — ${esc(x.s.type)}</small>",
+  "<b>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</b>${endMark(x.d)}<small style=\"display:block\">${esc(i.court||'')} — ${esc(x.s.type)}</small>"),
+ ("<td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</td><td><button class=\"sec\" data-act=\"hear\" data-code=\"${esc(x.code)}\" data-deg=\"${x.d.deg}\">",
+  "<td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}${endMark(x.d)}</td><td><button class=\"sec\" data-act=\"hear\" data-code=\"${esc(x.code)}\" data-deg=\"${x.d.deg}\">"),
+ ("<div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td>",
+  "<div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div>${endMark(r.x.d)?`<div><b>${esc(endMark(r.x.d,1))}</b></div>`:''}</td>"),
+]:
+    assert appjs.count(_a)==1, _a[:60]
+    appjs=appjs.replace(_a,_b)
+appjs+=r"""
+;(function(){try{var st=document.createElement('style');st.textContent='.tag.vmark{background:var(--red-soft);color:var(--red);font-weight:600;margin-inline-start:4px;white-space:nowrap}';document.head.appendChild(st);}catch(e){}})();
+"""
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
