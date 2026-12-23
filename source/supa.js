@@ -117,6 +117,10 @@ let DEG_FULL=false,DEG_FULL_P=null;
 async function activeCaseFilter(){
   const codes=[];let from=0;
   while(true){const {data}=await rest('cases?select=code:data->>code&data->>status=neq.'+encodeURIComponent('منتهية'),{headers:{'Range-Unit':'items','Range':from+'-'+(from+999)}});(data||[]).forEach(r=>{if(r&&r.code)codes.push(String(r.code));});if(!data||data.length<1000)break;from+=1000;}
+  // v0.0305: وتُنزَّل معها درجات القضايا التي أُغلقت حديثاً (تاريخ انتهائها خلال آخر 7 أيام)،
+  // حتى لا تختفي من ملخص الجلسات والرول جلسات أمس واليوم وغداً لقضية صدر فيها الحكم وأُغلقت
+  {const d7=new Date(Date.now()+3*3600000-7*86400000).toISOString().slice(0,10);const ST='&data->>status=eq.'+encodeURIComponent('منتهية');
+   const {data}=await rest('cases?select=code:data->>code'+ST+'&data->>end=gte.'+d7,{headers:{'Range-Unit':'items','Range':'0-399'}});(data||[]).forEach(r=>{if(r&&r.code&&!codes.includes(String(r.code)))codes.push(String(r.code));});}
   if(!codes.length||codes.length>400)return null;   // كثيرة جداً: تُنزَّل كلها كما كان
   return '&data->>case=in.('+codes.map(c=>encodeURIComponent('"'+c.replace(/"/g,'')+'"')).join(',')+')';
 }

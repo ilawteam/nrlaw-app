@@ -118,6 +118,10 @@ let DEG_FULL=false,DEG_FULL_P=null;
 async function activeCaseFilter(){
   const codes=[];let from=0;
   while(true){const {data}=await rest('cases?select=code:data->>code&data->>status=neq.'+encodeURIComponent('منتهية'),{headers:{'Range-Unit':'items','Range':from+'-'+(from+999)}});(data||[]).forEach(r=>{if(r&&r.code)codes.push(String(r.code));});if(!data||data.length<1000)break;from+=1000;}
+  // v0.0305: وتُنزَّل معها درجات القضايا التي أُغلقت حديثاً (تاريخ انتهائها خلال آخر 7 أيام)،
+  // حتى لا تختفي من ملخص الجلسات والرول جلسات أمس واليوم وغداً لقضية صدر فيها الحكم وأُغلقت
+  {const d7=new Date(Date.now()+3*3600000-7*86400000).toISOString().slice(0,10);const ST='&data->>status=eq.'+encodeURIComponent('منتهية');
+   const {data}=await rest('cases?select=code:data->>code'+ST+'&data->>end=gte.'+d7,{headers:{'Range-Unit':'items','Range':'0-399'}});(data||[]).forEach(r=>{if(r&&r.code&&!codes.includes(String(r.code)))codes.push(String(r.code));});}
   if(!codes.length||codes.length>400)return null;   // كثيرة جداً: تُنزَّل كلها كما كان
   return '&data->>case=in.('+codes.map(c=>encodeURIComponent('"'+c.replace(/"/g,'')+'"')).join(',')+')';
 }
@@ -435,7 +439,7 @@ function homeView(){
   const kpi=(cls,n,label,act)=>`<button class="kpi ${cls}" data-act="${act}" title="${KTIP[act]||''}"><span>${label}</span><b>${n}</b></button>`;
   const days={yesterday:dayStr(-1),today:t0,tomorrow:dayStr(1)};
   const daySes=allSessions().filter(x=>x.s.date===days[homeDay]).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
-  const sesList=daySes.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</b><small style="display:block">${esc(i.court||'')} — ${esc(x.s.type)}</small><small style="display:block">الحضور: ${whoH(x.s)}</small><small style="display:block">${numLine(i)}</small></div><div style="text-align:left;flex-shrink:0"><div style="display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap">${noteBtn(x.code,x.d,x.s)}<button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button></div><small>${esc(fmtTime(x.s.time))}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>';
+  const sesList=daySes.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</b>${endMark(x.d)}<small style="display:block">${esc(i.court||'')} — ${esc(x.s.type)}</small><small style="display:block">الحضور: ${whoH(x.s)}</small><small style="display:block">${numLine(i)}</small></div><div style="text-align:left;flex-shrink:0"><div style="display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap">${noteBtn(x.code,x.d,x.s)}<button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button></div><small>${esc(fmtTime(x.s.time))}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>';
   const courts={}; for(const code in HEAR){const d=HEAR[code][HEAR[code].length-1];const c=d&&d.info&&d.info.court;if(c)courts[c]=(courts[c]||0)+1;}
   const cs=Object.entries(courts).sort((a,b)=>b[1]-a[1]).slice(0,10); const cmax=cs.length?cs[0][1]:1;
   const stats={}; data.cases.forEach(k=>{const s=k.status||'غير محدد';stats[s]=(stats[s]||0)+1;});
@@ -691,6 +695,7 @@ const SES_TYPES=['جلسة محكمة','جلسة خبراء','جلسة تحقي�
 let caseClient='', caseFilter={code:'',file:'',opp:'',subj:'',status:''};
 let caseByCode={};
 function caseOfCode(code){return caseByCode[code];}
+function endMark(d,plain){const v=(d&&d.verdict)||{};const st=((d&&d.info)||{}).status;if(!v.date&&st!=='منتهية')return '';const t=v.date?('صدر الحكم'+(v.result?': '+v.result:'')):'الدرجة منتهية';return plain?t:' <span class="tag vmark">'+esc(t)+'</span>';}
 function allSessions(){
   const out=[];
   for(const code in HEAR){for(const d of HEAR[code]){for(const s of (d.sessions||[])){out.push({code,s,d});}}}
@@ -954,7 +959,7 @@ function hearView(){
   const list=allSessions();
   const up=list.filter(x=>(x.s.date||'')>=t0).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s)));
   const todayN=up.filter(x=>x.s.date===t0).length;
-  const rowsOf=arr=>arr.map(x=>{const k=caseOfCode(x.code);const info=x.d.info||{};return `<tr><td>${esc(x.s.date)}${x.s.date===t0?' <span class="tag">اليوم</span>':''}</td><td>${esc(fmtTime(x.s.time))}</td><td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</td><td><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button></td><td>${esc(info.court||'')}${info.hall?` <span class="muted">(${esc(info.hall)})</span>`:''}</td><td>${cnoH(info.no)}</td><td>${autoLink(info.auto)}</td><td>${esc(x.s.type)}</td><td>${whoH((x.s))}</td><td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td></tr>`;}).join('')||empty(11);
+  const rowsOf=arr=>arr.map(x=>{const k=caseOfCode(x.code);const info=x.d.info||{};return `<tr><td>${esc(x.s.date)}${x.s.date===t0?' <span class="tag">اليوم</span>':''}</td><td>${esc(fmtTime(x.s.time))}</td><td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}${endMark(x.d)}</td><td><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button></td><td>${esc(info.court||'')}${info.hall?` <span class="muted">(${esc(info.hall)})</span>`:''}</td><td>${cnoH(info.no)}</td><td>${autoLink(info.auto)}</td><td>${esc(x.s.type)}</td><td>${whoH((x.s))}</td><td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td></tr>`;}).join('')||empty(11);
   const head='<thead><tr><th>التاريخ</th><th>الوقت</th><th>الموكل</th><th>القضية</th><th>المحكمة</th><th>رقم القضية</th><th>الرقم الآلي</th><th>النوع</th><th>الحضور</th><th>القرار</th><th></th></tr></thead>';
   let main,past='';
   if(q){
@@ -2124,7 +2129,7 @@ function rollPrintHtml(list,from,to,extra){
     n++;dn++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
     const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=i.oppRole||k.role||'';const role=i.clientRole||OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=dn%2?'rb':'';
-    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${dn}</small></td><td rowspan="3" class="rpart"><div><b>${esc(caseClientName(k))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div></td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${(()=>{const hp=String(i.hall||'').split('/').map(x=>x.trim()).filter(Boolean);return hp.length>1?'الدور '+esc(hp[1])+' / القاعة '+esc(hp[0]):hp.length?'القاعة '+esc(hp[0]):'';})()}</div></td><td rowspan="3"><div class="nw">${esc(i.type||'')}</div><div class="nw">${cnoH(i.no)}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
+    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${dn}</small></td><td rowspan="3" class="rpart"><div><b>${esc(caseClientName(k))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div>${endMark(r.x.d)?`<div><b>${esc(endMark(r.x.d,1))}</b></div>`:''}</td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${(()=>{const hp=String(i.hall||'').split('/').map(x=>x.trim()).filter(Boolean);return hp.length>1?'الدور '+esc(hp[1])+' / القاعة '+esc(hp[0]):hp.length?'القاعة '+esc(hp[0]):'';})()}</div></td><td rowspan="3"><div class="nw">${esc(i.type||'')}</div><div class="nw">${cnoH(i.no)}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
   return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>للمحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl"><div>العدد : ${n}</div><div class="rdt">${esc(fmtAt(kwNow()))}</div></div></div>
   <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
@@ -3089,7 +3094,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='65cacc7093';APP_NUM_S='0.0304';try{document.getElementById('appVer').textContent='الإصدار: 0.0304';}catch(e){}
+APP_V='67cb9bf426';APP_NUM_S='0.0305';try{document.getElementById('appVer').textContent='الإصدار: 0.0305';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3358,3 +3363,5 @@ new MutationObserver(()=>{if(!q){q=true;requestAnimationFrame(run);}}).observe(d
 }catch(e){}})();
 
 ;(function(){try{var st=document.createElement('style');st.textContent='.whon{display:inline-block;max-width:100%;vertical-align:top}@media (max-width:700px){.item .numln>.nwu:last-child{display:block}.item .numln>.nwu:last-child>.nsep{display:none}}';document.head.appendChild(st);}catch(e){}})();
+
+;(function(){try{var st=document.createElement('style');st.textContent='.tag.vmark{background:var(--red-soft);color:var(--red);font-weight:600;margin-inline-start:4px;white-space:nowrap}';document.head.appendChild(st);}catch(e){}})();
