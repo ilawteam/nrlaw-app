@@ -2004,7 +2004,7 @@ _SUG_JS=r"""
   cell.childNodes.forEach(n=>{if(n.nodeType===3){run+=n.textContent;}else if(n.nodeType===1){if(n.tagName==='BR'){flush();return;}if(n.tagName==='BUTTON'||n.tagName==='SELECT'||n.tagName==='INPUT'||n.classList.contains('tack'))return;
    if(n.tagName==='SPAN'&&/^\s*\(/.test(n.textContent)){return;}
    if(n.tagName==='SPAN'&&/:\s*$/.test(n.textContent)){return;}
-   if(n.children.length&&n.tagName!=='B'){flush();pieces(n,out);}else if(/^(B|SPAN|A|STRONG|EM|I)$/.test(n.tagName)){run+=' '+n.textContent+' ';}else{flush();const c=clean(n.textContent);if(c)out.push(c);}}});flush();}
+   if(n.children.length&&n.tagName!=='B'){flush();pieces(n,out);}else if(/^(B|SPAN|A|STRONG|EM|I|BDI)$/.test(n.tagName)){run+=' '+n.textContent+' ';}else{flush();const c=clean(n.textContent);if(c)out.push(c);}}});flush();}
  function source(inp){const out=[];const th=inp.closest('th,td');const tb=inp.closest('table');
   if(th&&tb&&tb.tHead&&tb.tHead.contains(th)){const i=[...th.parentNode.children].indexOf(th);
    [...tb.tBodies].forEach(b=>{const rs=b.rows;for(let r=0;r<rs.length&&r<1500;r++){const c=rs[r].cells[i];if(c&&!(c.colSpan>1))pieces(c,out);}});return out;}
@@ -2705,6 +2705,29 @@ appjs=appjs.rstrip('\n')+'\n'+r"""
   function top(){ov.scrollTop=0;p.scrollTop=0;}
   new MutationObserver(function(){var s=ov.classList.contains('show');if(s&&!shown){last=key();top();}shown=s;}).observe(ov,{attributes:true,attributeFilter:['class']});
   new MutationObserver(function(){if(!ov.classList.contains('show'))return;var k=key();if(k!==last){last=k;top();}}).observe(p,{childList:true});
+}catch(e){}})();
+"""
+# 23-12-2026: أرقام الملفات (مثل 1135-1) كانت تنقلب بعد الكلام العربي فتظهر «1-1135» في عناوين النوافذ والأسطر (قاعدة اتجاه النص في المتصفح).
+# كل رقم ملف في نص الصفحة يُعزل في <bdi dir="ltr"> فيظهر كما في الأزرار «1135-1»، دون تغيير النص نفسه (النسخ والبحث كما هما).
+# وخانة التاريخ في رأس النوافذ (مثل «يوم» في ترحيل جلسات اليوم) لا تخرج عن حافة الشاشة في الهاتف.
+appjs=appjs.rstrip('\n')+'\n'+r"""
+;(function(){try{
+  var RE=/(^|[^\d\-\/.])(\d{3,5}(?:-\d{1,3}){1,2})(?![\d\-\/])/g,QUICK=/\d-\d/;
+  var SKIP={INPUT:1,TEXTAREA:1,SELECT:1,OPTION:1,SCRIPT:1,STYLE:1,BDI:1,TITLE:1,NOSCRIPT:1};
+  function bad(n){for(var a=n.parentNode;a&&a!==document.body;a=a.parentNode){if(a.nodeType!==1)return true;if(SKIP[a.tagName]||a.isContentEditable)return true;}return false;}
+  function fix(t){var s=t.data;if(!QUICK.test(s)||bad(t))return;RE.lastIndex=0;var m,last=0,frag=null;
+    while((m=RE.exec(s))){var st=m.index+m[1].length,en=st+m[2].length;if(/^\d{4}-\d{2}-\d{2}$/.test(m[2]))continue;
+      // التواريخ (2026-12-23) تبقى كما هي
+      if(!frag)frag=document.createDocumentFragment();
+      if(st>last)frag.appendChild(document.createTextNode(s.slice(last,st)));
+      var b=document.createElement('bdi');b.setAttribute('dir','ltr');b.textContent=m[2];frag.appendChild(b);last=en;}
+    if(!frag)return;if(last<s.length)frag.appendChild(document.createTextNode(s.slice(last)));t.parentNode.replaceChild(frag,t);}
+  function scan(root){if(!root)return;if(root.nodeType===3){fix(root);return;}if(root.nodeType!==1||SKIP[root.tagName])return;
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),l=[],n;while((n=w.nextNode()))if(QUICK.test(n.data))l.push(n);l.forEach(fix);}
+  var pend=[],q=0;function run(){q=0;var a=pend;pend=[];a.forEach(function(n){if(n.isConnected)scan(n);});}
+  new MutationObserver(function(ms){ms.forEach(function(m){if(m.type==='characterData')pend.push(m.target);else m.addedNodes.forEach(function(n){pend.push(n);});});if(!q){q=1;Promise.resolve().then(run);}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+  scan(document.body);
+  var st=document.createElement('style');st.textContent='bdi[dir=ltr]{unicode-bidi:isolate}@media (max-width:700px){#panel .toolbar label{max-width:100%;min-width:0;box-sizing:border-box}#panel .toolbar label .dtwrap{min-width:0!important;flex:1 1 auto;max-width:100%}html body .reqmenu{width:max-content!important;min-width:200px!important;max-width:calc(100vw - 24px)!important}html body .reqmenu button{white-space:normal}}';document.head.appendChild(st);
 }catch(e){}})();
 """
 import hashlib as _h
