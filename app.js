@@ -438,8 +438,11 @@ function homeView(){
   const KTIP={'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة','f-appeal':'كل الأحكام في القضايا «المتداولة» التي لم ينتهِ ميعاد الطعن فيها (أو صدرت خلال آخر 30 يوماً)، مرتبة حسب آخر موعد. تكون البطاقة حمراء إذا كان فيها حكم ضدنا ينتهي ميعاده خلال 7 أيام','f-nodeg':'قضايا لم تُضف لها أي درجة تقاضٍ','t-open':'إجراءات حالتها ليست «منجز»','k-ap':'درجات الاستئناف والتمييز غير المنتهية (بلا حكم) في القضايا غير المنتهية، ومنها ما ليس له جلسة قادمة'};
   const kpi=(cls,n,label,act)=>`<button class="kpi ${cls}" data-act="${act}" title="${KTIP[act]||''}"><span>${label}</span><b>${n}</b></button>`;
   const days={yesterday:dayStr(-1),today:t0,tomorrow:dayStr(1)};
-  const daySes=allSessions().filter(x=>x.s.date===days[homeDay]).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
-  const sesList=daySes.map(x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</b>${endMark(x.d)}<small style="display:block">${esc(i.court||'')} — ${esc(x.s.type)}</small><small style="display:block">الحضور: ${whoH(x.s)}</small><small style="display:block">${numLine(i)}</small></div><div style="text-align:left;flex-shrink:0"><div style="display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap">${noteBtn(x.code,x.d,x.s)}<button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button></div><small>${esc(fmtTime(x.s.time))}</small></div></div>`;}).join('')||'<div class="empty">لا توجد جلسات</div>';
+  const daySes0=allSessions();
+  const sesCard=x=>{const k=caseOfCode(x.code);const i=x.d.info||{};return `<div class="item"><div><b>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}</b>${endMark(x.d)}<small style="display:block">${esc(i.court||'')} — ${esc(x.s.type)}</small><small style="display:block">الحضور: ${whoH(x.s)}</small><small style="display:block">${numLine(i)}</small></div><div style="text-align:left;flex-shrink:0"><div style="display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-end;white-space:nowrap">${noteBtn(x.code,x.d,x.s)}<button class="sec" data-act="hear" data-code="${esc(x.code)}">${esc(x.code)}</button></div><small>${esc(fmtTime(x.s.time))}</small></div></div>`;};
+  const W=homeWeekDays(homeDay,t0);const sesOn=d=>daySes0.filter(x=>x.s.date===d).sort((a,b)=>timeKey(a.s.time).localeCompare(timeKey(b.s.time)));
+  const daySes=W?W.flatMap(sesOn):sesOn(days[homeDay]);
+  const sesList=W?W.map(d=>{const L=sesOn(d);return `<div class="wkday${d===t0?' wktoday':''}"><b>${esc(wday(d))} ${esc(d)}</b>${d===t0?' <span class="tag">اليوم</span>':''}<span>${L.length?L.length+' جلسة':'لا جلسات'}</span></div>`+L.map(sesCard).join('');}).join(''):(daySes.map(sesCard).join('')||'<div class="empty">لا توجد جلسات</div>');
   const courts={}; for(const code in HEAR){const d=HEAR[code][HEAR[code].length-1];const c=d&&d.info&&d.info.court;if(c)courts[c]=(courts[c]||0)+1;}
   const cs=Object.entries(courts).sort((a,b)=>b[1]-a[1]).slice(0,10); const cmax=cs.length?cs[0][1]:1;
   const stats={}; data.cases.forEach(k=>{const s=k.status||'غير محدد';stats[s]=(stats[s]||0)+1;});
@@ -466,7 +469,7 @@ function homeView(){
     ${kpi('red',H.openT.length,'إجراءات غير منجزة','t-open')}
   </div>
   <div class="cols">
-    <div class="card"><h2>ملخص الجلسات</h2>${seg('day',homeDay,[['yesterday','الأمس'],['today','اليوم'],['tomorrow','غداً']])}<div class="muted" style="margin-bottom:6px">${esc(days[homeDay])} — ${daySes.length} جلسة</div><div class="scroll">${sesList}</div></div>
+    <div class="card"><h2>ملخص الجلسات</h2>${seg('day',homeDay,[['week','هذا الأسبوع'],['yesterday','الأمس'],['today','اليوم'],['tomorrow','غداً'],['nextweek','الأسبوع القادم']])}<div class="muted" style="margin-bottom:6px">${W?'من '+esc(wday(W[0]))+' '+esc(W[0])+' إلى '+esc(wday(W[4]))+' '+esc(W[4])+' — مجموع الأسبوع: '+daySes.length+' جلسة':esc(days[homeDay])+' — '+daySes.length+' جلسة'}</div><div class="scroll">${sesList}</div></div>
     <div class="card homeFollowCard"><h2>متابعة الأعمال غير المنجزة${ro()?'':' <button class="sec" style="padding:2px 10px;font-size:12px" data-act="rollday">ترحيل جلسات اليوم دفعة واحدة</button>'}</h2>${seg('follow',homeFollow,[['unrolled','جلسات غير مرحّلة'],['appeal','الطعون'],['nodeg','بدون درجات تقاضٍ'],['experts','متابعة خبراء - وقف - شطب ('+H.experts.length+')']])}<div class="scroll">${follow}</div></div>
   </div>
   ${(window.__ANALYTICS=`<div class="cols">
@@ -3094,7 +3097,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='87f59f6bb1';APP_NUM_S='0.0310';try{document.getElementById('appVer').textContent='الإصدار: 0.0310';}catch(e){}
+APP_V='90b2a61a20';APP_NUM_S='0.0311';try{document.getElementById('appVer').textContent='الإصدار: 0.0311';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3413,3 +3416,12 @@ function taskPrintHtml(t){const k=tccCase(t);const f=$('#panel form[data-form="t
 {const _pr=ACT_H.print;ACT_H.print=function(b){try{const m=b&&b.closest&&b.closest('#panel')&&$('#panel .tcc-mark[data-task]');const t=m&&data.tasks.find(x=>x.id===m.dataset.task);
   if(t){const k=tccCase(t);savePrint('إجراء'+(k?' — القضية '+k.code:''),taskPrintHtml(t));return;}}catch(e){}return _pr.apply(this,arguments);};}
 ;(function(){try{var st=document.createElement('style');st.textContent='.tcc{background:var(--blue-soft,#e8f2fc);border:1px solid var(--blue-line,#c9e0f6);border-radius:14px;padding:10px 14px;margin:0 0 12px}.tcc-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.tcc-h>b{font-size:15px;color:var(--navy,#2b6cb0)}.tcc-open{padding:5px 12px;white-space:nowrap}.tcc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 18px;font-size:14px;line-height:1.55}.tcc-r{display:flex;gap:6px;min-width:0;align-items:baseline}.tcc-r.w{grid-column:1/-1}.tcc-l{color:var(--muted);white-space:nowrap;flex:0 0 auto}.tcc-v{font-weight:600;min-width:0;overflow-wrap:anywhere}@media (max-width:700px){.tcc{padding:10px 12px}.tcc-g{grid-template-columns:1fr;font-size:14.5px}}table.tcc-pt{width:100%;border-collapse:collapse;margin-bottom:2mm}table.tcc-pt th,table.tcc-pt td{text-align:right;vertical-align:top}';document.head.appendChild(st);}catch(e){}})();
+
+// ===== ملخص الجلسات: هذا الأسبوع / الأسبوع القادم (الأحد إلى الخميس) =====
+function homeWeekDays(mode,t0){if(mode!=='week'&&mode!=='nextweek')return null;
+  const add=(s,n)=>new Date(Date.parse(s+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+  const dow=new Date(Date.parse(t0+'T00:00:00Z')).getUTCDay();   // 0 الأحد ... 5 الجمعة، 6 السبت
+  let sun=dow>=5?add(t0,7-dow):add(t0,-dow);   // الجمعة والسبت: انتهى الأسبوع الحالي فيُعرض الذي يبدأ الأحد التالي
+  if(mode==='nextweek')sun=add(sun,7);
+  return [0,1,2,3,4].map(n=>add(sun,n));}
+;(function(){try{var st=document.createElement('style');st.textContent='.wkday{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--gray,#f3efe6);border:1px solid #E5DCCB;border-radius:10px;padding:7px 12px;margin:12px 0 6px;font-size:14.5px}.wkday:first-child{margin-top:2px}.wkday>span:last-child{margin-inline-start:auto;color:var(--muted,#6b6b6b);font-size:13.5px;white-space:nowrap}.wkday.wktoday{background:#F3E7CF;border-color:#D9C29A}';document.head.appendChild(st);}catch(e){}})();
