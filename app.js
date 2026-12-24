@@ -1035,9 +1035,9 @@ function degsNewest(arr){return (arr||[]).slice().sort((a,b)=>(b.deg||0)-(a.deg|
 function homeJump(id){const go=()=>{const el=[...document.querySelectorAll('#view .'+id)].find(x=>x.offsetParent);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-off));};setTimeout(go,60);setTimeout(go,400);}
 function caseNo3(k){const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
   const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');
-  return `<div class="cn1">${noOk(i.no)?cnoH(i.no):'<span class="miss">بلا رقم قضية</span>'}</div>${i.auto?`<div class="cn2 muted">${esc(i.auto)}</div>`:''}${ct?`<div class="cn3 muted">${esc(ct)}</div>`:''}`;}
+  return `<div class="cn1">${noOk(i.no)?cnoH(i.no):'<span class="miss">بلا رقم قضية</span>'}</div>${i.auto?`<div class="cn2 muted">${autoLink(i.auto)}</div>`:''}${ct?`<div class="cn3 muted">${esc(ct)}</div>`:''}`;}
 function taskCaseNo(k){if(!k)return '<span class="muted">—</span>';const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
-  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');return `<span class="tcn">${noOk(i.no)?cnoH(i.no):'<span class="miss">بلا رقم قضية</span>'}${i.auto?` <span class="muted nwu">/\u00A0${esc(i.auto)}</span>`:''}</span>${ct?`<div class="muted tct">${esc(ct)}</div>`:''}`;}
+  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');return `<span class="tcn">${noOk(i.no)?cnoH(i.no):'<span class="miss">بلا رقم قضية</span>'}${i.auto?` <span class="muted nwu">/\u00A0${autoLink(i.auto)}</span>`:''}</span>${ct?`<div class="muted tct">${esc(ct)}</div>`:''}`;}
 const taskReps=t=>Array.isArray(t.reports)?t.reports:[];
 const canRep=t=>canWrite&&db&&(isAdmin||t.staffId===myStaffId());
 function taskRepCell(t){const r=taskReps(t);const last=r[r.length-1];
@@ -1269,7 +1269,7 @@ function repFilters(opts){
 }
 document.addEventListener('change',e=>{if(!e.target.classList||!e.target.classList.contains('rf'))return;const k=e.target.dataset.k,v=e.target.value;if(k==='from')repFrom=v;if(k==='to')repTo=v;if(k==='court')repCourt=v;if(k==='staff')repStaff=v;if(k==='client')repClient=v;if(k==='status')repStatus=v;renderQueued='force';render();});
 let REP_ROWS=null, REP_NAME='';
-function repTable(name,head,rows){REP_ROWS=[head].concat(rows);REP_NAME=name;return `<div class="toolbar" style="margin-bottom:6px"><div class="muted">${rows.length} سجل</div><div><button class="primary" data-act="repprint">🖨 طباعة التقرير</button> <button class="sec" data-act="repcopy">نسخ</button> <button class="sec" data-act="repcsv">تنزيل CSV (يفتح في Excel)</button></div></div>`+subTable(head,rows.slice(0,500).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join(''));}
+function repTable(name,head,rows){REP_ROWS=[head].concat(rows);REP_NAME=name;return `<div class="toolbar" style="margin-bottom:6px"><div class="muted">${rows.length} سجل</div><div><button class="primary" data-act="repprint">🖨 طباعة التقرير</button> <button class="sec" data-act="repcopy">نسخ</button> <button class="sec" data-act="repcsv">تنزيل CSV (يفتح في Excel)</button></div></div>`+subTable(head,rows.slice(0,500).map(r=>`<tr>${r.map((x,ci)=>`<td>${head[ci]==='الرقم الآلي'?autoLink(x):esc(x)}</td>`).join('')}</tr>`).join(''));}
 ACT_H.repcopy=()=>{if(!REP_ROWS)return;const txt=REP_ROWS.map(r=>r.join('\t')).join('\n').replace(/[\u2066-\u2069]/g,'');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>flash('تم النسخ، يمكنك لصقه في Word أو Excel'),()=>flash('تعذر النسخ',true));};
 ACT_H.repcsv=()=>{if(REP_ROWS)saveCsv(REP_NAME+'.csv',REP_ROWS);};
 ACT_H.repprint=()=>{
@@ -1764,13 +1764,13 @@ ACT_H.restorego=async t=>{
 
 // ===== الرقم الآلي: نسخ الرقم وفتح صفحة الاستعلام في وزارة العدل =====
 const MOJ_URL='https://eservices.moj.gov.kw/searchPages/searchCases.jsp';
-function autoLink(v){v=String(v||'').trim();if(!v)return '';return `<a class="autolink" href="${MOJ_URL}" target="_blank" rel="noopener noreferrer" data-auto="${esc(v)}" title="انسخ الرقم الآلي وافتح صفحة الاستعلام في وزارة العدل">${esc(v)} ↗</a>`;}
+function autoLink(v){v=String(v||'').trim();if(!v)return '';return `<a class="autolink" href="${MOJ_URL}" target="_blank" rel="noopener noreferrer" data-auto="${esc(v)}" title="انسخ الرقم الآلي وافتح صفحة الاستعلام في وزارة العدل">${esc(v)}<span class="aarr"> ↗</span></a>`;}
 function copyText(t){
   const fallback=()=>{try{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();return ok;}catch(e){return false;}};
   if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(()=>true,()=>fallback());
   return Promise.resolve(fallback());
 }
-document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.autolink');if(!a)return;const v=a.dataset.auto;copyText(v).then(ok=>flash(ok?('تم نسخ الرقم الآلي '+v+' — الصق الرقم في صفحة وزارة العدل (Ctrl+V)'):('افتح الصفحة واكتب الرقم: '+v),!ok));},true);
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.autolink');if(!a)return;e.stopPropagation();const v=a.dataset.auto;copyText(v).then(ok=>flash(ok?('تم نسخ الرقم الآلي '+v+' — الصق الرقم في صفحة وزارة العدل (Ctrl+V)'):('افتح الصفحة واكتب الرقم: '+v),!ok));},true);
 
 // ===== مواعيد الطعن =====
 function dlSettings(){const S=Object.assign({civil:30,urgent:15,crim:20,cass:30},(((live.meta||{}).settings||{}).deadlines)||{});if(S.cassCrim==null)S.cassCrim=S.cass;return S;}
@@ -3094,7 +3094,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='f132881d6c';APP_NUM_S='0.0306';try{document.getElementById('appVer').textContent='الإصدار: 0.0306';}catch(e){}
+APP_V='6b0cf5d7f4';APP_NUM_S='0.0307';try{document.getElementById('appVer').textContent='الإصدار: 0.0307';}catch(e){}
 bootAuth();
 
 // تحديث تقني
