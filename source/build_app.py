@@ -2766,6 +2766,73 @@ appjs+=r"""
 ;(function(){try{var st=document.createElement('style');st.textContent='.tag.vmark{background:var(--red-soft);color:var(--red);font-weight:600;margin-inline-start:4px;white-space:nowrap}';document.head.appendChild(st);}catch(e){}})();
 """
 
+# v0.0307 (24-12-2026): الرقم الآلي قابل للضغط — كان التعديل في app.js مباشرة، فأُضيف هنا حتى لا يضيع عند إعادة البناء
+for _a,_b in [
+ ('uto?`<div class="cn2 muted">${esc(i.auto)}</div>`:\'\'}${ct?`<div','uto?`<div class="cn2 muted">${autoLink(i.auto)}</div>`:\'\'}${ct?`<div'),
+ ('an class="muted nwu">/\\u00A0${esc(i.auto)}</span>`:\'\'}</span>${','an class="muted nwu">/\\u00A0${autoLink(i.auto)}</span>`:\'\'}</span>${'),
+ ("ce(0,500).map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`","ce(0,500).map(r=>`<tr>${r.map((x,ci)=>`<td>${head[ci]==='الرقم الآلي'?autoLink(x):esc(x)}</td>`).join('')}</tr>`"),
+ ('علام في وزارة العدل">${esc(v)} ↗</a>`;}','علام في وزارة العدل">${esc(v)}<span class="aarr"> ↗</span></a>`;}'),
+ ("st('a.autolink');if(!a)return;const v=a.dataset.auto;copyTex","st('a.autolink');if(!a)return;e.stopPropagation();const v=a.dataset.auto;copyTex"),
+]:
+    assert appjs.count(_a)==1, 'SYNC0307: '+_a[:60]
+    appjs=appjs.replace(_a,_b)
+
+# v0.0308 (24-12-2026): بطاقة «بيانات القضية» أعلى كل نوافذ الإجراء (تعديل، عرض، إفادة، إنجاز، إرجاع) مع زر «فتح القضية»،
+# وطباعة الإجراء تطبع بيانات القضية وبيانات الإجراء والإفادات (كانت الطباعة تحذف حقول النموذج فلا يظهر شيء)
+# عرض فقط، لا تغيير في البيانات. الحقول الفارغة لا تظهر.
+_old_tv="${row('الموكل',esc(k?caseClientName(k):caseClientName(t)||''))}${row('الخصم',k?esc(k.opponent||''):'')}${row('رقم الملف',k?esc(k.fileNo||''):'')}${row('القضية',k?esc(k.code)+' — '+taskCaseNo(k):'')}${row('المحكمة',!k&&t.court?esc(t.court):'')}"
+assert appjs.count(_old_tv)==1, 'TASKVIEW rows'
+appjs=appjs.replace(_old_tv,'')
+appjs+=r"""
+// ===== بطاقة بيانات القضية في نوافذ الإجراء =====
+function tccData(t,k){
+  const out=[];const add=(l,h,w)=>{if(h&&String(h).replace(/<[^>]*>/g,'').trim())out.push({l,h,w:!!w});};
+  if(!k){const cid=t&&t.clientId;add('الموكل',cid?esc(clientName(cid)):'');add('المحكمة',t&&t.court?esc(t.court):'');return out;}
+  const d=degsNewest(HEAR[k.code]||[])[0];const i=(d&&d.info)||{};const R=degRoles(k,d);
+  add('الموكل',esc(caseClientName(k))+(R.c?' <span class="muted">('+esc(R.c)+')</span>':''),1);
+  const opp=[];[k.opponent].concat((k.opponents||[]).map(o=>o&&(o.name||o))).forEach(n=>{n=String(n||'').trim();if(n&&!opp.includes(n))opp.push(n);});
+  add('الخصم',opp.length?esc(opp.join(' و '))+(R.o?' <span class="muted">('+esc(R.o)+')</span>':''):'',1);
+  add('رقم الملف',[k.fileNo,k.code].filter(Boolean).map(x=>esc(x)).join(' / '));
+  add('رقم القضية',noOk(i.no)?cnoH(i.no):(i.no?esc(i.no):''));
+  add('الرقم الآلي',i.auto?autoLink(i.auto):'');
+  add('المحكمة',esc([i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / ')));
+  add('نوع القضية',esc(i.type||k.ctype||''));
+  add('الدائرة',esc(i.circuit||''));
+  add('الدور / القاعة',esc(i.hall||''));
+  add('موضوع القضية',esc(k.subject||''),1);
+  const nx=(nextSesMap()||{})[k.code];
+  if(nx){const s=nx.s;add('الجلسة القادمة',esc([wday(s.date),s.date].filter(Boolean).join(' '))+(s.time?' — '+esc(fmtTime(s.time)):'')+(s.type&&s.type!=='جلسة محكمة'?' — '+esc(s.type):''),1);}
+  if(k.status&&k.status!=='متداولة')add('حالة القضية',esc(k.status));
+  return out;
+}
+function tccHtml(t,k){const rows=tccData(t,k);if(!rows.length)return '';
+  return `<div class="tcc"><div class="tcc-h"><b>${k?'بيانات القضية':'بيانات الموكل'}</b>${k?`<span class="noprint"><button type="button" class="sec tcc-open" data-act="opencase" data-id="${esc(k.id)}">📂 فتح القضية</button></span>`:''}</div><div class="tcc-g">${rows.map(r=>`<div class="tcc-r${r.w?' w':''}"><span class="tcc-l">${r.l}:</span><span class="tcc-v">${r.h}</span></div>`).join('')}</div></div>`;}
+function tccCase(t,caseId){const id=caseId||(t&&t.caseId)||'';return id?data.cases.find(x=>x.id===id)||null:null;}
+function tccPut(t,k){try{const p=$('#panel');if(!p)return;p.querySelectorAll('.tcc,.tcc-mark').forEach(x=>x.remove());
+  const at=p.querySelector('.tackinfo')||p.querySelector('.trhead')||p.querySelector('.toolbar');if(!at)return;
+  const h=tccHtml(t,k);if(h)at.insertAdjacentHTML('afterend',h);
+  if(t&&t.id){const m=document.createElement('span');m.className='tcc-mark';m.hidden=true;m.dataset.task=t.id;p.appendChild(m);}}catch(e){}}
+{const _tf=taskForm;taskForm=function(t,caseId){const r=_tf.apply(this,arguments);tccPut(t,tccCase(t,caseId));return r;};}
+['taskview','taskrep','taskdone','taskreturn'].forEach(n=>{const f=ACT_H[n];if(typeof f!=='function')return;ACT_H[n]=function(b){const p0=$('#panel'),before=p0?p0.innerHTML:'';const r=f.apply(this,arguments);try{const t=data.tasks.find(x=>x.id===(b&&b.dataset&&b.dataset.id));if(t&&p0&&p0.innerHTML!==before&&$('#overlay').classList.contains('show'))tccPut(t,tccCase(t));}catch(e){}return r;};});
+// في نموذج إجراء جديد: تتحدث البطاقة عند اختيار الموكل أو القضية
+document.addEventListener('change',e=>{const s=e.target;if(!s||(s.name!=='caseSel'&&s.name!=='clientId'))return;const f=s.closest('form[data-form="task"]');if(!f||f.dataset.case)return;
+  setTimeout(()=>{const cs=f.querySelector('select[name="caseSel"]'),cl=f.querySelector('select[name="clientId"]');const k=cs&&cs.value?data.cases.find(x=>x.id===cs.value):null;const id=f.dataset.id;const t=Object.assign({},id?data.tasks.find(x=>x.id===id)||{}:{},{clientId:cl?cl.value:'',caseId:k?k.id:''});const p=$('#panel');const old=p.querySelector('.tcc');if(old)old.remove();const h=tccHtml(t,k);const at=p.querySelector('.tackinfo')||p.querySelector('.toolbar');if(h&&at)at.insertAdjacentHTML('afterend',h);},0);});
+// طباعة الإجراء: بيانات القضية + بيانات الإجراء + الإفادات
+function taskPrintHtml(t){const k=tccCase(t);const f=$('#panel form[data-form="task"]');
+  const fv=n=>{const el=f&&f.elements[n];if(!el)return null;if(el.tagName==='SELECT')return el.selectedOptions[0]?el.selectedOptions[0].text:'';return el.value;};
+  const pick=(n,v)=>{const x=fv(n);return x!=null?x:v;};
+  const tr=(l,v)=>v&&String(v).trim()?`<tr><th style="width:24%">${l}</th><td>${v}</td></tr>`:'';
+  const cr=tccData(t,k).map(r=>tr(r.l,r.h.replace(/<span class="aarr">[^<]*<\/span>/g,''))).join('');
+  const st=isPendingT(t)?'بانتظار اعتماد الإنجاز':pick('status',taskStatus(t));
+  const ack=t.ackReq&&typeof tackState==='function'?String(tackState(t)||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim():'';
+  const act=[tr('الإجراء',esc(pick('title',t.title||''))),tr('أوكل إلى',esc(pick('staffId',staffName(t.staffId)))),tr('تاريخ البدء',esc(pick('start',t.start||''))),tr('تاريخ الانتهاء',esc(pick('due',t.due||t.end||''))),tr('أهمية الإجراء',esc(pick('priority',t.priority||''))),tr('الحالة',esc(st)),tr('الاستلام',esc(ack)),tr('إفادة الإنجاز',esc(t.doneNote||'')),tr('أضافه',esc(byName(t.cby||t.by)||''))].join('');
+  const reps=(Array.isArray(t.reports)?t.reports:[]).slice().reverse();
+  return (cr?`<h3 style="margin:0 0 2mm">${k?'بيانات القضية':'بيانات الموكل'}</h3><table class="tcc-pt">${cr}</table>`:'')+`<h3 style="margin:4mm 0 2mm">بيانات الإجراء</h3><table class="tcc-pt">${act}</table>`+(reps.length?`<h3 style="margin:4mm 0 2mm">الإفادات</h3><table class="tcc-pt"><tr><th style="width:24%">التاريخ / بواسطة</th><th>الإفادة</th></tr>${reps.map(x=>`<tr><td>${esc(fmtAt(x.at))}<br>${esc(byName(x.by)||'')}</td><td>${esc(x.text||'').replace(/\n/g,'<br>')}</td></tr>`).join('')}</table>`:'');}
+{const _pr=ACT_H.print;ACT_H.print=function(b){try{const m=b&&b.closest&&b.closest('#panel')&&$('#panel .tcc-mark[data-task]');const t=m&&data.tasks.find(x=>x.id===m.dataset.task);
+  if(t){const k=tccCase(t);savePrint('إجراء'+(k?' — القضية '+k.code:''),taskPrintHtml(t));return;}}catch(e){}return _pr.apply(this,arguments);};}
+;(function(){try{var st=document.createElement('style');st.textContent='.tcc{background:var(--blue-soft,#e8f2fc);border:1px solid var(--blue-line,#c9e0f6);border-radius:14px;padding:10px 14px;margin:0 0 12px}.tcc-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.tcc-h>b{font-size:15px;color:var(--navy,#2b6cb0)}.tcc-open{padding:5px 12px;white-space:nowrap}.tcc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 18px;font-size:14px;line-height:1.55}.tcc-r{display:flex;gap:6px;min-width:0;align-items:baseline}.tcc-r.w{grid-column:1/-1}.tcc-l{color:var(--muted);white-space:nowrap;flex:0 0 auto}.tcc-v{font-weight:600;min-width:0;overflow-wrap:anywhere}@media (max-width:700px){.tcc{padding:10px 12px}.tcc-g{grid-template-columns:1fr;font-size:14.5px}}table.tcc-pt{width:100%;border-collapse:collapse;margin-bottom:2mm}table.tcc-pt th,table.tcc-pt td{text-align:right;vertical-align:top}';document.head.appendChild(st);}catch(e){}})();
+"""
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
