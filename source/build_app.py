@@ -2870,6 +2870,53 @@ function homeWeekDays(mode,t0){if(mode!=='week'&&mode!=='nextweek')return null;
 ;(function(){try{var st=document.createElement('style');st.textContent='.wkday{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--gray,#f3efe6);border:1px solid #E5DCCB;border-radius:10px;padding:7px 12px;margin:12px 0 6px;font-size:14.5px}.wkday:first-child{margin-top:2px}.wkday>span:last-child{margin-inline-start:auto;color:var(--muted,#6b6b6b);font-size:13.5px;white-space:nowrap}.wkday.wktoday{background:#F3E7CF;border-color:#D9C29A}';document.head.appendChild(st);}catch(e){}})();
 """
 
+# v0.0312 (25-12-2026): (1) رقم القضية في كل الإجراءات: عند الفتح تُنزَّل درجات القضايا غير المنتهية فقط (البند 23)،
+# فالإجراء المربوط بقضية منتهية كان يعرض «بلا رقم قضية». الآن تُنزَّل درجات كل قضية مربوطة بإجراء (حالي أو جديد) عند الحاجة.
+# (2) رقم الدائرة ملاصق لآخر كلمة في اسمها بلا مسافة، مثل «تجاري كلي/23»، في كل مكان يُعرض فيه نوع القضية. عرض فقط، لا تغيير في البيانات.
+for _a,_b in [
+ ("esc(typeTxt(i.type))","esc(circTxt(i))"),
+ ("esc(((HEAR[k.code]||[])[0]||{}).info?.type||k.ctype||'')","esc(circTxt(((HEAR[k.code]||[])[0]||{}).info||{})||k.ctype||'')"),
+ ("<span>نوع القضية: </span>${esc(i.type||'')}","<span>نوع القضية: </span>${esc(circTxt(i))}"),
+ ("<div class=\"nw\">${esc(i.type||'')}</div>","<div class=\"nw\">${esc(circTxt(i))}</div>"),
+ ("CIRCUIT:i.type||''","CIRCUIT:circTxt(i)"),
+ ("add('نوع القضية',esc(i.type||k.ctype||''));","add('نوع القضية',esc(circTxt(i)||k.ctype||''));"),
+ ("add('الدائرة',esc(i.circuit||''));",""),
+]:
+    assert appjs.count(_a)==1, 'CIRC0312: '+_a[:50]
+    appjs=appjs.replace(_a,_b)
+for _a,_b,_n in [
+ (".join(' / '),i.type||''].filter(Boolean).join(' — ')",".join(' / '),circTxt(i)].filter(Boolean).join(' — ')",2),
+ ("${esc(n.i.type||'')}","${esc(circTxt(n.i))}",2),
+ ("${n.i.type?' - '+esc(n.i.type):''}","${circTxt(n.i)?' - '+esc(circTxt(n.i)):''}",2),
+]:
+    assert appjs.count(_a)==_n, ('CIRC0312n', _a[:50], appjs.count(_a))
+    appjs=appjs.replace(_a,_b)
+appjs+=r"""
+// ===== v0.0312: نوع القضية مع رقم الدائرة ملاصقاً لآخر كلمة: «تجاري كلي/23» =====
+function circTxt(i){i=i||{};let t=String(i.type||'').trim();const c=String(i.circuit||'').trim();
+  t=t.replace(/\s*\/[\s\-\u2013\u2014\u0640._]*$/,'').trim();          // «/ -» و«/ .» و«/» الفارغة تُحذف
+  t=t.replace(/\s*\/\s*(?=[0-9\u0660-\u0669])/g,'/');                    // «جنح بلدية / 6» ← «جنح بلدية/6»
+  if(c&&!/^[\s\-\u2013\u2014\u0640._0\u0660]*$/.test(c)&&!/\/[0-9\u0660-\u0669]/.test(t))t=t?t+'/'+c:c;
+  return t;}
+// ===== v0.0312: درجات القضايا المربوطة بالإجراءات تُنزَّل حتى لو كانت القضية منتهية =====
+const TDEG_AT={};let TDEG_BUSY=false;
+async function ensureTaskDeg(){
+  if(DEG_FULL||TDEG_BUSY||!data||!(data.tasks||[]).length)return;
+  const byId={};(data.cases||[]).forEach(k=>{if(k)byId[k.id]=k;});const now=Date.now();
+  const need=[];(data.tasks||[]).forEach(t=>{const k=t&&t.caseId&&byId[t.caseId];const c=k&&k.code?String(k.code):'';
+    if(!c||need.includes(c)||(HEAR[c]&&HEAR[c].length)||(TDEG_AT[c]&&now-TDEG_AT[c]<300000))return;need.push(c);});
+  if(!need.length)return;TDEG_BUSY=true;need.forEach(c=>TDEG_AT[c]=now);
+  try{const m=cache.degrees||{};let got=0;
+    for(let x=0;x<need.length;x+=80){const part=need.slice(x,x+80);
+      const rows=await fetchAll('degrees',null,'&data->>case=in.('+part.map(c=>encodeURIComponent('"'+c.replace(/"/g,'')+'"')).join(',')+')');
+      rows.forEach(r=>{if(!m[r.id]){m[r.id]=r.data;got++;}});}
+    cache.degrees=m;if(got){try{GS_IDX=null;}catch(e){}fire('degrees');}
+  }catch(e){need.forEach(c=>{TDEG_AT[c]=now-240000;});}   // يعاد المحاولة بعد دقيقة
+  finally{TDEG_BUSY=false;}
+}
+rebuild=(function(f){return function(){const r=f.apply(this,arguments);setTimeout(()=>{try{ensureTaskDeg();}catch(e){}},0);return r;};})(rebuild);
+"""
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

@@ -409,7 +409,7 @@ function apFollowCard(seg){const L=apFollowData();const t0=today();
  const n={all:L.length,app:L.filter(x=>x.kind==='استئناف').length,cass:L.filter(x=>x.kind==='تمييز').length,none:L.filter(x=>!x.next).length};
  const f=L.filter(x=>homeAp==='all'||(homeAp==='app'&&x.kind==='استئناف')||(homeAp==='cass'&&x.kind==='تمييز')||(homeAp==='none'&&!x.next));
  const rows=f.map(x=>{const i=x.d.info||{};const nx=x.next;
-  return `<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small><span class="tag">${x.kind}</span> ${esc(typeTxt(i.type))}</small><br><small>${numLine(i)}</small>${nx?'':(()=>{const c=apCirc(i);return `<br><small>تاريخ الرفع: ${x.filed?esc(x.filed):'<span class="muted">غير مسجل</span>'} — ${c?'الدائرة '+esc(c):'<span style="color:var(--red)">لم تُحدد الدائرة</span>'}</small>`;})()}${x.last&&x.last.decision?`<br><small class="muted">آخر قرار: ${esc(x.last.decision)}</small>`:''}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br>${nx?`<small>${nx.date===t0?'<span class="tag">اليوم</span> ':''}${esc(nx.date)}${nx.time?' '+esc(fmtTime(nx.time)):''}</small>`:`<small style="color:var(--red)">بلا جلسة بعد</small>${x.filed?`<br><small>منذ ${Math.max(0,Math.round((Date.parse(t0)-Date.parse(x.filed))/86400000))} يوم</small>`:''}${x.last?`<br><small>آخر جلسة ${esc(x.last.date)}</small>`:''}`}</div></div>`;}).join('')||'<div class="empty">لا توجد سجلات</div>';
+  return `<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d)}</b><span class="subj">${esc(x.k.subject)}</span><small><span class="tag">${x.kind}</span> ${esc(circTxt(i))}</small><br><small>${numLine(i)}</small>${nx?'':(()=>{const c=apCirc(i);return `<br><small>تاريخ الرفع: ${x.filed?esc(x.filed):'<span class="muted">غير مسجل</span>'} — ${c?'الدائرة '+esc(c):'<span style="color:var(--red)">لم تُحدد الدائرة</span>'}</small>`;})()}${x.last&&x.last.decision?`<br><small class="muted">آخر قرار: ${esc(x.last.decision)}</small>`:''}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br>${nx?`<small>${nx.date===t0?'<span class="tag">اليوم</span> ':''}${esc(nx.date)}${nx.time?' '+esc(fmtTime(nx.time)):''}</small>`:`<small style="color:var(--red)">بلا جلسة بعد</small>${x.filed?`<br><small>منذ ${Math.max(0,Math.round((Date.parse(t0)-Date.parse(x.filed))/86400000))} يوم</small>`:''}${x.last?`<br><small>آخر جلسة ${esc(x.last.date)}</small>`:''}`}</div></div>`;}).join('')||'<div class="empty">لا توجد سجلات</div>';
  return `<div class="card homeApCard"><h2>متابعة جلسات استئناف وتمييز (${n.all})</h2>${seg('ap',homeAp,[['all','الكل'],['app','استئناف ('+n.app+')'],['cass','تمييز ('+n.cass+')'],['none','بلا جلسة قادمة ('+n.none+')']])}<div class="scroll">${rows}</div></div>`;}
 function dayStr(off){return new Date(Date.now()+KW_OFF+off*86400000).toISOString().slice(0,10);}
 function homeData(){
@@ -737,7 +737,7 @@ const ro=()=>!(canWrite&&db);
 let caseTab='details', openCaseId='';
 function caseHeader(k){
   const c=clientMap[k.clientId]||{};
-  return `<div class="kv" style="margin-bottom:12px"><div><span>الموكل: </span><b>${esc(c.name||'—')}</b>${coClientsHtml(k)}${degRoles(k).c?' <span class="muted">('+esc(degRoles(k).c)+')</span>':''} ${c.phone?`<span class="muted" dir="ltr">${esc(c.phone)}</span>`:''}</div><div><span>الخصم: </span>${esc(k.opponent||'')}${degRoles(k).o?' <span class="muted">('+esc(degRoles(k).o)+')</span>':''}${(k.opponents||[]).length?' + '+(k.opponents.length)+' آخرين':''}</div><div><span>رقم الملف: </span><b>${esc(k.fileNo||'')}</b></div><div><span>موضوع القضية: </span>${esc(k.subject||'')}</div><div><span>تاريخ البدء: </span>${esc(k.start||'')}</div><div><span>نوع القضية: </span>${esc(((HEAR[k.code]||[])[0]||{}).info?.type||k.ctype||'')}</div><div><span>حالة القضية: </span><span class="tag">${esc(k.status||'')}</span></div><div><span>المحامي: </span>${esc(staffName(k.lawyerId))}</div></div>`;
+  return `<div class="kv" style="margin-bottom:12px"><div><span>الموكل: </span><b>${esc(c.name||'—')}</b>${coClientsHtml(k)}${degRoles(k).c?' <span class="muted">('+esc(degRoles(k).c)+')</span>':''} ${c.phone?`<span class="muted" dir="ltr">${esc(c.phone)}</span>`:''}</div><div><span>الخصم: </span>${esc(k.opponent||'')}${degRoles(k).o?' <span class="muted">('+esc(degRoles(k).o)+')</span>':''}${(k.opponents||[]).length?' + '+(k.opponents.length)+' آخرين':''}</div><div><span>رقم الملف: </span><b>${esc(k.fileNo||'')}</b></div><div><span>موضوع القضية: </span>${esc(k.subject||'')}</div><div><span>تاريخ البدء: </span>${esc(k.start||'')}</div><div><span>نوع القضية: </span>${esc(circTxt(((HEAR[k.code]||[])[0]||{}).info||{})||k.ctype||'')}</div><div><span>حالة القضية: </span><span class="tag">${esc(k.status||'')}</span></div><div><span>المحامي: </span>${esc(staffName(k.lawyerId))}</div></div>`;
 }
 function openCase(id,tabName){
   const k=data.cases.find(x=>x.id===id); if(!k){flash('القضية غير موجودة',true);return;}
@@ -943,7 +943,7 @@ function showHear(code,onlyDeg){
   const body=degs.map(d=>{const i=d.info||{};
     const ses=(d.sessions||[]).map((s,ix)=>Object.assign({ix},s)).sort((a,b)=>sesKey(b).localeCompare(sesKey(a))).map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(fmtTime(s.time))}</td><td>${whoH((s))}</td><td>${esc(s.type)}</td><td>${esc(s.decision)}</td><td>${esc(s.notes||'')}</td><td>${noteBtn(code,d,(d.sessions||[])[s.ix]||s)} ${waBtn(code,s,d)} ${ro()||s.date>today()||(d.info||{}).status==='منتهية'?'':`<button class="sec" data-act="roll" data-code="${esc(code)}" data-deg="${d.deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(fmtTime(s.time))}">ترحيل</button>`} ${sesEditBtn(code,d,s)} ${ro()||!isAdmin?sdSesBtn(code,d,s):`<button class="del" data-act="sesdel" data-code="${esc(code)}" data-deg="${d.deg}" data-ix="${s.ix}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}">حذف</button>`}</td></tr>`).join('')||empty(7);
     return `<div class="deg"><div class="toolbar"><h3 style="margin:0">${esc(i.level||('درجة '+d.deg))}</h3>${ro()?'':`<div><button class="sec" data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button> <span class="reqwrap"><button class="sec" data-act="reqmenu" data-code="${esc(code)}" data-deg="${d.deg}">طلب جديد ▾</button></span> <button class="sec" data-act="verdict" data-code="${esc(code)}" data-deg="${d.deg}">${d.verdict?'تعديل الحكم':'تسجيل الحكم'}</button></div>`}</div>
-    <div class="kv"><div><span>المحكمة: </span>${esc(i.court||'')}</div><div><span>صفة الموكل: </span>${esc(degRoles(k,d).c)}</div><div><span>صفة الخصم: </span>${esc(degRoles(k,d).o)}</div><div><span>نوع القضية: </span>${esc(i.type||'')}</div><div><span>رقم القضية: </span>${cnoH(i.no)}</div><div><span>الرقم الآلي: </span>${autoLink(i.auto)}</div><div><span>الدور / القاعة: </span>${esc(i.hall||'')}</div><div><span>الحالة: </span>${esc(i.status||'')}</div><div><span>تاريخ الدرجة: </span>${esc(i.date||'')}</div><div><span>الانتهاء: </span>${esc(i.end||'')}</div></div>
+    <div class="kv"><div><span>المحكمة: </span>${esc(i.court||'')}</div><div><span>صفة الموكل: </span>${esc(degRoles(k,d).c)}</div><div><span>صفة الخصم: </span>${esc(degRoles(k,d).o)}</div><div><span>نوع القضية: </span>${esc(circTxt(i))}</div><div><span>رقم القضية: </span>${cnoH(i.no)}</div><div><span>الرقم الآلي: </span>${autoLink(i.auto)}</div><div><span>الدور / القاعة: </span>${esc(i.hall||'')}</div><div><span>الحالة: </span>${esc(i.status||'')}</div><div><span>تاريخ الدرجة: </span>${esc(i.date||'')}</div><div><span>الانتهاء: </span>${esc(i.end||'')}</div></div>
     ${d.verdict?`<div class="verdict"><b>الحكم (${esc(d.verdict.date)}) — ${esc(d.verdict.result)}:</b> ${esc(d.verdict.text)}${sdVerdBtn(code,d)}</div>`:''}
     <div class="tablewrap"><table><thead><tr><th>تاريخ الجلسة</th><th>الوقت</th><th>الحضور</th><th>نوع الجلسة</th><th>القرار</th><th>ملاحظات</th><th></th></tr></thead><tbody>${ses}</tbody></table></div>
     ${ro()?'':`<form class="grid" data-form="ses" data-code="${esc(code)}" data-deg="${d.deg}" style="margin-top:10px"><label>تاريخ الجلسة *<input name="date" type="date" required></label><label>الوقت${timeSel('09:00 AM')}</label><label>الحضور من قبل *<select name="who" required><option value="">اختر</option>${data.staff.map(s=>`<option>${esc(staffFull(s))}</option>`).join('')}</select></label><label>نوع الجلسة<select name="type">${optList(SES_TYPES)}</select></label><label>القرار<input name="decision"></label><label>ملاحظات<input name="notes"></label><button class="primary" type="submit">إضافة جلسة</button></form>`}</div>`;}).join('')||'<div class="empty">لا توجد درجات تقاضٍ مسجلة لهذه القضية.</div>';
@@ -1037,10 +1037,10 @@ function degLastDate(d){let m=String((d.info||{}).date||'');(d.sessions||[]).for
 function degsNewest(arr){return (arr||[]).slice().sort((a,b)=>(b.deg||0)-(a.deg||0)||degLastDate(b).localeCompare(degLastDate(a)));}
 function homeJump(id){const go=()=>{const el=[...document.querySelectorAll('#view .'+id)].find(x=>x.offsetParent);if(!el)return;const hd=document.querySelector('header');const off=(hd&&getComputedStyle(hd).position!=='static'?hd.offsetHeight:0)+10;window.scrollTo(0,Math.max(0,el.getBoundingClientRect().top+window.scrollY-off));};setTimeout(go,60);setTimeout(go,400);}
 function caseNo3(k){const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
-  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');
+  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),circTxt(i)].filter(Boolean).join(' — ');
   return `<div class="cn1">${noOk(i.no)?cnoH(i.no):'<span class="miss">بلا رقم قضية</span>'}</div>${i.auto?`<div class="cn2 muted">${autoLink(i.auto)}</div>`:''}${ct?`<div class="cn3 muted">${esc(ct)}</div>`:''}`;}
 function taskCaseNo(k){if(!k)return '<span class="muted">—</span>';const ds=HEAR[k.code]||[];const i=(ds[ds.length-1]||{}).info||{};
-  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),i.type||''].filter(Boolean).join(' — ');return `<span class="tcn">${noOk(i.no)?cnoH(i.no):'<span class="miss">بلا رقم قضية</span>'}${i.auto?` <span class="muted nwu">/\u00A0${autoLink(i.auto)}</span>`:''}</span>${ct?`<div class="muted tct">${esc(ct)}</div>`:''}`;}
+  const ct=[[i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / '),circTxt(i)].filter(Boolean).join(' — ');return `<span class="tcn">${noOk(i.no)?cnoH(i.no):'<span class="miss">بلا رقم قضية</span>'}${i.auto?` <span class="muted nwu">/\u00A0${autoLink(i.auto)}</span>`:''}</span>${ct?`<div class="muted tct">${esc(ct)}</div>`:''}`;}
 const taskReps=t=>Array.isArray(t.reports)?t.reports:[];
 const canRep=t=>canWrite&&db&&(isAdmin||t.staffId===myStaffId());
 function taskRepCell(t){const r=taskReps(t);const last=r[r.length-1];
@@ -2132,7 +2132,7 @@ function rollPrintHtml(list,from,to,extra){
     n++;dn++;const ss=(r.x.d.sessions||[]).slice().sort((a,b)=>sesKey(a).localeCompare(sesKey(b)));const ix=ss.findIndex(z=>z===s||(z.date===s.date&&String(z.time||'')===String(s.time||'')));
     const nx=ix>=0?ss[ix+1]:null,pv=ix>0?ss[ix-1]:null;const orole=i.oppRole||k.role||'';const role=i.clientRole||OPP_ROLE[orole]||'';   // الحقل role في القضية = صفة الخصم
     const band=dn%2?'rb':'';
-    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${dn}</small></td><td rowspan="3" class="rpart"><div><b>${esc(caseClientName(k))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div>${endMark(r.x.d)?`<div><b>${esc(endMark(r.x.d,1))}</b></div>`:''}</td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${(()=>{const hp=String(i.hall||'').split('/').map(x=>x.trim()).filter(Boolean);return hp.length>1?'الدور '+esc(hp[1])+' / القاعة '+esc(hp[0]):hp.length?'القاعة '+esc(hp[0]):'';})()}</div></td><td rowspan="3"><div class="nw">${esc(i.type||'')}</div><div class="nw">${cnoH(i.no)}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
+    rows+=`<tr class="${band} rt"><td rowspan="3" class="rno"><div>${esc(String(k.fileNo||'').replace(/^المكتب\s*/,'')||r.x.code)}</div><small>${dn}</small></td><td rowspan="3" class="rpart"><div><b>${esc(caseClientName(k))}</b>${role?` (${esc(role)})`:''}</div><div>${esc(k.opponent||'')}${orole&&k.opponent?` (${esc(orole)})`:''}</div>${endMark(r.x.d)?`<div><b>${esc(endMark(r.x.d,1))}</b></div>`:''}</td><td rowspan="3"><div>${esc(i.court||'')}${i.level?' / '+esc(String(i.level).replace(/^(المحكمة|محكمة)\s*/,'')):''}</div><div>${esc(k.subject||'')}</div><div class="nw">${(()=>{const hp=String(i.hall||'').split('/').map(x=>x.trim()).filter(Boolean);return hp.length>1?'الدور '+esc(hp[1])+' / القاعة '+esc(hp[0]):hp.length?'القاعة '+esc(hp[0]):'';})()}</div></td><td rowspan="3"><div class="nw">${esc(circTxt(i))}</div><div class="nw">${cnoH(i.no)}</div><div class="nw">${esc(i.auto||'')}</div></td>${sl(nx)}</tr>`;
     rows+=`<tr class="${band} rcur">${sl(s)}</tr><tr class="${band} rbt">${sl(pv)}</tr>`;});
   return `<div class="rhdr"><div class="rr"><div class="ro">مكتب المحامية نادية الرويعي</div><div>للمحاماة والاستشارات القانونية</div><div>من ${esc(from)} إلى ${esc(to)}${extra?' — '+esc(extra):''}</div></div><div class="rc"><img src="icons/logo.png?v=2" alt=""><div class="rt1">رول الجلسات</div></div><div class="rl"><div>العدد : ${n}</div><div class="rdt">${esc(fmtAt(kwNow()))}</div></div></div>
   <table class="rtab"><thead><tr><th>المكتب</th><th>الموكل / الخصم</th><th>المحكمة / الموضوع / الدائرة</th><th>القضية / الرقم الآلي</th><th>الحضور</th><th>النوع</th><th>التاريخ</th><th>الوقت</th><th>القرار</th></tr></thead><tbody>${rows||'<tr><td colspan="9">لا توجد جلسات</td></tr>'}</tbody></table>`;
@@ -2155,7 +2155,7 @@ function noteData(code,d,s){const k=caseOfCode(code)||{};const i=d.info||{};cons
 ACT_H.sesnote=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s){flash('لم أجد الجلسة',true);return;}
   const n=noteData(code,d,s);const rd=ro();
   $('#panel').innerHTML=`<div class="toolbar"><h2>نوتة الحضور — ${esc(n.client)}</h2><button class="sec" data-act="close">إغلاق</button></div>
-  <div class="kv"><div><span>الرقم الآلي: </span>${autoLink(n.i.auto)}</div><div><span>القضية: </span>${cnoH(n.i.no)} — ${esc(n.i.type||'')} — ${esc(n.i.court||'')}</div><div><span>الموكل: </span>${esc(n.client)}${n.crole?' ('+esc(n.crole)+')':''}</div><div><span>الخصم: </span>${esc(n.opp)}${n.orole?' ('+esc(n.orole)+')':''}</div><div><span>الجلسة: </span>${esc(s.date)} ${esc(fmtTime(s.time))} — ${esc(s.type||'')} — الدور ${esc(n.floor)} القاعة ${esc(n.hallNo)}</div></div>
+  <div class="kv"><div><span>الرقم الآلي: </span>${autoLink(n.i.auto)}</div><div><span>القضية: </span>${cnoH(n.i.no)} — ${esc(circTxt(n.i))} — ${esc(n.i.court||'')}</div><div><span>الموكل: </span>${esc(n.client)}${n.crole?' ('+esc(n.crole)+')':''}</div><div><span>الخصم: </span>${esc(n.opp)}${n.orole?' ('+esc(n.orole)+')':''}</div><div><span>الجلسة: </span>${esc(s.date)} ${esc(fmtTime(s.time))} — ${esc(s.type||'')} — الدور ${esc(n.floor)} القاعة ${esc(n.hallNo)}</div></div>
   <form class="grid" data-form="sesnote" data-code="${esc(code)}" data-deg="${deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(fmtTime(s.time))}">
    <label style="grid-column:1/-1">الطلبات المطلوب إبداؤها في الجلسة<textarea name="note" rows="5"${rd?' disabled':''}>${esc(s.note||'')}</textarea></label>
    <label style="grid-column:1/-1">مستجدات جلسة اليوم (اختياري — تُترك أسطر فارغة في الطباعة إن لم تُكتب)<textarea name="noteNews" rows="2"${rd?' disabled':''}>${esc(s.noteNews||'')}</textarea></label>
@@ -2179,7 +2179,7 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
   <div class="nline nlaw"><span>أنبنا عنا الأستاذ المحامي المناب المحترم</span></div>
   <div class="nline"><span>للحضور في الدعوى الآتي بيانها :</span></div>
   <table class="ntab">
-   <tr><th>القضية رقم :</th><td class="nval">${cnoH(n.i.no)}${n.i.type?' - '+esc(n.i.type):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
+   <tr><th>القضية رقم :</th><td class="nval">${cnoH(n.i.no)}${circTxt(n.i)?' - '+esc(circTxt(n.i)):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
    <tr><th>الرقم الآلي :</th><td class="nval nauto">${esc(n.i.auto||'')}</td></tr>
    <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
    <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
@@ -2196,7 +2196,7 @@ function printNote(code,deg,sid,date,time,v){const {d,s}=findSes(code,deg,sid,da
 ACT_H.sesupd=t=>{const code=t.dataset.code,deg=Number(t.dataset.deg);const {d,s}=findSes(code,deg,t.dataset.sid,t.dataset.date,t.dataset.time);if(!s){flash('لم أجد الجلسة',true);return;}
   const n=noteData(code,d,s);const rd=ro();
   $('#panel').innerHTML=`<div class="toolbar"><h2>مستجدات — ${esc(n.client)}</h2><button class="sec" data-act="close">إغلاق</button></div>
-  <div class="kv kvbig"><div><span>الرقم الآلي: </span>${autoLink(n.i.auto)}</div><div><span>القضية: </span>${cnoH(n.i.no)} — ${esc(n.i.type||'')} — ${esc(n.i.court||'')}</div><div><span>الموكل: </span>${esc(n.client)}${n.crole?' ('+esc(n.crole)+')':''}</div><div><span>الخصم: </span>${esc(n.opp)}${n.orole?' ('+esc(n.orole)+')':''}</div><div><span>الجلسة: </span>${esc(s.date)} ${esc(fmtTime(s.time))} — ${esc(s.type||'')} — الدور ${esc(n.floor)} القاعة ${esc(n.hallNo)}</div></div>
+  <div class="kv kvbig"><div><span>الرقم الآلي: </span>${autoLink(n.i.auto)}</div><div><span>القضية: </span>${cnoH(n.i.no)} — ${esc(circTxt(n.i))} — ${esc(n.i.court||'')}</div><div><span>الموكل: </span>${esc(n.client)}${n.crole?' ('+esc(n.crole)+')':''}</div><div><span>الخصم: </span>${esc(n.opp)}${n.orole?' ('+esc(n.orole)+')':''}</div><div><span>الجلسة: </span>${esc(s.date)} ${esc(fmtTime(s.time))} — ${esc(s.type||'')} — الدور ${esc(n.floor)} القاعة ${esc(n.hallNo)}</div></div>
   <form class="grid" data-form="sesupd" data-code="${esc(code)}" data-deg="${deg}" data-sid="${esc(s.sid||'')}" data-date="${esc(s.date)}" data-time="${esc(fmtTime(s.time))}">
    <label style="grid-column:1/-1">المستجدات والطلبات المطروحة<textarea name="upd" rows="5"${rd?' disabled':''}>${esc(s.upd||'')}</textarea></label>
    <label style="grid-column:1/-1">مستجدات الجلسة القادمة<textarea name="updNext" rows="3"${rd?' disabled':''}>${esc(s.updNext||'')}</textarea></label>
@@ -2213,7 +2213,7 @@ function printUpd(code,deg,sid,date,time,txt,nxt){const {d,s}=findSes(code,deg,s
   const html=`<div class="nprint uprint"><div class="nleft"><div class="ndate">${esc(fmtAt(kwNow()))}</div><img src="icons/logo.png?v=2" alt=""></div><div class="nhdr"><div class="nhr"><div class="no1">مكتب المحامية نادية الرويعي</div><div class="no2">للمحاماة والاستشارات القانونية</div></div></div>
   <div class="ntitle">مستجدات</div>
   <table class="ntab">
-   <tr><th>القضية رقم :</th><td class="nval">${cnoH(n.i.no)}${n.i.type?' - '+esc(n.i.type):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
+   <tr><th>القضية رقم :</th><td class="nval">${cnoH(n.i.no)}${circTxt(n.i)?' - '+esc(circTxt(n.i)):''}${n.i.court?`<span class="ncourt">${/^محكمة/.test(n.i.court)?'':'محكمة '}${esc(n.i.court)}</span>`:''}</td></tr>
    <tr><th>الرقم الآلي :</th><td class="nval nauto">${esc(n.i.auto||'')}</td></tr>
    <tr><th>اسم الموكل :</th><td class="nval">${esc(n.client)}${n.crole?' ( '+esc(n.crole)+' )':''}</td></tr>
    <tr><th>اسم الخصم :</th><td class="nval">${esc(n.opp)}${n.orole?' ( '+esc(n.orole)+' )':''}</td></tr>
@@ -2476,7 +2476,7 @@ function reqValues(kind,code,n){
   const pl=cliPl||!oppPl?side(cliRole,cli):side(oppRole,opp),df=cliPl||!oppPl?side(oppRole,opp):side(cliRole,cli);
   const ses=(deg.sessions||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   const hit=ses.find(s=>REQ_KIND[kind].rx.test(String(s.decision||'')));
-  return {CIRCUIT:i.type||'',NO:i.no||'',AUTO:i.auto||'',PLAINTIFF:pl,DEFENDANT:df,DATE:hit?reqDmy(hit.date):'',CROLE:cliRole,OPP:side(oppRole,opp),CLIENT:side(cliRole,cli)};
+  return {CIRCUIT:circTxt(i),NO:i.no||'',AUTO:i.auto||'',PLAINTIFF:pl,DEFENDANT:df,DATE:hit?reqDmy(hit.date):'',CROLE:cliRole,OPP:side(oppRole,opp),CLIENT:side(cliRole,cli)};
 }
 async function reqMake(kind,code,n){
   const K=REQ_KIND[kind];if(!K)return;
@@ -3097,7 +3097,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='90b2a61a20';APP_NUM_S='0.0311';try{document.getElementById('appVer').textContent='الإصدار: 0.0311';}catch(e){}
+APP_V='580d0adab7';APP_NUM_S='0.0312';try{document.getElementById('appVer').textContent='الإصدار: 0.0312';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3381,8 +3381,8 @@ function tccData(t,k){
   add('رقم القضية',noOk(i.no)?cnoH(i.no):(i.no?esc(i.no):''));
   add('الرقم الآلي',i.auto?autoLink(i.auto):'');
   add('المحكمة',esc([i.court,i.level?String(i.level).replace(/^(المحكمة|محكمة)\s*/,''):''].filter(Boolean).join(' / ')));
-  add('نوع القضية',esc(i.type||k.ctype||''));
-  add('الدائرة',esc(i.circuit||''));
+  add('نوع القضية',esc(circTxt(i)||k.ctype||''));
+  
   add('الدور / القاعة',esc(i.hall||''));
   add('موضوع القضية',esc(k.subject||''),1);
   const nx=(nextSesMap()||{})[k.code];
@@ -3425,3 +3425,27 @@ function homeWeekDays(mode,t0){if(mode!=='week'&&mode!=='nextweek')return null;
   if(mode==='nextweek')sun=add(sun,7);
   return [0,1,2,3,4].map(n=>add(sun,n));}
 ;(function(){try{var st=document.createElement('style');st.textContent='.wkday{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--gray,#f3efe6);border:1px solid #E5DCCB;border-radius:10px;padding:7px 12px;margin:12px 0 6px;font-size:14.5px}.wkday:first-child{margin-top:2px}.wkday>span:last-child{margin-inline-start:auto;color:var(--muted,#6b6b6b);font-size:13.5px;white-space:nowrap}.wkday.wktoday{background:#F3E7CF;border-color:#D9C29A}';document.head.appendChild(st);}catch(e){}})();
+
+// ===== v0.0312: نوع القضية مع رقم الدائرة ملاصقاً لآخر كلمة: «تجاري كلي/23» =====
+function circTxt(i){i=i||{};let t=String(i.type||'').trim();const c=String(i.circuit||'').trim();
+  t=t.replace(/\s*\/[\s\-\u2013\u2014\u0640._]*$/,'').trim();          // «/ -» و«/ .» و«/» الفارغة تُحذف
+  t=t.replace(/\s*\/\s*(?=[0-9\u0660-\u0669])/g,'/');                    // «جنح بلدية / 6» ← «جنح بلدية/6»
+  if(c&&!/^[\s\-\u2013\u2014\u0640._0\u0660]*$/.test(c)&&!/\/[0-9\u0660-\u0669]/.test(t))t=t?t+'/'+c:c;
+  return t;}
+// ===== v0.0312: درجات القضايا المربوطة بالإجراءات تُنزَّل حتى لو كانت القضية منتهية =====
+const TDEG_AT={};let TDEG_BUSY=false;
+async function ensureTaskDeg(){
+  if(DEG_FULL||TDEG_BUSY||!data||!(data.tasks||[]).length)return;
+  const byId={};(data.cases||[]).forEach(k=>{if(k)byId[k.id]=k;});const now=Date.now();
+  const need=[];(data.tasks||[]).forEach(t=>{const k=t&&t.caseId&&byId[t.caseId];const c=k&&k.code?String(k.code):'';
+    if(!c||need.includes(c)||(HEAR[c]&&HEAR[c].length)||(TDEG_AT[c]&&now-TDEG_AT[c]<300000))return;need.push(c);});
+  if(!need.length)return;TDEG_BUSY=true;need.forEach(c=>TDEG_AT[c]=now);
+  try{const m=cache.degrees||{};let got=0;
+    for(let x=0;x<need.length;x+=80){const part=need.slice(x,x+80);
+      const rows=await fetchAll('degrees',null,'&data->>case=in.('+part.map(c=>encodeURIComponent('"'+c.replace(/"/g,'')+'"')).join(',')+')');
+      rows.forEach(r=>{if(!m[r.id]){m[r.id]=r.data;got++;}});}
+    cache.degrees=m;if(got){try{GS_IDX=null;}catch(e){}fire('degrees');}
+  }catch(e){need.forEach(c=>{TDEG_AT[c]=now-240000;});}   // يعاد المحاولة بعد دقيقة
+  finally{TDEG_BUSY=false;}
+}
+rebuild=(function(f){return function(){const r=f.apply(this,arguments);setTimeout(()=>{try{ensureTaskDeg();}catch(e){}},0);return r;};})(rebuild);
