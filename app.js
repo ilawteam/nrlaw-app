@@ -3097,7 +3097,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='580d0adab7';APP_NUM_S='0.0312';try{document.getElementById('appVer').textContent='الإصدار: 0.0312';}catch(e){}
+APP_V='f44118adae';APP_NUM_S='0.0313';try{document.getElementById('appVer').textContent='الإصدار: 0.0313';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3430,6 +3430,7 @@ function homeWeekDays(mode,t0){if(mode!=='week'&&mode!=='nextweek')return null;
 function circTxt(i){i=i||{};let t=String(i.type||'').trim();const c=String(i.circuit||'').trim();
   t=t.replace(/\s*\/[\s\-\u2013\u2014\u0640._]*$/,'').trim();          // «/ -» و«/ .» و«/» الفارغة تُحذف
   t=t.replace(/\s*\/\s*(?=[0-9\u0660-\u0669])/g,'/');                    // «جنح بلدية / 6» ← «جنح بلدية/6»
+  t=t.replace(/\/[0\u0660]+$/,'').trim();                                  // v0.0313: الدائرة «0» تعني غير محددة
   if(c&&!/^[\s\-\u2013\u2014\u0640._0\u0660]*$/.test(c)&&!/\/[0-9\u0660-\u0669]/.test(t))t=t?t+'/'+c:c;
   return t;}
 // ===== v0.0312: درجات القضايا المربوطة بالإجراءات تُنزَّل حتى لو كانت القضية منتهية =====
