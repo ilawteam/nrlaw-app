@@ -2918,6 +2918,53 @@ async function ensureTaskDeg(){
 rebuild=(function(f){return function(){const r=f.apply(this,arguments);setTimeout(()=>{try{ensureTaskDeg();}catch(e){}},0);return r;};})(rebuild);
 """
 
+# ===== v0.0314: الاستئناف المقرر بلا جلسة في «الجلسات غير المرحلة» + خانة «الموكل / الخصم» في تصفية الإجراءات =====
+for _a,_b in [
+ ("'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة'",
+  "'f-unrolled':'جلسات اليوم وجلسات مضى تاريخها ولم تُسجَّل بعدها جلسة تالية أو حكم في القضايا المتداولة، والاستئنافات المقررة التي لم تُحدد لها جلسة بعد'"),
+ ("if(homeFollow==='unrolled') follow=H.unrolled.map(x=>","if(homeFollow==='unrolled') follow=H.unrolled.map(x=>x.ap?apNoSesItem(x):"),
+ ("const filterRow=inCase?'':`<tr><th></th><th></th><th>${fi('title')}</th>","const filterRow=inCase?'':`<tr><th></th><th>${fi('party')}</th><th>${fi('title')}</th>"),
+ ("const list=filt(data.tasks).filter(t=>(!f.title||low(t.title).includes(low(f.title)))&&","const list=filt(data.tasks).filter(t=>(!f.title||low(t.title).includes(low(f.title)))&&partyHit(t,f.party)&&"),
+ ("const doneFilter={q:'',staff:'',from:'',to:''};","const doneFilter={q:'',party:'',staff:'',from:'',to:''};"),
+ ("type=\"${k==='q'?'text':'date'}\" value=\"${esc(doneFilter[k])}\" ${k==='q'?'placeholder=\"بحث\"':''}","type=\"${k==='q'||k==='party'?'text':'date'}\" value=\"${esc(doneFilter[k])}\" ${k==='q'||k==='party'?'placeholder=\"بحث\"':''}"),
+ ('<tr><th></th><th colspan="2">${di(\'q\')}</th>','<tr><th></th><th>${di(\'party\')}</th><th>${di(\'q\')}</th>'),
+ ("return (!f.q||low(t.title+","return partyHit(t,f.party)&&(!f.q||low(t.title+"),
+ ("let taskFilter={title:'',staff:'',start:'',end:'',pri:'',status:''};","let taskFilter={title:'',party:'',staff:'',start:'',end:'',pri:'',status:''};"),
+]:
+    assert appjs.count(_a)==1, 'V0314: '+_a[:60]
+    appjs=appjs.replace(_a,_b)
+appjs+=r"""
+// ===== v0.0314: خانة «الموكل / الخصم» في تصفية الإجراءات (جزئي، يتجاهل الهمزات والتاء المربوطة والتشكيل) =====
+function partyHit(t,qv){qv=srchNorm(qv||'').replace(/\s+/g,' ').trim();if(!qv)return true;
+  const k=t&&t.caseId?data.cases.find(x=>x.id===t.caseId):null;
+  const txt=srchNorm([k?caseClientName(k):'',k&&k.opponent||'',t&&t.clientId?clientName(t.clientId):''].join(' ')).replace(/\s+/g,' ');
+  return qv.split(' ').every(w=>txt.includes(w));}
+// ===== v0.0314: الاستئناف المقرر بلا جلسة يظهر في «الجلسات غير المرحلة» لمراجعته يومياً حتى تُدخل أول جلسة له =====
+const AP_FILED_RE=/التقرير\s*بالاستيناف|تقرير\s*(ال)?استيناف|(تم|قمنا\s*ب)\s*(رفع|قيد|تسجيل)\s*(صحيفه\s*)?(ال)?استيناف|قرر(نا)?\s*بالاستيناف/;
+function apTxt(x){return srchNorm(x||'').replace(/\s+/g,' ');}
+function isApDeg(d){return !!(d&&d.info&&/استيناف/.test(apTxt(d.info.level)));}
+function degHasSes(d){return (d&&d.sessions||[]).some(s=>s&&s.date);}
+function apTaskFiled(t){if(!t||taskStatus(t)!=='منجز')return false;
+  return [t.title,t.doneNote,t.lastRep].concat((t.reports||[]).map(r=>r&&r.text)).some(x=>{const s=apTxt(x);return s&&!/عدم/.test(s)&&AP_FILED_RE.test(s);});}
+function apNoSesList(){const out=[],seen={};
+  // 1) درجة استئناف مسجلة بلا أي جلسة، ولم يصدر فيها حكم ولم تنتهِ
+  for(const code in HEAR){const k=caseOfCode(code);if(!k)continue;
+    (HEAR[code]||[]).forEach(d=>{if(!isApDeg(d)||degHasSes(d)||d.verdict||(d.info&&(d.info.end||d.info.status==='منتهية')))return;
+      if(seen[k.id])return;seen[k.id]=1;out.push({k,d,ap:'deg',since:String(d.info.date||'').slice(0,10)});});}
+  // 2) إجراء منجز «التقرير بالاستئناف» ولم تُسجل بعده درجة استئناف في القضية
+  (data.tasks||[]).filter(apTaskFiled).sort((a,b)=>String(b.doneAt||b.start||'').localeCompare(String(a.doneAt||a.start||''))).forEach(t=>{
+    const k=t.caseId?data.cases.find(x=>x.id===t.caseId):null;if(!k||seen[k.id])return;
+    const degs=HEAR[k.code]||[];if(degs.some(isApDeg))return;
+    seen[k.id]=1;out.push({k,d:degs[degs.length-1]||null,ap:'task',t,since:t.doneAt?kwDateOf(t.doneAt):String(t.start||'')});});
+  out.sort((a,b)=>(a.since||'9999').localeCompare(b.since||'9999'));
+  return out;}
+function apNoSesItem(x){const i=(x.d&&x.d.info)||{};const t0=today();
+  const dd=x.since&&/^\d{4}-\d\d-\d\d$/.test(x.since)?Math.max(0,Math.round((Date.parse(t0)-Date.parse(x.since))/86400000)):null;
+  const what=x.ap==='deg'?esc(circTxt(i)||i.level||'محكمة الاستئناف'):'الإجراء: '+esc((x.t&&x.t.title)||'')+(x.t&&x.t.doneNote?' — '+esc(x.t.doneNote):'');
+  return `<div class="item"><div><b>${esc(caseClientName(x.k))}${crTag(x.k,x.d||undefined)}</b><span class="subj">${esc(x.k.subject||'')}</span> <span class="tag" style="background:var(--red-soft);color:var(--red)">استئناف مقرر بلا جلسة</span><br><small>${what}</small>${x.d?`<br><small>${numLine(i)}</small>`:''}</div><div style="text-align:left"><button class="sec" data-act="hear" data-code="${esc(x.k.code)}">${esc(x.k.code)}</button><br><small>${x.since?'قُرر '+esc(x.since):'<span class="muted">تاريخ التقرير غير مسجل</span>'}</small>${dd!=null?`<br><small style="color:var(--red)">منذ ${dd} يوم</small>`:''}</div></div>`;}
+homeData=(function(f){return function(){const r=f.apply(this,arguments);try{const L=apNoSesList();if(L.length)r.unrolled=L.concat(r.unrolled);}catch(e){}return r;};})(homeData);
+"""
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
