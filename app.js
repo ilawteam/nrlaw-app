@@ -114,7 +114,7 @@ async function fetchAll(col,since,extra){
   return out;
 }
 // البند 23 (20-12-2026): عند الفتح تُنزَّل درجات القضايا غير المنتهية فقط، وتُنزَّل درجات القضايا المنتهية عند الحاجة (ensureAllDeg)
-let DEG_FULL=false,DEG_FULL_P=null;
+let DEG_FULL=false,DEG_FULL_P=null,DEG_SYNCED=false;
 async function activeCaseFilter(){
   const codes=[];let from=0;
   while(true){const {data}=await rest('cases?select=code:data->>code&data->>status=neq.'+encodeURIComponent('منتهية'),{headers:{'Range-Unit':'items','Range':from+'-'+(from+999)}});(data||[]).forEach(r=>{if(r&&r.code)codes.push(String(r.code));});if(!data||data.length<1000)break;from+=1000;}
@@ -134,9 +134,9 @@ async function syncCol(col,full){
   let extra='';
   if(col==='degrees'&&full&&!DEG_FULL){try{extra=await activeCaseFilter();}catch(e){extra=null;}if(!extra){extra='';DEG_FULL=true;}}
   const rows=await fetchAll(col,full?null:syncedAt[col],extra);
-  const m=full?{}:(cache[col]||{});
+  const m=(full&&col!=='degrees')?{}:(cache[col]||{});
   rows.forEach(r=>{m[r.id]=r.data;if(!syncedAt[col]||r.updated_at>syncedAt[col])syncedAt[col]=r.updated_at;});
-  cache[col]=m; return rows.length;
+  cache[col]=m; if(col==='degrees'&&full)DEG_SYNCED=true; return rows.length;
 }
 async function pruneDeleted(col){
   let ids=[],from=0;const step=1000;
@@ -3097,7 +3097,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='4e6eef0f1a';APP_NUM_S='0.0315';try{document.getElementById('appVer').textContent='الإصدار: 0.0315';}catch(e){}
+APP_V='945c8dc54a';APP_NUM_S='0.0316';try{document.getElementById('appVer').textContent='الإصدار: 0.0316';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3436,16 +3436,16 @@ function circTxt(i){i=i||{};let t=String(i.type||'').trim();const c=String(i.cir
 // ===== v0.0312: درجات القضايا المربوطة بالإجراءات تُنزَّل حتى لو كانت القضية منتهية =====
 const TDEG_AT={};let TDEG_BUSY=false;
 async function ensureTaskDeg(){
-  if(DEG_FULL||TDEG_BUSY||!data||!(data.tasks||[]).length)return;
+  if(DEG_FULL||TDEG_BUSY||!DEG_SYNCED||!data||!(data.tasks||[]).length)return;
   const byId={};(data.cases||[]).forEach(k=>{if(k)byId[k.id]=k;});const now=Date.now();
   const need=[];(data.tasks||[]).forEach(t=>{const k=t&&t.caseId&&byId[t.caseId];const c=k&&k.code?String(k.code):'';
     if(!c||need.includes(c)||(HEAR[c]&&HEAR[c].length)||(TDEG_AT[c]&&now-TDEG_AT[c]<300000))return;need.push(c);});
   if(!need.length)return;TDEG_BUSY=true;need.forEach(c=>TDEG_AT[c]=now);
-  try{const m=cache.degrees||{};let got=0;
+  try{const all=[];let got=0;
     for(let x=0;x<need.length;x+=80){const part=need.slice(x,x+80);
       const rows=await fetchAll('degrees',null,'&data->>case=in.('+part.map(c=>encodeURIComponent('"'+c.replace(/"/g,'')+'"')).join(',')+')');
-      rows.forEach(r=>{if(!m[r.id]){m[r.id]=r.data;got++;}});}
-    cache.degrees=m;if(got){try{GS_IDX=null;}catch(e){}fire('degrees');}
+      rows.forEach(r=>all.push(r));}
+    const m=cache.degrees=cache.degrees||{};all.forEach(r=>{if(!m[r.id]){m[r.id]=r.data;got++;}});if(got){try{GS_IDX=null;}catch(e){}fire('degrees');}
   }catch(e){need.forEach(c=>{TDEG_AT[c]=now-240000;});}   // يعاد المحاولة بعد دقيقة
   finally{TDEG_BUSY=false;}
 }
