@@ -2965,6 +2965,23 @@ function apNoSesItem(x){const i=(x.d&&x.d.info)||{};const t0=today();
 homeData=(function(f){return function(){const r=f.apply(this,arguments);try{const L=apNoSesList();if(L.length)r.unrolled=L.concat(r.unrolled);}catch(e){}return r;};})(homeData);
 """
 
+# ===== v0.0316 (25-12-2026): إصلاح اختفاء الجلسات من ملخص الجلسات والجلسات والرول =====
+# السبب: ensureTaskDeg (0.0312) كانت تأخذ نسخة من ذاكرة الدرجات قبل التنزيل ثم تكتبها فوقها بعده،
+# فإذا جرى ذلك أثناء التنزيل الأول عند فتح التطبيق مُسحت درجات القضايا المتداولة وبقيت درجات القضايا المربوطة بإجراءات فقط.
+# الإصلاح: (1) لا تعمل إلا بعد اكتمال التنزيل الأول للدرجات، (2) تدمج ما نزّلته في الذاكرة الحالية بعد التنزيل لا قبله،
+# (3) التنزيل الأول للدرجات يدمج ولا يمسح ما نُزّل قبله (درجات المنتهية أو المربوطة بإجراءات).
+for _a,_b in [
+ ("let DEG_FULL=false,DEG_FULL_P=null;","let DEG_FULL=false,DEG_FULL_P=null,DEG_SYNCED=false;"),
+ ("  const m=full?{}:(cache[col]||{});\n  rows.forEach(r=>{m[r.id]=r.data;if(!syncedAt[col]||r.updated_at>syncedAt[col])syncedAt[col]=r.updated_at;});\n  cache[col]=m; return rows.length;",
+  "  const m=(full&&col!=='degrees')?{}:(cache[col]||{});\n  rows.forEach(r=>{m[r.id]=r.data;if(!syncedAt[col]||r.updated_at>syncedAt[col])syncedAt[col]=r.updated_at;});\n  cache[col]=m; if(col==='degrees'&&full)DEG_SYNCED=true; return rows.length;"),
+ ("  if(DEG_FULL||TDEG_BUSY||!data||!(data.tasks||[]).length)return;","  if(DEG_FULL||TDEG_BUSY||!DEG_SYNCED||!data||!(data.tasks||[]).length)return;"),
+ ("  try{const m=cache.degrees||{};let got=0;","  try{const all=[];let got=0;"),
+ ("      rows.forEach(r=>{if(!m[r.id]){m[r.id]=r.data;got++;}});}\n    cache.degrees=m;if(got)",
+  "      rows.forEach(r=>all.push(r));}\n    const m=cache.degrees=cache.degrees||{};all.forEach(r=>{if(!m[r.id]){m[r.id]=r.data;got++;}});if(got)"),
+]:
+    assert appjs.count(_a)==1, ('V0316', _a[:60], appjs.count(_a))
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
