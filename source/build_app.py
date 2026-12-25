@@ -2938,7 +2938,7 @@ appjs+=r"""
 function partyHit(t,qv){qv=srchNorm(qv||'').replace(/\s+/g,' ').trim();if(!qv)return true;
   const k=t&&t.caseId?data.cases.find(x=>x.id===t.caseId):null;
   const txt=srchNorm([k?caseClientName(k):'',k&&k.opponent||'',t&&t.clientId?clientName(t.clientId):''].join(' ')).replace(/\s+/g,' ');
-  return qv.split(' ').every(w=>txt.includes(w));}
+  return qv.split(' ').every(w=>txt.includes(w))||txt.replace(/ /g,'').includes(qv.replace(/ /g,''));}   // «عطا الله» تطابق «عطاالله»
 // ===== v0.0314: الاستئناف المقرر بلا جلسة يظهر في «الجلسات غير المرحلة» لمراجعته يومياً حتى تُدخل أول جلسة له =====
 const AP_FILED_RE=/التقرير\s*بالاستيناف|تقرير\s*(ال)?استيناف|(تم|قمنا\s*ب)\s*(رفع|قيد|تسجيل)\s*(صحيفه\s*)?(ال)?استيناف|قرر(نا)?\s*بالاستيناف/;
 function apTxt(x){return srchNorm(x||'').replace(/\s+/g,' ');}

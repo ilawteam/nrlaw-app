@@ -3097,7 +3097,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='fc2c1c0e6f';APP_NUM_S='0.0314';try{document.getElementById('appVer').textContent='الإصدار: 0.0314';}catch(e){}
+APP_V='4e6eef0f1a';APP_NUM_S='0.0315';try{document.getElementById('appVer').textContent='الإصدار: 0.0315';}catch(e){}
 bootAuth();
 
 // تحديث تقني
@@ -3455,7 +3455,7 @@ rebuild=(function(f){return function(){const r=f.apply(this,arguments);setTimeou
 function partyHit(t,qv){qv=srchNorm(qv||'').replace(/\s+/g,' ').trim();if(!qv)return true;
   const k=t&&t.caseId?data.cases.find(x=>x.id===t.caseId):null;
   const txt=srchNorm([k?caseClientName(k):'',k&&k.opponent||'',t&&t.clientId?clientName(t.clientId):''].join(' ')).replace(/\s+/g,' ');
-  return qv.split(' ').every(w=>txt.includes(w));}
+  return qv.split(' ').every(w=>txt.includes(w))||txt.replace(/ /g,'').includes(qv.replace(/ /g,''));}   // «عطا الله» تطابق «عطاالله»
 // ===== v0.0314: الاستئناف المقرر بلا جلسة يظهر في «الجلسات غير المرحلة» لمراجعته يومياً حتى تُدخل أول جلسة له =====
 const AP_FILED_RE=/التقرير\s*بالاستيناف|تقرير\s*(ال)?استيناف|(تم|قمنا\s*ب)\s*(رفع|قيد|تسجيل)\s*(صحيفه\s*)?(ال)?استيناف|قرر(نا)?\s*بالاستيناف/;
 function apTxt(x){return srchNorm(x||'').replace(/\s+/g,' ');}
