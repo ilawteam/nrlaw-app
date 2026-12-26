@@ -2983,7 +2983,7 @@ for _a,_b in [
     appjs=appjs.replace(_a,_b)
 
 # ===== v0.0317 (26-12-2026): البحث يطابق الكلمات في أي ترتيب ويتجاهل الهمزات في كل خانات البحث =====
-# كان البحث يطلب العبارة كما هي حرفاً بحرف، فـ«احمد الديحاني» لا تجد «أحمد سعد عوض الديحاني».
+# كان البحث يطلب العبارة كما هي حرفاً بحرف، فـ«احمد علي» لا تجد «أحمد سعد عوض علي».
 # الآن: دالة واحدة srchHas للمقارنة في كل مكان: توحيد الحروف (أ إ آ ٱ←ا، ة←ه، ى←ي، ؤ←و، ئ←ي، بلا تشكيل ولا تطويل،
 # والأرقام العربية ←لاتينية)، ثم تُقبل النتيجة إذا وُجدت كل كلمات البحث في النص بأي ترتيب، أو العبارة بلا مسافات («عبد الله»=«عبدالله»).
 _SN_OLD=_SN.strip()
@@ -3085,6 +3085,27 @@ for _a,_b in [
 ]:
     assert appjs.count(_a)==1,('V0318',_a[:70],appjs.count(_a))
     appjs=appjs.replace(_a,_b)
+
+# ===== v0.0320 (26-12-2026): البحث بالصوت باحترافية: توحيد شامل + فحص بالنقر عند «لا توجد نتائج» + اختبارات =====
+# (1) srchNorm هو المرجع الوحيد للنص المبحوث عنه والنص المفهرس، ويحذف الآن كل حروف التنسيق الخفية (Unicode Cf) لا قائمة محددة فقط.
+# (2) عند «لا توجد نتائج» في البحث العلوي: النقر على العبارة يُظهر رموز النص كما وصل من لوحة المفاتيح وبعد التوحيد (لتشخيص أي إملاء غريب).
+# (3) خانات البحث تُحدَّث أيضاً عند رفع الإصبع عن المفتاح (keyup) إضافة لمراقبة الخانة أثناء التركيز.
+# الاختبارات: node source/tests/search_test.js
+_a="return s.replace(/[\\u00AD\\u061C\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\uFEFF\\uFFF9-\\uFFFC]/g,'')"
+assert appjs.count(_a)==1,'V0320 srchNorm'
+appjs=appjs.replace(_a,"try{s=s.replace(/\\p{Cf}/gu,'');}catch(e){}"+_a,1)
+for _a,_b in [
+ ("box.innerHTML=html||'<div class=\"gs-h\">لا توجد نتائج</div>'; box.style.display='block';",
+  "box.innerHTML=html||('<div class=\"gs-h gs-nores\" title=\"انقر لعرض تفاصيل النص المكتوب\">لا توجد نتائج</div><div class=\"gs-dbg muted\" dir=\"ltr\" style=\"display:none;font-size:11px;padding:4px 10px 8px;word-break:break-all\">'+esc(srchDbg(term))+'</div>'); box.style.display='block';"),
+ (" document.addEventListener('compositionend',e=>{const t=e.target;setTimeout(()=>kick(t),0);},true);",
+  " document.addEventListener('compositionend',e=>{const t=e.target;setTimeout(()=>kick(t),0);},true);\n document.addEventListener('keyup',e=>{kick(e.target);},true);"),
+]:
+    assert appjs.count(_a)==1,('V0320',_a[:60],appjs.count(_a))
+    appjs=appjs.replace(_a,_b)
+appjs=appjs.replace("function srchHas(h,q){","function srchDbg(raw){raw=String(raw==null?'':raw);const cp=s=>[...s].map(c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' ');const n=srchNorm(raw).replace(/\\s+/g,' ').trim();return 'المكتوب ('+[...raw].length+'): '+cp(raw)+' | بعد التوحيد: «'+n+'» '+cp(n);}\n"
+ "document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.gs-nores');if(!b)return;const d=b.nextElementSibling;if(d&&d.classList.contains('gs-dbg'))d.style.display=d.style.display==='none'?'block':'none';});\n"
+ "function srchHas(h,q){",1)
+assert 'function srchDbg' in appjs
 
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
