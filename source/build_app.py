@@ -2988,7 +2988,7 @@ for _a,_b in [
 # والأرقام العربية ←لاتينية)، ثم تُقبل النتيجة إذا وُجدت كل كلمات البحث في النص بأي ترتيب، أو العبارة بلا مسافات («عبد الله»=«عبدالله»).
 _SN_OLD=_SN.strip()
 assert appjs.count(_SN_OLD)==1,'srchNorm'
-appjs=appjs.replace(_SN_OLD,"function srchNorm(s){return String(s==null?'':s).toLowerCase().replace(/[\\u064B-\\u0652\\u0670\\u0640]/g,'').replace(/[\\u0623\\u0625\\u0622\\u0671]/g,'\\u0627').replace(/\\u0629/g,'\\u0647').replace(/\\u0649/g,'\\u064A').replace(/\\u0624/g,'\\u0648').replace(/\\u0626/g,'\\u064A').replace(/[\\u0660-\\u0669]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x630)).replace(/[\\u06F0-\\u06F9]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6C0));}\n"
+appjs=appjs.replace(_SN_OLD,"function srchNorm(s){s=String(s==null?'':s);try{s=s.normalize('NFKC');}catch(e){}return s.replace(/[\\u00AD\\u061C\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u206F\\uFEFF\\uFFF9-\\uFFFC]/g,'').replace(/[\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]/g,' ').toLowerCase().replace(/[\\u064B-\\u0655\\u0670\\u0640]/g,'').replace(/[\\u0623\\u0625\\u0622\\u0671]/g,'\\u0627').replace(/\\u0629/g,'\\u0647').replace(/\\u0649/g,'\\u064A').replace(/\\u0624/g,'\\u0648').replace(/\\u0626/g,'\\u064A').replace(/[\\u0660-\\u0669]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x630)).replace(/[\\u06F0-\\u06F9]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6C0));}\n"
  "function srchHasN(nh,nq){nq=String(nq==null?'':nq).replace(/\\s+/g,' ').trim();if(!nq)return true;nh=String(nh==null?'':nh);if(nh.includes(nq))return true;"
  "const ws=nq.split(' ').filter(w=>/[0-9a-z\\u0621-\\u064A]/.test(w));if(ws.length>1&&ws.every(w=>nh.includes(w)))return true;const a=nq.replace(/\\s+/g,'');return ws.length>1&&a.length>2&&nh.replace(/\\s+/g,'').includes(a);}\n"
  "function srchHas(h,q){return srchHasN(srchNorm(h),srchNorm(q));}",1)
@@ -3055,6 +3055,8 @@ for _a,_b in [
     assert appjs.count(_a)==1,('V0317',_a[:70],appjs.count(_a))
     appjs=appjs.replace(_a,_b)
 
+# v0.0319: srchNorm أعلاه صار يحذف الحروف الخفية التي يضيفها الإملاء الصوتي (اتجاه النص RLM/LRM، العرض الصفري، علامة الكائن U+FFFC أثناء الإملاء)
+# ويحوّل المسافات الخاصة إلى مسافة عادية، ويوحّد الحروف بـ NFKC (الأشكال المركبة وأشكال العرض العربية).
 # ===== v0.0318 (26-12-2026): البحث بالصوت (إملاء الآيفون) يُظهر النتائج فوراً في كل خانات البحث =====
 # الإملاء الصوتي قد يضع النص في الخانة دون حدث «input» كامل (أو ينهيه بـ compositionend/استبدال النص)، فلا تتحدث النتائج.
 # الحل: (1) كل تغيير في خانة نصية لم يصحبه حدث input يُرسل له حدث input (بمراقبة الخانة أثناء التركيز، وعند compositionend وchange)،

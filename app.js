@@ -13,7 +13,7 @@
  document.addEventListener('compositionend',e=>{const t=e.target;setTimeout(()=>kick(t),0);},true);
  document.addEventListener('change',e=>{kick(e.target);},true);
 }catch(e){}})();
-function srchNorm(s){return String(s==null?'':s).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0629/g,'\u0647').replace(/\u0649/g,'\u064A').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/[\u0660-\u0669]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x630)).replace(/[\u06F0-\u06F9]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6C0));}
+function srchNorm(s){s=String(s==null?'':s);try{s=s.normalize('NFKC');}catch(e){}return s.replace(/[\u00AD\u061C\u180E\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF\uFFF9-\uFFFC]/g,'').replace(/[\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000]/g,' ').toLowerCase().replace(/[\u064B-\u0655\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0629/g,'\u0647').replace(/\u0649/g,'\u064A').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/[\u0660-\u0669]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x630)).replace(/[\u06F0-\u06F9]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6C0));}
 function srchHasN(nh,nq){nq=String(nq==null?'':nq).replace(/\s+/g,' ').trim();if(!nq)return true;nh=String(nh==null?'':nh);if(nh.includes(nq))return true;const ws=nq.split(' ').filter(w=>/[0-9a-z\u0621-\u064A]/.test(w));if(ws.length>1&&ws.every(w=>nh.includes(w)))return true;const a=nq.replace(/\s+/g,'');return ws.length>1&&a.length>2&&nh.replace(/\s+/g,'').includes(a);}
 function srchHas(h,q){return srchHasN(srchNorm(h),srchNorm(q));}
 // =====================================================================
@@ -3114,7 +3114,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='19eb075378';APP_NUM_S='0.0318';try{document.getElementById('appVer').textContent='الإصدار: 0.0318';}catch(e){}
+APP_V='be870262da';APP_NUM_S='0.0319';try{document.getElementById('appVer').textContent='الإصدار: 0.0319';}catch(e){}
 bootAuth();
 
 // تحديث تقني
