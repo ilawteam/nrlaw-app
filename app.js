@@ -1,3 +1,18 @@
+(function(){try{
+ const TXT=t=>t&&t.tagName==='INPUT'&&(t.type==='text'||t.type==='search')&&!t.readOnly&&!t.disabled;
+ const D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ if(D&&D.set&&D.get)Object.defineProperty(HTMLInputElement.prototype,'value',{configurable:true,enumerable:D.enumerable,get(){return D.get.call(this);},set(v){D.set.call(this,v);try{this.__lastV=D.get.call(this);}catch(e){}}});
+ const lastOf=t=>t.__lastV==null?'':t.__lastV;
+ window.addEventListener('input',e=>{const t=e.target;if(!TXT(t))return;const v=t.value||'',p=lastOf(t);
+   if(!e.__deb)t.__jump=!!(e.__poll||e.inputType==='insertReplacementText'||e.inputType==='insertFromDictation'||e.inputType==='insertFromPaste'||(e.data&&e.data.length>1)||Math.abs(v.length-p.length)>1);
+   t.__lastV=v;},true);
+ const kick=t=>{if(!TXT(t)||!t.isConnected)return;if((t.value||'')===lastOf(t))return;const ev=new Event('input',{bubbles:true});ev.__poll=true;t.dispatchEvent(ev);};
+ let cur=null,iv=0;
+ document.addEventListener('focusin',e=>{const t=e.target;if(!TXT(t))return;if(t.__lastV==null)t.__lastV=t.value||'';cur=t;clearInterval(iv);iv=setInterval(()=>{if(!cur||!cur.isConnected||document.activeElement!==cur){clearInterval(iv);return;}kick(cur);},250);},true);
+ document.addEventListener('focusout',e=>{if(e.target===cur){const t=cur;setTimeout(()=>kick(t),0);cur=null;clearInterval(iv);}},true);
+ document.addEventListener('compositionend',e=>{const t=e.target;setTimeout(()=>kick(t),0);},true);
+ document.addEventListener('change',e=>{kick(e.target);},true);
+}catch(e){}})();
 function srchNorm(s){return String(s==null?'':s).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0671]/g,'\u0627').replace(/\u0629/g,'\u0647').replace(/\u0649/g,'\u064A').replace(/\u0624/g,'\u0648').replace(/\u0626/g,'\u064A').replace(/[\u0660-\u0669]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x630)).replace(/[\u06F0-\u06F9]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6C0));}
 function srchHasN(nh,nq){nq=String(nq==null?'':nq).replace(/\s+/g,' ').trim();if(!nq)return true;nh=String(nh==null?'':nh);if(nh.includes(nq))return true;const ws=nq.split(' ').filter(w=>/[0-9a-z\u0621-\u064A]/.test(w));if(ws.length>1&&ws.every(w=>nh.includes(w)))return true;const a=nq.replace(/\s+/g,'');return ws.length>1&&a.length>2&&nh.replace(/\s+/g,'').includes(a);}
 function srchHas(h,q){return srchHasN(srchNorm(h),srchNorm(q));}
@@ -2603,7 +2618,7 @@ function csEnhance(sel){if(sel.dataset.cs)return;sel.dataset.cs='1';
     items.forEach((o,i)=>{const d=document.createElement('div');d.className='csit'+(i===hi?' on':'');d.textContent=o.text;d.addEventListener('mousedown',e=>{e.preventDefault();pick(o);});box.appendChild(d);});box.style.display='block';};
   const pick=o=>{sel.value=o.value;inp.value=o.text;close();sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));};
   inp.addEventListener('focus',()=>{inp.select();hi=-1;paint();});
-  let _pt=0;inp.addEventListener('input',()=>{hi=-1;clearTimeout(_pt);_pt=setTimeout(paint,inp.value.trim()?120:0);});
+  let _pt=0;inp.addEventListener('input',()=>{hi=-1;clearTimeout(_pt);_pt=setTimeout(paint,(inp.value.trim()&&!inp.__jump)?120:0);});
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(box.style.display!=='block')paint();hi=Math.max(0,Math.min(items.length-1,hi+(e.key==='ArrowDown'?1:-1)));paint();const el=box.children[hi];el&&el.scrollIntoView({block:'nearest'});}
     else if(e.key==='Enter'){if(box.style.display==='block'){e.preventDefault();const o=items[hi>=0?hi:0];if(o)pick(o);}}
     else if(e.key==='Escape'){inp.value=cur();close();}});
@@ -2980,7 +2995,7 @@ async function migrate(){flash('لا توجد بيانات للنقل',true);}
 
 let qTimer;
 document.addEventListener('input',e=>{
-  if(e.target.id==='q'){const v=e.target.value;clearTimeout(window.__gsT);window.__gsT=setTimeout(()=>renderSearch(v),v.trim().length<2?0:180);clearTimeout(qTimer);if(!v.trim()&&q){qTimer=setTimeout(()=>{q='';renderQueued='force';render();},0);}}
+  if(e.target.id==='q'){const v=e.target.value;clearTimeout(window.__gsT);window.__gsT=setTimeout(()=>renderSearch(v),(v.trim().length<2||e.target.__jump)?0:180);clearTimeout(qTimer);if(!v.trim()&&q){qTimer=setTimeout(()=>{q='';renderQueued='force';render();},0);}}
 });
 
 renderQueued='force'; render();
@@ -3086,7 +3101,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  // table filters: the letter shows at once, the table is filtered after a short pause in typing
  const FSEL='input.sf,input.cf,input.kf,input.tkf,input.dnf[type=text],#finClientQ,#pickQ,#pickC,#auditQ';
  window.addEventListener('input',e=>{const t=e.target;if(e.__deb||!t||!t.matches||!t.matches(FSEL))return;e.stopImmediatePropagation();clearTimeout(t.__dt);
-  t.__dt=setTimeout(()=>{if(!t.isConnected)return;const ev=new Event('input',{bubbles:true});ev.__deb=true;t.dispatchEvent(ev);},!t.value?0:(t.id==='pickQ'||t.id==='pickC')?150:t.id==='auditQ'?200:230);},true);
+  t.__dt=setTimeout(()=>{if(!t.isConnected)return;const ev=new Event('input',{bubbles:true});ev.__deb=true;t.dispatchEvent(ev);},(!t.value||t.__jump)?0:(t.id==='pickQ'||t.id==='pickC')?150:t.id==='auditQ'?200:230);},true);
 }catch(e){}})();
 
 (function(){try{
@@ -3099,7 +3114,7 @@ function crTag(o,d){try{let k=o;if(!(o&&o.role!==undefined&&o.code))k=o&&o.caseI
  ['opencase','showcases','editclient','addcasefor','analytics','backup','hear','poa'].forEach(n=>{const f=ACT_H[n];if(!f)return;ACT_H[n]=async function(t){if(!DEG_FULL&&(n!=='hear'||needHear(t))){flash('جارٍ تحميل القضايا المنتهية...');try{await ensureAllDeg();rebuild();GS_IDX=null;}catch(e){}}return f.apply(this,arguments);};});
  (function chk(){if(DEG_FULL)return;if(appStarted&&typeof tab!=='undefined'&&NEED.has(tab))go();setTimeout(chk,1500);})();
 }catch(e){}})();
-APP_V='206e8f5b41';APP_NUM_S='0.0317';try{document.getElementById('appVer').textContent='الإصدار: 0.0317';}catch(e){}
+APP_V='19eb075378';APP_NUM_S='0.0318';try{document.getElementById('appVer').textContent='الإصدار: 0.0318';}catch(e){}
 bootAuth();
 
 // تحديث تقني

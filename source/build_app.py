@@ -3055,6 +3055,35 @@ for _a,_b in [
     assert appjs.count(_a)==1,('V0317',_a[:70],appjs.count(_a))
     appjs=appjs.replace(_a,_b)
 
+# ===== v0.0318 (26-12-2026): البحث بالصوت (إملاء الآيفون) يُظهر النتائج فوراً في كل خانات البحث =====
+# الإملاء الصوتي قد يضع النص في الخانة دون حدث «input» كامل (أو ينهيه بـ compositionend/استبدال النص)، فلا تتحدث النتائج.
+# الحل: (1) كل تغيير في خانة نصية لم يصحبه حدث input يُرسل له حدث input (بمراقبة الخانة أثناء التركيز، وعند compositionend وchange)،
+# والتغيير الذي يكتبه الكود نفسه لا يُحتسب (اعتراض value)، (2) النص الذي يصل دفعة واحدة (إملاء أو لصق) يُبحث فيه بلا انتظار.
+_VW=r"""(function(){try{
+ const TXT=t=>t&&t.tagName==='INPUT'&&(t.type==='text'||t.type==='search')&&!t.readOnly&&!t.disabled;
+ const D=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ if(D&&D.set&&D.get)Object.defineProperty(HTMLInputElement.prototype,'value',{configurable:true,enumerable:D.enumerable,get(){return D.get.call(this);},set(v){D.set.call(this,v);try{this.__lastV=D.get.call(this);}catch(e){}}});
+ const lastOf=t=>t.__lastV==null?'':t.__lastV;
+ window.addEventListener('input',e=>{const t=e.target;if(!TXT(t))return;const v=t.value||'',p=lastOf(t);
+   if(!e.__deb)t.__jump=!!(e.__poll||e.inputType==='insertReplacementText'||e.inputType==='insertFromDictation'||e.inputType==='insertFromPaste'||(e.data&&e.data.length>1)||Math.abs(v.length-p.length)>1);
+   t.__lastV=v;},true);
+ const kick=t=>{if(!TXT(t)||!t.isConnected)return;if((t.value||'')===lastOf(t))return;const ev=new Event('input',{bubbles:true});ev.__poll=true;t.dispatchEvent(ev);};
+ let cur=null,iv=0;
+ document.addEventListener('focusin',e=>{const t=e.target;if(!TXT(t))return;if(t.__lastV==null)t.__lastV=t.value||'';cur=t;clearInterval(iv);iv=setInterval(()=>{if(!cur||!cur.isConnected||document.activeElement!==cur){clearInterval(iv);return;}kick(cur);},250);},true);
+ document.addEventListener('focusout',e=>{if(e.target===cur){const t=cur;setTimeout(()=>kick(t),0);cur=null;clearInterval(iv);}},true);
+ document.addEventListener('compositionend',e=>{const t=e.target;setTimeout(()=>kick(t),0);},true);
+ document.addEventListener('change',e=>{kick(e.target);},true);
+}catch(e){}})();
+"""
+appjs=_VW+appjs
+for _a,_b in [
+ ("window.__gsT=setTimeout(()=>renderSearch(v),v.trim().length<2?0:180);","window.__gsT=setTimeout(()=>renderSearch(v),(v.trim().length<2||e.target.__jump)?0:180);"),
+ ("},!t.value?0:(t.id==='pickQ'||t.id==='pickC')?150:","},(!t.value||t.__jump)?0:(t.id==='pickQ'||t.id==='pickC')?150:"),
+ ("let _pt=0;inp.addEventListener('input',()=>{hi=-1;clearTimeout(_pt);_pt=setTimeout(paint,inp.value.trim()?120:0);});","let _pt=0;inp.addEventListener('input',()=>{hi=-1;clearTimeout(_pt);_pt=setTimeout(paint,(inp.value.trim()&&!inp.__jump)?120:0);});"),
+]:
+    assert appjs.count(_a)==1,('V0318',_a[:70],appjs.count(_a))
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
