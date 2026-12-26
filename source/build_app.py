@@ -2982,6 +2982,79 @@ for _a,_b in [
     assert appjs.count(_a)==1, ('V0316', _a[:60], appjs.count(_a))
     appjs=appjs.replace(_a,_b)
 
+# ===== v0.0317 (26-12-2026): البحث يطابق الكلمات في أي ترتيب ويتجاهل الهمزات في كل خانات البحث =====
+# كان البحث يطلب العبارة كما هي حرفاً بحرف، فـ«احمد الديحاني» لا تجد «أحمد سعد عوض الديحاني».
+# الآن: دالة واحدة srchHas للمقارنة في كل مكان: توحيد الحروف (أ إ آ ٱ←ا، ة←ه، ى←ي، ؤ←و، ئ←ي، بلا تشكيل ولا تطويل،
+# والأرقام العربية ←لاتينية)، ثم تُقبل النتيجة إذا وُجدت كل كلمات البحث في النص بأي ترتيب، أو العبارة بلا مسافات («عبد الله»=«عبدالله»).
+_SN_OLD=_SN.strip()
+assert appjs.count(_SN_OLD)==1,'srchNorm'
+appjs=appjs.replace(_SN_OLD,"function srchNorm(s){return String(s==null?'':s).toLowerCase().replace(/[\\u064B-\\u0652\\u0670\\u0640]/g,'').replace(/[\\u0623\\u0625\\u0622\\u0671]/g,'\\u0627').replace(/\\u0629/g,'\\u0647').replace(/\\u0649/g,'\\u064A').replace(/\\u0624/g,'\\u0648').replace(/\\u0626/g,'\\u064A').replace(/[\\u0660-\\u0669]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x630)).replace(/[\\u06F0-\\u06F9]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x6C0));}\n"
+ "function srchHasN(nh,nq){nq=String(nq==null?'':nq).replace(/\\s+/g,' ').trim();if(!nq)return true;nh=String(nh==null?'':nh);if(nh.includes(nq))return true;"
+ "const ws=nq.split(' ').filter(w=>/[0-9a-z\\u0621-\\u064A]/.test(w));if(ws.length>1&&ws.every(w=>nh.includes(w)))return true;const a=nq.replace(/\\s+/g,'');return ws.length>1&&a.length>2&&nh.replace(/\\s+/g,'').includes(a);}\n"
+ "function srchHas(h,q){return srchHasN(srchNorm(h),srchNorm(q));}",1)
+
+def _skip_str(t,i):
+    q=t[i];i+=1
+    while i<len(t):
+        if t[i]=='\\':i+=2;continue
+        if t[i]==q:return i+1
+        i+=1
+    raise Exception('str')
+def _close(t,i):
+    # t[i]=='(' -> index after matching ')'
+    d=0
+    while i<len(t):
+        c=t[i]
+        if c in "'\"`":i=_skip_str(t,i);continue
+        if c=='(':d+=1
+        elif c==')':
+            d-=1
+            if d==0:return i+1
+        i+=1
+    raise Exception('paren')
+def _conv(t,fn):
+    out=[];i=0;n=0;L=len(fn)+1
+    while True:
+        j=t.find(fn+'(',i)
+        if j<0:out.append(t[i:]);break
+        if j>0 and (t[j-1].isalnum() or t[j-1] in '_$.'):
+            out.append(t[i:j+L]);i=j+L;continue
+        e=_close(t,j+L-1);A=t[j+L:e-1]
+        if t.startswith('.includes(',e) and t.startswith(fn+'(',e+10):
+            e2=_close(t,e+10+L-1);B=t[e+10+L:e2-1]
+            if t[e2]==')':
+                out.append(t[i:j]+'srchHas('+A+','+B+')');i=e2+1;n+=1;continue
+        out.append(t[i:j+L]);i=j+L
+    return ''.join(out),n
+appjs,_n1=_conv(appjs,'low')
+appjs,_n2=_conv(appjs,'srchNorm')
+assert _n1>=14 and _n2>=2,(_n1,_n2)
+for _a,_b in [
+ # البحث العام في القوائم (مربع البحث أعلى كل قائمة)
+ ("const filt=arr=>{if(!q)return arr;const nq=srchNorm(q);return arr.filter(x=>srchNorm(JSON.stringify(x)+' '+srchExtra(x)).includes(nq));};",
+  "const filt=arr=>{if(!q)return arr;const nq=srchNorm(q);return arr.filter(x=>srchHasN(srchNorm(JSON.stringify(x)+' '+srchExtra(x)),nq));};"),
+ # الجلسات
+ ("const hit=x=>{const k=caseOfCode(x.code);return srchNorm(JSON.stringify(x)).includes(qq)||(k&&srchNorm(caseClientName(k)).includes(qq));};",
+  "const hit=x=>{const k=caseOfCode(x.code);return srchHasN(srchNorm(JSON.stringify(x)+' '+(k?caseClientName(k)+' '+(k.opponent||'')+' '+(k.fileNo||''):'')),qq);};"),
+ # محاسبة الموكلين
+ ("const list=data.clients.filter(c=>!f||low(c.name+' '+clientCode(c)+' '+c.phone).includes(f))",
+  "const list=data.clients.filter(c=>!f||srchHasN(low(c.name+' '+clientCode(c)+' '+c.phone),f))"),
+ # البحث الشامل أعلى الصفحة الرئيسية
+ ("for(const [c,x] of ix.C){if(x.includes(t)){","for(const [c,x] of ix.C){if(srchHasN(x,t)){"),
+ ("for(const [k,x] of ix.K){if(x.includes(t)){","for(const [k,x] of ix.K){if(srchHasN(x,t)){"),
+ ("for(const [s,x] of ix.S){if(x.includes(t)){","for(const [s,x] of ix.S){if(srchHasN(x,t)){"),
+ # أين الملفات؟
+ ("  return srchNorm(t).includes(nq);});\n list.sort(","  return srchHasN(srchNorm(t),nq);});\n list.sort("),
+ # خانات الاختيار ذات البحث (الموكل، القضية، الموظف...)
+ ("(!q||(o.__n||(o.__n=srchNorm(o.text))).includes(q))","(!q||srchHasN(o.__n||(o.__n=srchNorm(o.text)),q))"),
+ # اقتراحات الكتابة تحت خانات تصفية الجداول
+ ("if(seen.has(k)||!k.includes(q)||k===q)continue;","if(seen.has(k)||!srchHasN(k,q)||k===q)continue;"),
+ # خانة «الموكل / الخصم» في الإجراءات
+ ("  return qv.split(' ').every(w=>txt.includes(w))||txt.replace(/ /g,'').includes(qv.replace(/ /g,''));}","  return srchHasN(txt,qv);}"),
+]:
+    assert appjs.count(_a)==1,('V0317',_a[:70],appjs.count(_a))
+    appjs=appjs.replace(_a,_b)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
