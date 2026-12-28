@@ -17,8 +17,9 @@ function crrLast(code){const a=(HEAR[code]||[]);return a.reduce((m,x)=>(!m||(x.d
 function crrCan(code,d){if(!d||(typeof ro==='function'&&ro()))return false;const L=crrLast(code);if(!L||L.deg!==d.deg)return false;
   const e=effVerdictDeg(L);if(!e||!e.verdict||!e.verdict.date)return false;if(typeof noApOn==='function'&&noApOn(e))return false;
   return crrIsCrim(L)&&!!crrKind(L);}
+// small: في قائمة «الطعون» (زر صغير تحت «لم يتم الطعن»)، وبدونه: بجوار «تعديل الدرجة» في شاشة الجلسات (v0.0334)
 function crrBtn(code,d,small){if(!crrCan(code,d))return '';const kd=crrKind(crrLast(code));
-  return `${small?'<br>':' '}<button class="sec crrbtn" data-act="crreport" data-code="${esc(code)}" data-deg="${d.deg}">تقرير ب${kd==='تمييز'?'التمييز':'الاستئناف'}</button>`;}
+  return `${small?'<br>':' '}<button class="sec${small?' crrbtn':' crrtop'}" data-act="crreport" data-code="${esc(code)}" data-deg="${d.deg}">تقرير ب${kd==='تمييز'?'التمييز':'الاستئناف'}</button>`;}
 function crrNewInfo(p,kd,date,no){const i=(p&&p.info)||{};const ty=crrTxt(i.type);
   const type=kd==='تمييز'?'تمييز جزائي':(/جناي|جنائ/.test(ty)?'جنايات مستأنفة':/مخالف/.test(ty)?'مخالفات مستأنفة':'جنح مستأنفة');
   return {level:kd==='تمييز'?'محكمة التمييز':'محكمة الاستئناف',date:date||'',type,circuit:'',status:'متداولة',
@@ -104,4 +105,4 @@ apNoSesList=(function(f){return function(){const r=f.apply(this,arguments);const
 apNoSesItem=(function(f){return function(x){let h=f.apply(this,arguments);const r=x&&x.d&&x.d.reported;
   if(r){h=h.replace('>استئناف مقرر بلا جلسة</span>','>'+(r.kind==='تمييز'?'تمييز':'استئناف')+' مقرر — بانتظار جلسة</span>');}return h;};})(apNoSesItem);
 try{F_AR.reported='التقرير بالطعن';F_AR.rdate='تاريخ التقرير';}catch(e){}
-(function(){try{var st=document.createElement('style');st.textContent='.crrbtn{margin-top:4px;padding:3px 10px!important;font-size:12px;border-color:#1f6f43!important;color:#1f6f43}.crrrec{background:#eef7f1;border-color:#bfe0cb}.tag.crrwait{background:#fde2e2;color:#b42318;font-weight:600;white-space:nowrap}';document.head.appendChild(st);}catch(e){}})();
+(function(){try{var st=document.createElement('style');st.textContent='.crrbtn{margin-top:4px;padding:3px 10px!important;font-size:12px;border-color:#1f6f43!important;color:#1f6f43}.crrtop{border-color:#1f6f43!important;color:#1f6f43}.crrrec{background:#eef7f1;border-color:#bfe0cb}.tag.crrwait{background:#fde2e2;color:#b42318;font-weight:600;white-space:nowrap}';document.head.appendChild(st);}catch(e){}})();
