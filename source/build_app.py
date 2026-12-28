@@ -3273,6 +3273,8 @@ _v27("${noApRec(code,effVerdictDeg(d))}","${noApRec(code,effVerdictDeg(d))}${crr
 _v27('data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button>','data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button>${crrBtn(code,d)}','V0334 next to edit')
 _v27('data-act="noappeal" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}">لم يتم الطعن</button>`}',
      'data-act="noappeal" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}">لم يتم الطعن</button>${crrBtn(x.k.code,x.d,1)}`}','V0333 appeal list')
+# v0.0335 (28-12-2026، قاعدة المدير): الرقم الآلي لا يتغير في جميع الدرجات: إلا عند الإحالة لدائرة أخرى: «+ إضافة درجة تقاضٍ» وزر التقرير ينقلانه من آخر درجة، والخانة قابلة للتعديل
+_v27("${degFields({status:'متداولة',date:today()})}","${degFields({status:'متداولة',date:today(),auto:crrAuto(code)})}${crrAuto(code)?'<div class=\"muted\" style=\"margin-top:6px\">الرقم الآلي منقول من الدرجة السابقة لأنه لا يتغير بين الدرجات. غيّره فقط إن أُحيلت القضية إلى دائرة أخرى.</div>':''}",'V0335 newdeg auto')
 # المخالفات جزائية أيضاً: ميعاد الاستئناف والتمييز الجزائي لها (لا الميعاد المدني)
 assert appjs.count("/جنح|جناي|جزائ/.test(ty)")==2,'V0333 crim re'
 appjs=appjs.replace("/جنح|جناي|جزائ/.test(ty)","/جنح|جناي|مخالف|جزائ/.test(ty)")

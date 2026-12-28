@@ -20,10 +20,13 @@ function crrCan(code,d){if(!d||(typeof ro==='function'&&ro()))return false;const
 // small: في قائمة «الطعون» (زر صغير تحت «لم يتم الطعن»)، وبدونه: بجوار «تعديل الدرجة» في شاشة الجلسات (v0.0334)
 function crrBtn(code,d,small){if(!crrCan(code,d))return '';const kd=crrKind(crrLast(code));
   return `${small?'<br>':' '}<button class="sec${small?' crrbtn':' crrtop'}" data-act="crreport" data-code="${esc(code)}" data-deg="${d.deg}">تقرير ب${kd==='تمييز'?'التمييز':'الاستئناف'}</button>`;}
-function crrNewInfo(p,kd,date,no){const i=(p&&p.info)||{};const ty=crrTxt(i.type);
+// v0.0335 (قاعدة المدير): الرقم الآلي لا يتغير في جميع الدرجات إلا إذا أُحيلت القضية إلى دائرة أخرى،
+// فيُنقل من آخر درجة فيها رقم آلي (فيأخذ الرقم بعد الإحالة إن وُجدت)، وتبقى الخانة قابلة للتعديل
+function crrAuto(code){const a=(HEAR[code]||[]).slice().sort((x,y)=>(y.deg||0)-(x.deg||0));for(const d of a){const v=String(((d&&d.info)||{}).auto||'').trim();if(/\d/.test(v))return v;}return '';}
+function crrNewInfo(p,kd,date,no,auto){const i=(p&&p.info)||{};const ty=crrTxt(i.type);
   const type=kd==='تمييز'?'تمييز جزائي':(/جناي|جنائ/.test(ty)?'جنايات مستأنفة':/مخالف/.test(ty)?'مخالفات مستأنفة':'جنح مستأنفة');
   return {level:kd==='تمييز'?'محكمة التمييز':'محكمة الاستئناف',date:date||'',type,circuit:'',status:'متداولة',
-    court:kd==='تمييز'?'قصر العدل':(i.court||''),clientRole:i.clientRole||'',oppRole:i.oppRole||'',no:no||'',auto:'',hall:'',end:''};}
+    court:kd==='تمييز'?'قصر العدل':(i.court||''),clientRole:i.clientRole||'',oppRole:i.oppRole||'',no:no||'',auto:auto!=null?auto:String(i.auto||''),hall:'',end:''};}
 const CRR_TASK_RE=/تقرير|استيناف|استئناف|تمييز|طعن/;
 // الإجراءات التي قد تخص هذا التقرير: مفتوحة في القضية (تُختار تلقائياً)، أو غير مربوطة بقضية وفيها اسم الموكل الأول (لا تُختار تلقائياً)
 function crrTasks(k){const ws=crrTxt(caseClientName(k)).split(' ').filter(Boolean);const first=/^(عبد|ابو|بو|ام)$/.test(ws[0]||'')?ws.slice(0,2).join(' '):(ws[0]||'');
@@ -72,7 +75,7 @@ FORM_H.crreport=async(f,v)=>{
   if(a&&rdate>a.due&&!confirm('تاريخ التقرير '+rdate+' بعد آخر ميعاد '+a.kind+' ('+a.due+'). الحفظ مع ذلك؟'))return;
   const nn=Math.max(0,...(HEAR[code]||[]).map(x=>x.deg||0))+1;
   const rep={kind:kd,date:rdate,staff,no:v.d_no||'',note:String(v.note||'').trim(),fromDeg:n,vdate:vd,by:myId||'',at:kwNow()};
-  if(!(await saveDeg(code,nn,{info:crrNewInfo(d0,kd,rdate,v.d_no||''),sessions:[],verdict:null,reported:rep})))return;
+  if(!(await saveDeg(code,nn,{info:crrNewInfo(d0,kd,rdate,v.d_no||'',crrAuto(code)),sessions:[],verdict:null,reported:rep})))return;
   if(k.status==='منتهية'){await saveCase(k,cur=>Object.assign({},cur,{status:'متداولة',end:''}));}
   // الإجراءات المختارة: المفتوح يُعلَّم منجزاً (يُعتمد مباشرة للمدير، وطلب اعتماد لغيره)، وغير المربوط يُربط بالقضية
   const ids=[...f.querySelectorAll('input[name="crt"]:checked')].map(x=>x.value);let nt=0;
