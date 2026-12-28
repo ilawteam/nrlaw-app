@@ -3268,7 +3268,9 @@ _v27("<div class=\"grid2\">${inp('code','كود الموظف')}","${isSusp(s)?`<
 # الكود في source/crim_report.js، والاختبار: node source/tests/crim_report_test.js
 assert appjs.count('bootAuth();\n')==1,'V0333 boot'
 appjs=appjs.replace('bootAuth();\n',open(os.path.join(HERE,'crim_report.js'),encoding='utf-8').read()+'\nbootAuth();\n',1)
-_v27("${noApRec(code,effVerdictDeg(d))}","${noApRec(code,effVerdictDeg(d))}${crrRec(code,d)}${crrCan(code,d)?`<div style=\"margin:6px 0\">${crrBtn(code,d)}</div>`:''}",'V0333 hear')
+_v27("${noApRec(code,effVerdictDeg(d))}","${noApRec(code,effVerdictDeg(d))}${crrRec(code,d)}",'V0333 hear')
+# v0.0334 (28-12-2026): الزر بجوار «تعديل الدرجة» في شريط أزرار الدرجة (طلب المدير)، ويبقى في قائمة «الطعون»
+_v27('data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button>','data-act="editdeg" data-code="${esc(code)}" data-deg="${d.deg}">تعديل الدرجة</button>${crrBtn(code,d)}','V0334 next to edit')
 _v27('data-act="noappeal" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}">لم يتم الطعن</button>`}',
      'data-act="noappeal" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}">لم يتم الطعن</button>${crrBtn(x.k.code,x.d,1)}`}','V0333 appeal list')
 # المخالفات جزائية أيضاً: ميعاد الاستئناف والتمييز الجزائي لها (لا الميعاد المدني)
