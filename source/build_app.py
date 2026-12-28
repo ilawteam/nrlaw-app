@@ -3279,6 +3279,12 @@ _v27("${degFields({status:'متداولة',date:today()})}","${degFields({status
 assert appjs.count("/جنح|جناي|جزائ/.test(ty)")==2,'V0333 crim re'
 appjs=appjs.replace("/جنح|جناي|جزائ/.test(ty)","/جنح|جناي|مخالف|جزائ/.test(ty)")
 
+# ===== v0.0336 (28-12-2026): «القرار السابق» في شاشة الجلسات إذا لم يُكتب قرار الجلسة. الكود في source/prev_dec.js =====
+assert appjs.count('bootAuth();\n')==1,'V0336 boot'
+appjs=appjs.replace('bootAuth();\n',open(os.path.join(HERE,'prev_dec.js'),encoding='utf-8').read()+'\nbootAuth();\n',1)
+_v27("<td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td>","${sesDecTd(x)}<td>${waBtn(x.code,x.s,x.d)}</td>",'V0336 hear row')
+html=html.replace('</head>','<style id="prevDec">table.mc .pdlab{display:none}.pddate{white-space:nowrap}</style></head>',1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً

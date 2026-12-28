@@ -987,7 +987,7 @@ function hearView(){
   const list=allSessions();
   const up=list.filter(x=>(x.s.date||'')>=t0).sort((a,b)=>sesKey(a.s).localeCompare(sesKey(b.s)));
   const todayN=up.filter(x=>x.s.date===t0).length;
-  const rowsOf=arr=>arr.map(x=>{const k=caseOfCode(x.code);const info=x.d.info||{};return `<tr><td>${esc(x.s.date)}${x.s.date===t0?' <span class="tag">اليوم</span>':''}</td><td>${esc(fmtTime(x.s.time))}</td><td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}${endMark(x.d)}</td><td><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button></td><td>${esc(info.court||'')}${info.hall?` <span class="muted">(${esc(info.hall)})</span>`:''}</td><td>${cnoH(info.no)}</td><td>${autoLink(info.auto)}</td><td>${esc(x.s.type)}</td><td>${whoH((x.s))}</td><td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td></tr>`;}).join('')||empty(11);
+  const rowsOf=arr=>arr.map(x=>{const k=caseOfCode(x.code);const info=x.d.info||{};return `<tr><td>${esc(x.s.date)}${x.s.date===t0?' <span class="tag">اليوم</span>':''}</td><td>${esc(fmtTime(x.s.time))}</td><td>${esc(k?caseClientName(k):'—')}${k?crTag(k,x.d):''}${endMark(x.d)}</td><td><button class="sec" data-act="hear" data-code="${esc(x.code)}" data-deg="${x.d.deg}">${esc(x.code)}</button></td><td>${esc(info.court||'')}${info.hall?` <span class="muted">(${esc(info.hall)})</span>`:''}</td><td>${cnoH(info.no)}</td><td>${autoLink(info.auto)}</td><td>${esc(x.s.type)}</td><td>${whoH((x.s))}</td>${sesDecTd(x)}<td>${waBtn(x.code,x.s,x.d)}</td></tr>`;}).join('')||empty(11);
   const head='<thead><tr><th>التاريخ</th><th>الوقت</th><th>الموكل</th><th>القضية</th><th>المحكمة</th><th>رقم القضية</th><th>الرقم الآلي</th><th>النوع</th><th>الحضور</th><th>القرار</th><th></th></tr></thead>';
   let main,past='';
   if(q){
@@ -3858,7 +3858,13 @@ apNoSesItem=(function(f){return function(x){let h=f.apply(this,arguments);const 
 try{F_AR.reported='التقرير بالطعن';F_AR.rdate='تاريخ التقرير';}catch(e){}
 (function(){try{var st=document.createElement('style');st.textContent='.crrbtn{margin-top:4px;padding:3px 10px!important;font-size:12px;border-color:#1f6f43!important;color:#1f6f43}.crrtop{border-color:#1f6f43!important;color:#1f6f43}.crrrec{background:#eef7f1;border-color:#bfe0cb}.tag.crrwait{background:#fde2e2;color:#b42318;font-weight:600;white-space:nowrap}';document.head.appendChild(st);}catch(e){}})();
 
-APP_V='3ab9571b80';APP_NUM_S='0.0335';try{document.getElementById('appVer').textContent='الإصدار: 0.0335';}catch(e){}
+// ===== v0.0336 (28-12-2026، طلب المدير): «القرار السابق» في شاشة الجلسات =====
+// إذا لم يُكتب قرار الجلسة بعد، تعرض البطاقة قرار آخر جلسة سابقة في نفس الدرجة فيها قرار، بعنوان «القرار السابق».
+// العرض فقط، لا تغيير في البيانات. الاختبار: node source/tests/prev_dec_test.js
+function sesPrevDec(d,s){const k=sesKey(s);let best=null;(d&&d.sessions||[]).forEach(z=>{if(!z||z===s||!String(z.decision||'').trim())return;const zk=sesKey(z);if(zk<k&&(!best||zk>sesKey(best)))best=z;});return best;}
+function sesDecTd(x){const own=String(x.s.decision||'').trim();if(own)return `<td>${esc(own)}</td>`;const p=sesPrevDec(x.d,x.s);if(!p)return '<td></td>';return `<td data-label="القرار السابق" title="القرار السابق"><span class="pdlab muted">القرار السابق: </span>${esc(String(p.decision).trim())} <small class="muted pddate">(${esc(p.date||'')})</small></td>`;}
+
+APP_V='11d03fd586';APP_NUM_S='0.0336';try{document.getElementById('appVer').textContent='الإصدار: 0.0336';}catch(e){}
 bootAuth();
 
 // تحديث تقني
