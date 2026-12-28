@@ -3263,6 +3263,18 @@ _v27("<div class=\"grid2\">${inp('code','كود الموظف')}","${isSusp(s)?`<
 
 # ===== v0.0332 (28-12-2026): أسباب الإيقاف قائمة اختيار (15 سبباً، و«أخرى» بخانة نص) في نافذة الإيقاف. الكود في source/suspend.js =====
 
+# ===== v0.0333 (28-12-2026): زر «تقرير بالاستئناف / التمييز» في القضايا الجزائية (جنح، جنايات، مخالفات) =====
+# يُنشئ درجة الطعن التالية بلا جلسة (قيد reported) فتظهر في «الجلسات غير المرحّلة» بوسم «بانتظار جلسة» حتى تُضاف أول جلسة.
+# الكود في source/crim_report.js، والاختبار: node source/tests/crim_report_test.js
+assert appjs.count('bootAuth();\n')==1,'V0333 boot'
+appjs=appjs.replace('bootAuth();\n',open(os.path.join(HERE,'crim_report.js'),encoding='utf-8').read()+'\nbootAuth();\n',1)
+_v27("${noApRec(code,effVerdictDeg(d))}","${noApRec(code,effVerdictDeg(d))}${crrRec(code,d)}${crrCan(code,d)?`<div style=\"margin:6px 0\">${crrBtn(code,d)}</div>`:''}",'V0333 hear')
+_v27('data-act="noappeal" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}">لم يتم الطعن</button>`}',
+     'data-act="noappeal" data-code="${esc(x.k.code)}" data-deg="${x.d.deg}">لم يتم الطعن</button>${crrBtn(x.k.code,x.d,1)}`}','V0333 appeal list')
+# المخالفات جزائية أيضاً: ميعاد الاستئناف والتمييز الجزائي لها (لا الميعاد المدني)
+assert appjs.count("/جنح|جناي|جزائ/.test(ty)")==2,'V0333 crim re'
+appjs=appjs.replace("/جنح|جناي|جزائ/.test(ty)","/جنح|جناي|مخالف|جزائ/.test(ty)")
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
