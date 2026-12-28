@@ -3285,6 +3285,10 @@ appjs=appjs.replace('bootAuth();\n',open(os.path.join(HERE,'prev_dec.js'),encodi
 _v27("<td>${esc(x.s.decision)}</td><td>${waBtn(x.code,x.s,x.d)}</td>","${sesDecTd(x)}<td>${waBtn(x.code,x.s,x.d)}</td>",'V0336 hear row')
 html=html.replace('</head>','<style id="prevDec">table.mc .pdlab{display:none}.pddate{white-space:nowrap}</style></head>',1)
 
+# ===== v0.0337 (28-12-2026): تنبيه عند إدخال جلسة يوم جمعة أو سبت أو بعد أكثر من سنة. الكود في source/ses_date_warn.js =====
+assert appjs.count('bootAuth();\n')==1,'V0337 boot'
+appjs=appjs.replace('bootAuth();\n',open(os.path.join(HERE,'ses_date_warn.js'),encoding='utf-8').read()+'\nbootAuth();\n',1)
+
 import hashlib as _h
 # رقم الإصدار يزيد 0.0001 تلقائياً مع كل تغيير في الكود (يُحفظ في source/VERSION و source/VERSION_HASH)
 _ch=_h.sha256((appjs+html).encode()).hexdigest()[:16]   # الكود + الشكل (CSS) معاً
