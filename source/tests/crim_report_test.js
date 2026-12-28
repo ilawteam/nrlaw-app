@@ -22,6 +22,7 @@ ${crLine('function crrIsCrim')}
 ${crFn('crrKind')}
 ${crLine('function crrLast')}
 ${crFn('crrCan')}
+${crLine('function crrAuto')}
 ${crFn('crrNewInfo')}
 ${crLine('const CRR_TASK_RE')}
 ${crFn('crrTasks')}
@@ -31,7 +32,7 @@ let apNoSesList=function(){const out=[];for(const code in HEAR){const k=caseOfCo
 let apNoSesItem=x=>'<span class="tag">استئناف مقرر بلا جلسة</span>';
 ${wrapAt('apNoSesList')}
 ${wrapAt('apNoSesItem')}
-return {HEAR,cases,data,appealInfo,crrIsCrim,crrKind,crrCan,crrNewInfo,crrTasks,apNoSesList:()=>apNoSesList(),apNoSesItem:x=>apNoSesItem(x)};`;
+return {crrAuto,HEAR,cases,data,appealInfo,crrIsCrim,crrKind,crrCan,crrNewInfo,crrTasks,apNoSesList:()=>apNoSesList(),apNoSesItem:x=>apNoSesItem(x)};`;
 const M=new Function('TODAY',src)('2026-12-28');
 let ok=0,bad=0;const t=(n,c)=>{if(c)ok++;else{bad++;console.log('FAIL',n);}};
 const V={date:'2026-12-10',result:'ضدنا'};
@@ -79,4 +80,9 @@ M.data.tasks=[{id:'t1',title:'التقرير بالاستئناف',caseId:'id-A'
 const tk=M.crrTasks(M.cases.A);
 t('linked open preselected',tk.some(x=>x.t.id==='t1'&&x.pre));t('unlinked by name offered not preselected',tk.some(x=>x.t.id==='t2'&&!x.pre));
 t('unrelated excluded',!tk.some(x=>['t3','t4','t5'].includes(x.t.id)));
+// v0.0335: الرقم الآلي ينتقل من آخر درجة فيها رقم (لا يتغير إلا عند الإحالة)
+mk('J',[{deg:1,info:{level:'المحكمة الكلية',type:'جنح / 1',auto:'7001'},verdict:V},{deg:2,info:{level:'محكمة الاستئناف',type:'جنح مستأنفة / 2',auto:''}}]);
+t('auto falls back to first',M.crrAuto('J')==='7001');
+mk('K',[{deg:1,info:{level:'المحكمة الكلية',type:'جنح / 1',auto:'-'}},{deg:2,info:{level:'محكمة الاستئناف',auto:'7002'}}]);t('auto from latest',M.crrAuto('K')==='7002');
+t('new deg carries auto',M.crrNewInfo(M.HEAR.J[0],'استئناف','2026-12-20','',M.crrAuto('J')).auto==='7001');
 console.log(ok+' passed, '+bad+' failed');process.exit(bad?1:0);

@@ -916,7 +916,7 @@ FORM_H.clist=async(f,v,meta)=>{const k=curCase();const key=f.dataset.key;if(awai
 FORM_H.move=async(f,v,meta)=>{const k=curCase();if(await saveCase(k,cur=>{const mv=(cur.moves||[]).map(m=>m.end?m:Object.assign({},m,{end:v.start||today()}));mv.push({staffId:v.staffId,start:v.start||today(),end:'',notes:v.notes});cur.moves=mv;return cur;},meta)){flash(v.staffId==='office'?'أُعيد الملف إلى المكتب':'تم تسجيل الاستلام');setTimeout(()=>openCase(k.id),350);}};
 ACT_H.newdeg=t=>{window.__degCode=t.dataset.code;
   const code=t.dataset.code; const n=Math.max(0,...(HEAR[code]||[]).map(d=>d.deg||0))+1;
-  $('#panel').innerHTML=`<div class="toolbar"><h2>درجة تقاضٍ جديدة — ${esc(code)}</h2><button class="sec" data-act="backcase">رجوع للقضية</button></div><form data-form="deg" data-code="${esc(code)}" data-n="${n}">${degFields({status:'متداولة',date:today()})}<div style="margin-top:12px"><button class="primary" type="submit">حفظ الدرجة</button></div></form>`;
+  $('#panel').innerHTML=`<div class="toolbar"><h2>درجة تقاضٍ جديدة — ${esc(code)}</h2><button class="sec" data-act="backcase">رجوع للقضية</button></div><form data-form="deg" data-code="${esc(code)}" data-n="${n}">${degFields({status:'متداولة',date:today(),auto:crrAuto(code)})}${crrAuto(code)?'<div class="muted" style="margin-top:6px">الرقم الآلي منقول من الدرجة السابقة لأنه لا يتغير بين الدرجات. غيّره فقط إن أُحيلت القضية إلى دائرة أخرى.</div>':''}<div style="margin-top:12px"><button class="primary" type="submit">حفظ الدرجة</button></div></form>`;
 };
 ACT_H.editdeg=t=>{
   window.__degCode=t.dataset.code;const code=t.dataset.code,n=Number(t.dataset.deg); const d=(HEAR[code]||[]).find(x=>x.deg===n)||{info:{}};
@@ -3768,10 +3768,13 @@ function crrCan(code,d){if(!d||(typeof ro==='function'&&ro()))return false;const
 // small: في قائمة «الطعون» (زر صغير تحت «لم يتم الطعن»)، وبدونه: بجوار «تعديل الدرجة» في شاشة الجلسات (v0.0334)
 function crrBtn(code,d,small){if(!crrCan(code,d))return '';const kd=crrKind(crrLast(code));
   return `${small?'<br>':' '}<button class="sec${small?' crrbtn':' crrtop'}" data-act="crreport" data-code="${esc(code)}" data-deg="${d.deg}">تقرير ب${kd==='تمييز'?'التمييز':'الاستئناف'}</button>`;}
-function crrNewInfo(p,kd,date,no){const i=(p&&p.info)||{};const ty=crrTxt(i.type);
+// v0.0335 (قاعدة المدير): الرقم الآلي لا يتغير في جميع الدرجات إلا إذا أُحيلت القضية إلى دائرة أخرى،
+// فيُنقل من آخر درجة فيها رقم آلي (فيأخذ الرقم بعد الإحالة إن وُجدت)، وتبقى الخانة قابلة للتعديل
+function crrAuto(code){const a=(HEAR[code]||[]).slice().sort((x,y)=>(y.deg||0)-(x.deg||0));for(const d of a){const v=String(((d&&d.info)||{}).auto||'').trim();if(/\d/.test(v))return v;}return '';}
+function crrNewInfo(p,kd,date,no,auto){const i=(p&&p.info)||{};const ty=crrTxt(i.type);
   const type=kd==='تمييز'?'تمييز جزائي':(/جناي|جنائ/.test(ty)?'جنايات مستأنفة':/مخالف/.test(ty)?'مخالفات مستأنفة':'جنح مستأنفة');
   return {level:kd==='تمييز'?'محكمة التمييز':'محكمة الاستئناف',date:date||'',type,circuit:'',status:'متداولة',
-    court:kd==='تمييز'?'قصر العدل':(i.court||''),clientRole:i.clientRole||'',oppRole:i.oppRole||'',no:no||'',auto:'',hall:'',end:''};}
+    court:kd==='تمييز'?'قصر العدل':(i.court||''),clientRole:i.clientRole||'',oppRole:i.oppRole||'',no:no||'',auto:auto!=null?auto:String(i.auto||''),hall:'',end:''};}
 const CRR_TASK_RE=/تقرير|استيناف|استئناف|تمييز|طعن/;
 // الإجراءات التي قد تخص هذا التقرير: مفتوحة في القضية (تُختار تلقائياً)، أو غير مربوطة بقضية وفيها اسم الموكل الأول (لا تُختار تلقائياً)
 function crrTasks(k){const ws=crrTxt(caseClientName(k)).split(' ').filter(Boolean);const first=/^(عبد|ابو|بو|ام)$/.test(ws[0]||'')?ws.slice(0,2).join(' '):(ws[0]||'');
@@ -3820,7 +3823,7 @@ FORM_H.crreport=async(f,v)=>{
   if(a&&rdate>a.due&&!confirm('تاريخ التقرير '+rdate+' بعد آخر ميعاد '+a.kind+' ('+a.due+'). الحفظ مع ذلك؟'))return;
   const nn=Math.max(0,...(HEAR[code]||[]).map(x=>x.deg||0))+1;
   const rep={kind:kd,date:rdate,staff,no:v.d_no||'',note:String(v.note||'').trim(),fromDeg:n,vdate:vd,by:myId||'',at:kwNow()};
-  if(!(await saveDeg(code,nn,{info:crrNewInfo(d0,kd,rdate,v.d_no||''),sessions:[],verdict:null,reported:rep})))return;
+  if(!(await saveDeg(code,nn,{info:crrNewInfo(d0,kd,rdate,v.d_no||'',crrAuto(code)),sessions:[],verdict:null,reported:rep})))return;
   if(k.status==='منتهية'){await saveCase(k,cur=>Object.assign({},cur,{status:'متداولة',end:''}));}
   // الإجراءات المختارة: المفتوح يُعلَّم منجزاً (يُعتمد مباشرة للمدير، وطلب اعتماد لغيره)، وغير المربوط يُربط بالقضية
   const ids=[...f.querySelectorAll('input[name="crt"]:checked')].map(x=>x.value);let nt=0;
@@ -3855,7 +3858,7 @@ apNoSesItem=(function(f){return function(x){let h=f.apply(this,arguments);const 
 try{F_AR.reported='التقرير بالطعن';F_AR.rdate='تاريخ التقرير';}catch(e){}
 (function(){try{var st=document.createElement('style');st.textContent='.crrbtn{margin-top:4px;padding:3px 10px!important;font-size:12px;border-color:#1f6f43!important;color:#1f6f43}.crrtop{border-color:#1f6f43!important;color:#1f6f43}.crrrec{background:#eef7f1;border-color:#bfe0cb}.tag.crrwait{background:#fde2e2;color:#b42318;font-weight:600;white-space:nowrap}';document.head.appendChild(st);}catch(e){}})();
 
-APP_V='474a2fbc96';APP_NUM_S='0.0334';try{document.getElementById('appVer').textContent='الإصدار: 0.0334';}catch(e){}
+APP_V='3ab9571b80';APP_NUM_S='0.0335';try{document.getElementById('appVer').textContent='الإصدار: 0.0335';}catch(e){}
 bootAuth();
 
 // تحديث تقني
